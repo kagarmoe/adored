@@ -3,7 +3,6 @@
     "**",
     "!**/*.md",
     "!graphify-out/**",
-    "!.beads/**",
     "!.claude/**",
     "!.impeccable/**",
     "!.githooks/**",
