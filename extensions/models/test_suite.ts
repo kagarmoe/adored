@@ -8,7 +8,7 @@
  *
  * @module
  */
-import { z } from "npm:zod@4";
+import { z } from "npm:zod@4.3.6";
 
 const GlobalArgsSchema = z.object({
   minLinesPct: z.number().min(0).max(100).default(0).describe(
