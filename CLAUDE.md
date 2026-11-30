@@ -81,7 +81,7 @@ otherwise. A current "do not commit" or "do not push" instruction wins.
 ## Build & Test
 
 Gates (CI runs all five; the pre-push hook mirrors lint + test:ci + build). A docs/config-only change
-(everything outside `.github/code-paths.json`'s code set: `*.md`, `.claude/`, `.beads/`, `.githooks/`,
+(everything outside `.github/code-paths.json`'s code set: `*.md`, `.claude/`, `.githooks/`,
 `.gitignore`, `graphify-out/`) gets only `npm run lint:md`, in CI and in the hook:
 
 ```bash
