@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { z } from "npm:zod@4";
+import { z } from "npm:zod@4.3.6";
 
 const GlobalArgsSchema = z.object({
   baseUrl: z.string().url().describe("Root URL to crawl, e.g. https://adored.kimberlygarmoe.com"),
@@ -68,6 +68,13 @@ export const model = {
   type: "@kagarmoe/link-audit",
   version: "2026.10.01.1",
   globalArguments: GlobalArgsSchema,
+  upgrades: [
+    {
+      toVersion: "2026.10.01.1",
+      description: "Initial baseline schema for link-audit globalArguments",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   resources: {
     audit: {
       description: "Crawl result: every target checked and the broken subset",
