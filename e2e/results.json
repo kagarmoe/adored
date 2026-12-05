@@ -1,41 +1,41 @@
 {
   "config": {
     "argv": [
-      "/opt/hostedtoolcache/node/24.21.0/x64/bin/node",
-      "/home/runner/work/purseinator-app/purseinator-app/node_modules/.bin/playwright",
+      "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "/home/runner/work/adored/adored/node_modules/.bin/playwright",
       "test"
     ],
-    "configFile": "/home/runner/work/purseinator-app/purseinator-app/playwright.config.ts",
-    "rootDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
+    "configFile": "/home/runner/work/adored/adored/playwright.config.ts",
+    "rootDir": "/home/runner/work/adored/adored/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
-    "globalSetup": "/home/runner/work/purseinator-app/purseinator-app/e2e/global-setup.ts",
-    "globalTeardown": "/home/runner/work/purseinator-app/purseinator-app/e2e/global-teardown.ts",
+    "globalSetup": "/home/runner/work/adored/adored/e2e/global-setup.ts",
+    "globalTeardown": "/home/runner/work/adored/adored/e2e/global-teardown.ts",
     "globalTimeout": 0,
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/kagarmoe/purseinator-app/commit/f0ef41b70d10883bd3976c635adb8cec05d44a83",
-        "commitHash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-        "buildHref": "https://github.com/kagarmoe/purseinator-app/actions/runs/40404479243"
+        "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+        "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+        "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
       },
       "gitCommit": {
-        "shortHash": "f0ef41b",
-        "hash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-        "subject": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)",
-        "body": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)\n\nosv-scanner started failing every PR on new advisories:\n- undici 6.29.0 and 7.30.0 (jsdom's): GHSA-xjj6-f33q-929c (high),\n  GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472\n- zod 4.6.5, and 4.1.11 pinned by @vercel/cli-config: GHSA-mrhx-c7xc-m3w5 (high)\n\nLockfile update, plus an override so @vercel/cli-config uses the\nproject's zod instead of its exact 4.1.11 pin (same major).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+        "shortHash": "d43f0ca",
+        "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+        "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+        "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
         "author": {
           "name": "Kimberly Garmoe",
           "email": "kagarmoe@gmail.com",
-          "time": 1793050032000
+          "time": 1796445401000
         },
         "committer": {
           "name": "GitHub",
           "email": "noreply@github.com",
-          "time": 1793050032000
+          "time": 1796445401000
         },
         "branch": "main"
       },
@@ -44,29 +44,29 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "/home/runner/work/purseinator-app/purseinator-app/test-results",
+        "outputDir": "/home/runner/work/adored/adored/test-results",
         "repeatEach": 1,
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/purseinator-app/commit/f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "commitHash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "buildHref": "https://github.com/kagarmoe/purseinator-app/actions/runs/40404479243"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
           },
           "gitCommit": {
-            "shortHash": "f0ef41b",
-            "hash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "subject": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)",
-            "body": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)\n\nosv-scanner started failing every PR on new advisories:\n- undici 6.29.0 and 7.30.0 (jsdom's): GHSA-xjj6-f33q-929c (high),\n  GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472\n- zod 4.6.5, and 4.1.11 pinned by @vercel/cli-config: GHSA-mrhx-c7xc-m3w5 (high)\n\nLockfile update, plus an override so @vercel/cli-config uses the\nproject's zod instead of its exact 4.1.11 pin (same major).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+            "shortHash": "d43f0ca",
+            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "branch": "main"
           },
@@ -74,7 +74,7 @@
         },
         "id": "setup",
         "name": "setup",
-        "testDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
+        "testDir": "/home/runner/work/adored/adored/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/auth.setup.ts"
@@ -82,29 +82,29 @@
         "timeout": 30000
       },
       {
-        "outputDir": "/home/runner/work/purseinator-app/purseinator-app/test-results",
+        "outputDir": "/home/runner/work/adored/adored/test-results",
         "repeatEach": 1,
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/purseinator-app/commit/f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "commitHash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "buildHref": "https://github.com/kagarmoe/purseinator-app/actions/runs/40404479243"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
           },
           "gitCommit": {
-            "shortHash": "f0ef41b",
-            "hash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "subject": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)",
-            "body": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)\n\nosv-scanner started failing every PR on new advisories:\n- undici 6.29.0 and 7.30.0 (jsdom's): GHSA-xjj6-f33q-929c (high),\n  GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472\n- zod 4.6.5, and 4.1.11 pinned by @vercel/cli-config: GHSA-mrhx-c7xc-m3w5 (high)\n\nLockfile update, plus an override so @vercel/cli-config uses the\nproject's zod instead of its exact 4.1.11 pin (same major).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+            "shortHash": "d43f0ca",
+            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "branch": "main"
           },
@@ -112,7 +112,7 @@
         },
         "id": "tablet",
         "name": "tablet",
-        "testDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
+        "testDir": "/home/runner/work/adored/adored/e2e",
         "testIgnore": [
           "**/auth.setup.ts"
         ],
@@ -126,37 +126,37 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "/home/runner/work/purseinator-app/purseinator-app/test-results",
+        "outputDir": "/home/runner/work/adored/adored/test-results",
         "repeatEach": 1,
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/purseinator-app/commit/f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "commitHash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "buildHref": "https://github.com/kagarmoe/purseinator-app/actions/runs/40404479243"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
           },
           "gitCommit": {
-            "shortHash": "f0ef41b",
-            "hash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "subject": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)",
-            "body": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)\n\nosv-scanner started failing every PR on new advisories:\n- undici 6.29.0 and 7.30.0 (jsdom's): GHSA-xjj6-f33q-929c (high),\n  GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472\n- zod 4.6.5, and 4.1.11 pinned by @vercel/cli-config: GHSA-mrhx-c7xc-m3w5 (high)\n\nLockfile update, plus an override so @vercel/cli-config uses the\nproject's zod instead of its exact 4.1.11 pin (same major).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+            "shortHash": "d43f0ca",
+            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "branch": "main"
           },
           "actualWorkers": 1
         },
         "name": "setup",
-        "testDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
-        "snapshotDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
+        "testDir": "/home/runner/work/adored/adored/e2e",
+        "snapshotDir": "/home/runner/work/adored/adored/e2e",
         "testIgnore": [],
         "testMatch": "**/auth.setup.ts",
         "timeout": 30000,
@@ -172,37 +172,37 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "/home/runner/work/purseinator-app/purseinator-app/test-results",
+        "outputDir": "/home/runner/work/adored/adored/test-results",
         "repeatEach": 1,
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/purseinator-app/commit/f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "commitHash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "buildHref": "https://github.com/kagarmoe/purseinator-app/actions/runs/40404479243"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
           },
           "gitCommit": {
-            "shortHash": "f0ef41b",
-            "hash": "f0ef41b70d10883bd3976c635adb8cec05d44a83",
-            "subject": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)",
-            "body": "Security: undici 6.29.1 / 7.30.1, zod 4.6.7 (#393)\n\nosv-scanner started failing every PR on new advisories:\n- undici 6.29.0 and 7.30.0 (jsdom's): GHSA-xjj6-f33q-929c (high),\n  GHSA-4qv8-2p9j-2685, GHSA-f72v-6w45-q472\n- zod 4.6.5, and 4.1.11 pinned by @vercel/cli-config: GHSA-mrhx-c7xc-m3w5 (high)\n\nLockfile update, plus an override so @vercel/cli-config uses the\nproject's zod instead of its exact 4.1.11 pin (same major).\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+            "shortHash": "d43f0ca",
+            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
+            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1793050032000
+              "time": 1796445401000
             },
             "branch": "main"
           },
           "actualWorkers": 1
         },
         "name": "tablet",
-        "testDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
-        "snapshotDir": "/home/runner/work/purseinator-app/purseinator-app/e2e",
+        "testDir": "/home/runner/work/adored/adored/e2e",
+        "snapshotDir": "/home/runner/work/adored/adored/e2e",
         "testIgnore": "**/auth.setup.ts",
         "testMatch": "**/*.spec.ts",
         "timeout": 30000,
@@ -293,12 +293,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 312,
+                  "duration": 249,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:29:37.745Z",
+                  "startTime": "2026-12-05T04:38:12.856Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -335,7 +335,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 18051,
+                  "duration": 14853,
                   "errors": [],
                   "stdout": [
                     {
@@ -371,7 +371,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:29:38.718Z",
+                  "startTime": "2026-12-05T04:38:13.675Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -400,7 +400,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 15006,
+                  "duration": 10992,
                   "errors": [],
                   "stdout": [
                     {
@@ -436,7 +436,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:29:57.418Z",
+                  "startTime": "2026-12-05T04:38:29.683Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -465,7 +465,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1801,
+                  "duration": 1700,
                   "errors": [],
                   "stdout": [
                     {
@@ -474,7 +474,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:12.443Z",
+                  "startTime": "2026-12-05T04:38:40.688Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -503,7 +503,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1716,
+                  "duration": 1336,
                   "errors": [],
                   "stdout": [
                     {
@@ -512,7 +512,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:14.263Z",
+                  "startTime": "2026-12-05T04:38:42.399Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -549,12 +549,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1391,
+                  "duration": 934,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:16.002Z",
+                  "startTime": "2026-12-05T04:38:43.751Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -583,12 +583,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2029,
+                  "duration": 1054,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:17.411Z",
+                  "startTime": "2026-12-05T04:38:44.697Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -625,12 +625,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1354,
+                  "duration": 930,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:19.478Z",
+                  "startTime": "2026-12-05T04:38:45.768Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -659,12 +659,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1182,
+                  "duration": 873,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:20.861Z",
+                  "startTime": "2026-12-05T04:38:46.709Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -708,12 +708,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3740,
+                      "duration": 2912,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:22.072Z",
+                      "startTime": "2026-12-05T04:38:47.600Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -742,12 +742,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2361,
+                      "duration": 1650,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:25.836Z",
+                      "startTime": "2026-12-05T04:38:50.526Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -793,12 +793,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2698,
+                      "duration": 2304,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:28.240Z",
+                      "startTime": "2026-12-05T04:38:52.194Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -844,12 +844,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1470,
+                      "duration": 1022,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:30.996Z",
+                      "startTime": "2026-12-05T04:38:54.538Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -878,12 +878,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1443,
+                      "duration": 988,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:32.522Z",
+                      "startTime": "2026-12-05T04:38:55.590Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -929,12 +929,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 12154,
+                      "duration": 7848,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:33.998Z",
+                      "startTime": "2026-12-05T04:38:56.603Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -980,12 +980,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 211,
+                      "duration": 130,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:46.214Z",
+                      "startTime": "2026-12-05T04:39:04.505Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1014,12 +1014,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 86,
+                      "duration": 54,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:46.438Z",
+                      "startTime": "2026-12-05T04:39:04.645Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1048,12 +1048,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 56,
+                      "duration": 39,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:30:46.534Z",
+                      "startTime": "2026-12-05T04:39:04.706Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1092,12 +1092,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1125,
+                  "duration": 830,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:46.613Z",
+                  "startTime": "2026-12-05T04:39:04.763Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1126,12 +1126,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1313,
+                  "duration": 930,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:47.785Z",
+                  "startTime": "2026-12-05T04:39:05.622Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1168,12 +1168,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5645,
+                  "duration": 3946,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:49.136Z",
+                  "startTime": "2026-12-05T04:39:06.575Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1202,12 +1202,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2726,
+                  "duration": 1848,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:54.983Z",
+                  "startTime": "2026-12-05T04:39:10.710Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1236,12 +1236,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1677,
+                  "duration": 1189,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:57.731Z",
+                  "startTime": "2026-12-05T04:39:12.568Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1270,12 +1270,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1530,
+                  "duration": 1107,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:30:59.428Z",
+                  "startTime": "2026-12-05T04:39:13.767Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1304,12 +1304,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2358,
+                  "duration": 1526,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:00.986Z",
+                  "startTime": "2026-12-05T04:39:14.887Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1338,12 +1338,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3969,
+                  "duration": 2707,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:03.368Z",
+                  "startTime": "2026-12-05T04:39:16.427Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1372,12 +1372,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1864,
+                  "duration": 1045,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:07.353Z",
+                  "startTime": "2026-12-05T04:39:19.144Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1406,12 +1406,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1985,
+                  "duration": 1358,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:09.250Z",
+                  "startTime": "2026-12-05T04:39:20.208Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1440,12 +1440,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1407,
+                  "duration": 938,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:11.260Z",
+                  "startTime": "2026-12-05T04:39:21.579Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1474,12 +1474,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1216,
+                  "duration": 838,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:12.690Z",
+                  "startTime": "2026-12-05T04:39:22.535Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1516,12 +1516,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1317,
+                  "duration": 977,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:13.947Z",
+                  "startTime": "2026-12-05T04:39:23.406Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1550,12 +1550,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1546,
+                  "duration": 1055,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:15.321Z",
+                  "startTime": "2026-12-05T04:39:24.428Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1584,12 +1584,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2083,
+                  "duration": 1389,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:16.889Z",
+                  "startTime": "2026-12-05T04:39:25.502Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1626,12 +1626,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1729,
+                  "duration": 1304,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:19.020Z",
+                  "startTime": "2026-12-05T04:39:26.917Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1660,12 +1660,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1829,
+                  "duration": 1247,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:20.763Z",
+                  "startTime": "2026-12-05T04:39:28.231Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1702,12 +1702,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1073,
+                  "duration": 823,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:22.623Z",
+                  "startTime": "2026-12-05T04:39:29.492Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1736,12 +1736,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1235,
+                  "duration": 869,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:23.713Z",
+                  "startTime": "2026-12-05T04:39:30.328Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1770,12 +1770,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1335,
+                  "duration": 883,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:24.967Z",
+                  "startTime": "2026-12-05T04:39:31.207Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1819,12 +1819,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1277,
+                      "duration": 974,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:31:26.362Z",
+                      "startTime": "2026-12-05T04:39:32.102Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1870,12 +1870,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 11451,
+                      "duration": 7095,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:31:27.741Z",
+                      "startTime": "2026-12-05T04:39:33.136Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1912,12 +1912,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2247,
+                      "duration": 1551,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-10-26T21:31:39.298Z",
+                      "startTime": "2026-12-05T04:39:40.274Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1956,12 +1956,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2473,
+                  "duration": 1569,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:41.711Z",
+                  "startTime": "2026-12-05T04:39:41.902Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1990,12 +1990,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2387,
+                  "duration": 1677,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:44.202Z",
+                  "startTime": "2026-12-05T04:39:43.482Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2024,12 +2024,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1855,
+                  "duration": 1346,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-26T21:31:46.604Z",
+                  "startTime": "2026-12-05T04:39:45.171Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2047,8 +2047,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-26T21:28:44.525Z",
-    "duration": 184302.473,
+    "startTime": "2026-12-05T04:37:38.426Z",
+    "duration": 128563.73100000001,
     "expected": 44,
     "skipped": 0,
     "unexpected": 0,
