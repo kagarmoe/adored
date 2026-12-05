@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-        "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-        "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
+        "commitHref": "https://github.com/kagarmoe/adored/commit/97c922684e94568b8087c4418cb2981b703d9ce8",
+        "commitHash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+        "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47480954867"
       },
       "gitCommit": {
-        "shortHash": "d43f0ca",
-        "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-        "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
-        "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+        "shortHash": "97c9226",
+        "hash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+        "subject": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)",
+        "body": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)\n\nBumps [minimatch](https://github.com/isaacs/minimatch) from 11.0.9 to 11.0.10.\n- [Release notes](https://github.com/isaacs/minimatch/releases)\n- [Changelog](https://github.com/isaacs/minimatch/blob/main/changelog.md)\n- [Commits](https://github.com/isaacs/minimatch/compare/v11.0.9...v11.0.10)\n\n---\nupdated-dependencies:\n- dependency-name: minimatch\n  dependency-version: 11.0.10\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Kimberly Garmoe <kagarmoe@gmail.com>",
         "author": {
-          "name": "Kimberly Garmoe",
-          "email": "kagarmoe@gmail.com",
-          "time": 1796445401000
+          "name": "dependabot[bot]",
+          "email": "49699333+dependabot[bot]@users.noreply.github.com",
+          "time": 1796446376000
         },
         "committer": {
           "name": "GitHub",
           "email": "noreply@github.com",
-          "time": 1796445401000
+          "time": 1796446376000
         },
         "branch": "main"
       },
@@ -49,24 +49,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/97c922684e94568b8087c4418cb2981b703d9ce8",
+            "commitHash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47480954867"
           },
           "gitCommit": {
-            "shortHash": "d43f0ca",
-            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
-            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "shortHash": "97c9226",
+            "hash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "subject": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)",
+            "body": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)\n\nBumps [minimatch](https://github.com/isaacs/minimatch) from 11.0.9 to 11.0.10.\n- [Release notes](https://github.com/isaacs/minimatch/releases)\n- [Changelog](https://github.com/isaacs/minimatch/blob/main/changelog.md)\n- [Commits](https://github.com/isaacs/minimatch/compare/v11.0.9...v11.0.10)\n\n---\nupdated-dependencies:\n- dependency-name: minimatch\n  dependency-version: 11.0.10\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Kimberly Garmoe <kagarmoe@gmail.com>",
             "author": {
-              "name": "Kimberly Garmoe",
-              "email": "kagarmoe@gmail.com",
-              "time": 1796445401000
+              "name": "dependabot[bot]",
+              "email": "49699333+dependabot[bot]@users.noreply.github.com",
+              "time": 1796446376000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1796445401000
+              "time": 1796446376000
             },
             "branch": "main"
           },
@@ -87,24 +87,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/97c922684e94568b8087c4418cb2981b703d9ce8",
+            "commitHash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47480954867"
           },
           "gitCommit": {
-            "shortHash": "d43f0ca",
-            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
-            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "shortHash": "97c9226",
+            "hash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "subject": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)",
+            "body": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)\n\nBumps [minimatch](https://github.com/isaacs/minimatch) from 11.0.9 to 11.0.10.\n- [Release notes](https://github.com/isaacs/minimatch/releases)\n- [Changelog](https://github.com/isaacs/minimatch/blob/main/changelog.md)\n- [Commits](https://github.com/isaacs/minimatch/compare/v11.0.9...v11.0.10)\n\n---\nupdated-dependencies:\n- dependency-name: minimatch\n  dependency-version: 11.0.10\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Kimberly Garmoe <kagarmoe@gmail.com>",
             "author": {
-              "name": "Kimberly Garmoe",
-              "email": "kagarmoe@gmail.com",
-              "time": 1796445401000
+              "name": "dependabot[bot]",
+              "email": "49699333+dependabot[bot]@users.noreply.github.com",
+              "time": 1796446376000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1796445401000
+              "time": 1796446376000
             },
             "branch": "main"
           },
@@ -131,24 +131,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/97c922684e94568b8087c4418cb2981b703d9ce8",
+            "commitHash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47480954867"
           },
           "gitCommit": {
-            "shortHash": "d43f0ca",
-            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
-            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "shortHash": "97c9226",
+            "hash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "subject": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)",
+            "body": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)\n\nBumps [minimatch](https://github.com/isaacs/minimatch) from 11.0.9 to 11.0.10.\n- [Release notes](https://github.com/isaacs/minimatch/releases)\n- [Changelog](https://github.com/isaacs/minimatch/blob/main/changelog.md)\n- [Commits](https://github.com/isaacs/minimatch/compare/v11.0.9...v11.0.10)\n\n---\nupdated-dependencies:\n- dependency-name: minimatch\n  dependency-version: 11.0.10\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Kimberly Garmoe <kagarmoe@gmail.com>",
             "author": {
-              "name": "Kimberly Garmoe",
-              "email": "kagarmoe@gmail.com",
-              "time": 1796445401000
+              "name": "dependabot[bot]",
+              "email": "49699333+dependabot[bot]@users.noreply.github.com",
+              "time": 1796446376000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1796445401000
+              "time": 1796446376000
             },
             "branch": "main"
           },
@@ -177,24 +177,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "commitHash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47479576691"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/97c922684e94568b8087c4418cb2981b703d9ce8",
+            "commitHash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/47480954867"
           },
           "gitCommit": {
-            "shortHash": "d43f0ca",
-            "hash": "d43f0caeb3ce00930e63cfb7e1f2824cf784d9d2",
-            "subject": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
-            "body": "fix(deps): update cross-spawn to 7.1.2 and drop unused osv ignore (#415)",
+            "shortHash": "97c9226",
+            "hash": "97c922684e94568b8087c4418cb2981b703d9ce8",
+            "subject": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)",
+            "body": "build(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#416)\n\nBumps [minimatch](https://github.com/isaacs/minimatch) from 11.0.9 to 11.0.10.\n- [Release notes](https://github.com/isaacs/minimatch/releases)\n- [Changelog](https://github.com/isaacs/minimatch/blob/main/changelog.md)\n- [Commits](https://github.com/isaacs/minimatch/compare/v11.0.9...v11.0.10)\n\n---\nupdated-dependencies:\n- dependency-name: minimatch\n  dependency-version: 11.0.10\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>\nCo-authored-by: Kimberly Garmoe <kagarmoe@gmail.com>",
             "author": {
-              "name": "Kimberly Garmoe",
-              "email": "kagarmoe@gmail.com",
-              "time": 1796445401000
+              "name": "dependabot[bot]",
+              "email": "49699333+dependabot[bot]@users.noreply.github.com",
+              "time": 1796446376000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1796445401000
+              "time": 1796446376000
             },
             "branch": "main"
           },
@@ -293,12 +293,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 249,
+                  "duration": 183,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:12.856Z",
+                  "startTime": "2026-12-05T04:54:18.847Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -335,7 +335,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 14853,
+                  "duration": 10386,
                   "errors": [],
                   "stdout": [
                     {
@@ -371,7 +371,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:13.675Z",
+                  "startTime": "2026-12-05T04:54:19.397Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -400,7 +400,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10992,
+                  "duration": 8636,
                   "errors": [],
                   "stdout": [
                     {
@@ -436,7 +436,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:29.683Z",
+                  "startTime": "2026-12-05T04:54:30.366Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -465,7 +465,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1700,
+                  "duration": 1142,
                   "errors": [],
                   "stdout": [
                     {
@@ -474,7 +474,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:40.688Z",
+                  "startTime": "2026-12-05T04:54:39.009Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -503,7 +503,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1336,
+                  "duration": 1020,
                   "errors": [],
                   "stdout": [
                     {
@@ -512,7 +512,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:42.399Z",
+                  "startTime": "2026-12-05T04:54:40.161Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -549,12 +549,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 934,
+                  "duration": 604,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:43.751Z",
+                  "startTime": "2026-12-05T04:54:41.190Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -583,12 +583,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1054,
+                  "duration": 706,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:44.697Z",
+                  "startTime": "2026-12-05T04:54:41.803Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -625,12 +625,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 930,
+                  "duration": 649,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:45.768Z",
+                  "startTime": "2026-12-05T04:54:42.520Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -659,12 +659,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 873,
+                  "duration": 569,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:38:46.709Z",
+                  "startTime": "2026-12-05T04:54:43.182Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -708,12 +708,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2912,
+                      "duration": 2126,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:47.600Z",
+                      "startTime": "2026-12-05T04:54:43.763Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -742,12 +742,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1650,
+                      "duration": 1086,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:50.526Z",
+                      "startTime": "2026-12-05T04:54:45.897Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -793,12 +793,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2304,
+                      "duration": 1491,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:52.194Z",
+                      "startTime": "2026-12-05T04:54:46.993Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -844,12 +844,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1022,
+                      "duration": 668,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:54.538Z",
+                      "startTime": "2026-12-05T04:54:48.508Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -878,12 +878,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 988,
+                      "duration": 638,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:55.590Z",
+                      "startTime": "2026-12-05T04:54:49.204Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -929,12 +929,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7848,
+                      "duration": 4905,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:38:56.603Z",
+                      "startTime": "2026-12-05T04:54:49.859Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -980,12 +980,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 130,
+                      "duration": 107,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:04.505Z",
+                      "startTime": "2026-12-05T04:54:54.801Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1014,12 +1014,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 54,
+                      "duration": 46,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:04.645Z",
+                      "startTime": "2026-12-05T04:54:54.913Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1048,12 +1048,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 39,
+                      "duration": 35,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:04.706Z",
+                      "startTime": "2026-12-05T04:54:54.962Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1092,12 +1092,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 830,
+                  "duration": 529,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:04.763Z",
+                  "startTime": "2026-12-05T04:54:55.009Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1126,12 +1126,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 930,
+                  "duration": 604,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:05.622Z",
+                  "startTime": "2026-12-05T04:54:55.573Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1168,12 +1168,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3946,
+                  "duration": 2586,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:06.575Z",
+                  "startTime": "2026-12-05T04:54:56.191Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1202,12 +1202,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1848,
+                  "duration": 1270,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:10.710Z",
+                  "startTime": "2026-12-05T04:54:58.944Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1236,12 +1236,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1189,
+                  "duration": 777,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:12.568Z",
+                  "startTime": "2026-12-05T04:55:00.221Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1270,12 +1270,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1107,
+                  "duration": 758,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:13.767Z",
+                  "startTime": "2026-12-05T04:55:01.005Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1304,12 +1304,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1526,
+                  "duration": 975,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:14.887Z",
+                  "startTime": "2026-12-05T04:55:01.774Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1338,12 +1338,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2707,
+                  "duration": 1892,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:16.427Z",
+                  "startTime": "2026-12-05T04:55:02.755Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1372,12 +1372,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1045,
+                  "duration": 636,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:19.144Z",
+                  "startTime": "2026-12-05T04:55:04.652Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1406,12 +1406,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1358,
+                  "duration": 815,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:20.208Z",
+                  "startTime": "2026-12-05T04:55:05.295Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1440,12 +1440,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 938,
+                  "duration": 689,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:21.579Z",
+                  "startTime": "2026-12-05T04:55:06.119Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1474,12 +1474,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 838,
+                  "duration": 540,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:22.535Z",
+                  "startTime": "2026-12-05T04:55:06.821Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1516,12 +1516,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 977,
+                  "duration": 611,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:23.406Z",
+                  "startTime": "2026-12-05T04:55:07.381Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1550,12 +1550,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1055,
+                  "duration": 673,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:24.428Z",
+                  "startTime": "2026-12-05T04:55:08.022Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1584,12 +1584,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1389,
+                  "duration": 973,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:25.502Z",
+                  "startTime": "2026-12-05T04:55:08.705Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1626,12 +1626,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1304,
+                  "duration": 954,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:26.917Z",
+                  "startTime": "2026-12-05T04:55:09.699Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1660,12 +1660,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1247,
+                  "duration": 805,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:28.231Z",
+                  "startTime": "2026-12-05T04:55:10.662Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1702,12 +1702,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 823,
+                  "duration": 582,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:29.492Z",
+                  "startTime": "2026-12-05T04:55:11.475Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1736,12 +1736,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 869,
+                  "duration": 560,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:30.328Z",
+                  "startTime": "2026-12-05T04:55:12.064Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1770,12 +1770,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 883,
+                  "duration": 556,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:31.207Z",
+                  "startTime": "2026-12-05T04:55:12.632Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1819,12 +1819,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 974,
+                      "duration": 654,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:32.102Z",
+                      "startTime": "2026-12-05T04:55:13.195Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1870,12 +1870,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7095,
+                      "duration": 4872,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:33.136Z",
+                      "startTime": "2026-12-05T04:55:13.884Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1912,12 +1912,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1551,
+                      "duration": 1019,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-05T04:39:40.274Z",
+                      "startTime": "2026-12-05T04:55:18.794Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1956,12 +1956,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1569,
+                  "duration": 1015,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:41.902Z",
+                  "startTime": "2026-12-05T04:55:19.955Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1990,12 +1990,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1677,
+                  "duration": 1104,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:43.482Z",
+                  "startTime": "2026-12-05T04:55:20.976Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2024,12 +2024,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1346,
+                  "duration": 891,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-05T04:39:45.171Z",
+                  "startTime": "2026-12-05T04:55:22.088Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2047,8 +2047,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-05T04:37:38.426Z",
-    "duration": 128563.73100000001,
+    "startTime": "2026-12-05T04:53:47.098Z",
+    "duration": 96225.905,
     "expected": 44,
     "skipped": 0,
     "unexpected": 0,
