@@ -3,6 +3,7 @@ import { Playfair_Display, Inter } from "next/font/google";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
+import Script from "next/script";
 import "./globals.css";
 
 // Playfair Display (display) for the tender moments; Inter (body) for everything
@@ -41,6 +42,19 @@ export default function RootLayout({
         {children}
         <SpeedInsights />
         <Analytics />
+        {/* Google Tag Manager: the same container as kimberlygarmoe.com, so one GA4 property covers every site. */}
+        <Script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-WMQCM997"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          `}
+        </Script>
       </body>
     </html>
   );
