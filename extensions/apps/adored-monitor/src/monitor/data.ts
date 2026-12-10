@@ -71,3 +71,38 @@ export function formatRelativeDate(iso: string): string {
   if (Number.isNaN(ts)) return iso;
   return new Date(ts).toLocaleString();
 }
+
+export const DEFAULT_OWNER_EMAIL = "kagarmoe@gmail.com";
+
+export function countOtherUsers(
+  users: RecentUser[],
+  ownerEmail: string = DEFAULT_OWNER_EMAIL,
+): number {
+  const normalized = ownerEmail.trim().toLowerCase();
+  return users.filter((u) => u.email.trim().toLowerCase() !== normalized).length;
+}
+
+export function filterUsers(
+  users: RecentUser[],
+  options: {
+    onlyOthers?: boolean;
+    ownerEmail?: string;
+    search?: string;
+  } = {},
+): RecentUser[] {
+  const owner = (options.ownerEmail ?? DEFAULT_OWNER_EMAIL).trim().toLowerCase();
+  const query = (options.search ?? "").trim().toLowerCase();
+
+  return users.filter((u) => {
+    if (options.onlyOthers && u.email.trim().toLowerCase() === owner) {
+      return false;
+    }
+    if (query) {
+      return (
+        u.name.toLowerCase().includes(query) ||
+        u.email.toLowerCase().includes(query)
+      );
+    }
+    return true;
+  });
+}

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   useDataChanges,
   useMethodRun,
@@ -13,10 +13,14 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Input,
   toast,
 } from "@swamp-club/ui";
 import {
+  countOtherUsers,
+  DEFAULT_OWNER_EMAIL,
   extractLatestBySpec,
+  filterUsers,
   formatRelativeDate,
   type DeploymentInfo,
   type LinkAudit,
@@ -50,6 +54,8 @@ function Tile({
 export function App() {
   const { app, connected } = useSwamp();
   const isLocal = app.local;
+  const [onlyOthers, setOnlyOthers] = useState(true);
+  const [search, setSearch] = useState("");
 
   const { data, refetch } = useRequest("data.query", {
     predicate:
@@ -109,6 +115,10 @@ export function App() {
   const siteStatus = site ? (site.ok ? "Up" : "Issue") : "–";
   const brokenLinks = links ? links.brokenCount : "–";
   const deployState = deployment?.readyState ?? "–";
+  const otherUsersCount = signups ? countOtherUsers(signups.recentUsers) : null;
+  const visibleUsers = signups
+    ? filterUsers(signups.recentUsers, { onlyOthers, search })
+    : [];
 
   return (
     <main className="flex flex-col gap-4 p-4">
@@ -152,11 +162,11 @@ export function App() {
           sub={site ? `${site.latencyMs}ms · ${formatRelativeDate(site.checkedAt)}` : "Not checked yet"}
         />
         <Tile
-          label="Total signups"
-          value={signups?.totalUsers ?? "–"}
+          label="Other users"
+          value={otherUsersCount ?? "–"}
           sub={
             signups
-              ? `${signups.signupsLast24h} in 24h · ${signups.signupsLast7d} in 7d`
+              ? `${signups.totalUsers} total · ${signups.signupsLast7d} in 7d`
               : "Needs 1Password DB check"
           }
         />
@@ -206,35 +216,68 @@ export function App() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Recent signups</CardTitle>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle>Users</CardTitle>
+          {signups ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter by name or email…"
+                className="w-48"
+              />
+              <Button
+                variant={onlyOthers ? "default" : "outline"}
+                size="sm"
+                onClick={() => setOnlyOthers((v) => !v)}
+              >
+                {onlyOthers
+                  ? `Hiding ${DEFAULT_OWNER_EMAIL}`
+                  : "Showing all users"}
+              </Button>
+            </div>
+          ) : null}
         </CardHeader>
         <CardContent>
-          {signups?.recentUsers.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th className="py-2 pr-3 font-medium">Name</th>
-                    <th className="py-2 pr-3 font-medium">Email</th>
-                    <th className="py-2 pr-3 font-medium">Collections</th>
-                    <th className="py-2 font-medium">Signed up</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {signups.recentUsers.map((u) => (
-                    <tr key={u.id} className="border-b last:border-b-0">
-                      <td className="py-2 pr-3">{u.name}</td>
-                      <td className="py-2 pr-3 font-mono text-xs">{u.email}</td>
-                      <td className="py-2 pr-3 tabular-nums">{u.collectionCount}</td>
-                      <td className="py-2 text-xs text-muted-foreground">
-                        {formatRelativeDate(u.createdAt)}
-                      </td>
+          {signups ? (
+            visibleUsers.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">Name</th>
+                      <th className="py-2 pr-3 font-medium">Email</th>
+                      <th className="py-2 pr-3 font-medium">Verified</th>
+                      <th className="py-2 pr-3 font-medium">Collections</th>
+                      <th className="py-2 font-medium">Signed up</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {visibleUsers.map((u) => (
+                      <tr key={u.id} className="border-b last:border-b-0">
+                        <td className="py-2 pr-3">{u.name}</td>
+                        <td className="py-2 pr-3 font-mono text-xs">{u.email}</td>
+                        <td className="py-2 pr-3">
+                          <Badge variant={u.emailVerified ? "default" : "secondary"}>
+                            {u.emailVerified ? "Yes" : "No"}
+                          </Badge>
+                        </td>
+                        <td className="py-2 pr-3 tabular-nums">{u.collectionCount}</td>
+                        <td className="py-2 text-xs text-muted-foreground">
+                          {formatRelativeDate(u.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {onlyOthers
+                  ? `No users other than ${DEFAULT_OWNER_EMAIL} found.`
+                  : "No matching users found."}
+              </p>
+            )
           ) : (
             <p className="text-sm text-muted-foreground">
               No signup snapshot yet. Unlock 1Password (<code>op signin</code>) and run{" "}
