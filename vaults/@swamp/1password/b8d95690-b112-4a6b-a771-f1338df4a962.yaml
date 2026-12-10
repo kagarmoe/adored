@@ -3,4 +3,5 @@ name: adored-1password
 type: '@swamp/1password'
 config:
   op_vault: oikos-serve
+  op_service_account_token_file: /home/kimberly/.config/op/oikos-boudicca-serve.token
 createdAt: '2026-12-10T08:07:00.915Z'
