@@ -1,0 +1,59 @@
+id: 9b2c4e1a-7f3d-4c8b-9a12-5e6f8d0c3b4a
+name: adored-monitor
+description: >-
+  Monitor https://adored.kimberlygarmoe.com/ — probe live HTTP endpoints, query
+  user signups and collection activity via 1Password, and check Vercel
+  deployment + link audit status.
+inputs:
+  properties:
+    databaseSecretKey:
+      type: string
+      default: "adored-prod-db/DATABASE_URL"
+      description: >-
+        1Password item/field (or op:// URI) in the adored-1password vault
+        containing the production DATABASE_URL.
+jobs:
+  - name: monitor
+    steps:
+      - name: check-site
+        task:
+          type: model_method
+          modelIdOrName: adored-monitor
+          methodName: checkSite
+      - name: check-signups
+        dependsOn:
+          - step: check-site
+            condition:
+              type: completed
+        task:
+          type: model_method
+          modelIdOrName: adored-monitor
+          methodName: checkSignups
+          inputs:
+            databaseUrl: ${{ vault.get("adored-1password", inputs.databaseSecretKey) }}
+  - name: deployment
+    steps:
+      - name: alias
+        task:
+          type: model_method
+          modelIdOrName: adored-alias
+          methodName: lookup
+      - name: deployment
+        dependsOn:
+          - step: alias
+            condition:
+              type: succeeded
+        task:
+          type: model_method
+          modelIdOrName: adored-deployments
+          methodName: get
+      - name: links
+        dependsOn:
+          - step: deployment
+            condition:
+              type: succeeded
+        task:
+          type: model_method
+          modelIdOrName: adored-links
+          methodName: crawl
+version: 1

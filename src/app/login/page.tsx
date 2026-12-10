@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { signIn } from "@/lib/auth-client";
 import { useSearchParams } from "next/navigation";
 import { Button, ErrorMessage } from "@/components/ui";
@@ -51,6 +52,15 @@ function LoginContent() {
         >
           {loading ? "Opening Google..." : "Continue with Google"}
         </Button>
+
+        <div className="mt-4 text-center">
+          <Link
+            href="/tutorials/sort"
+            className="inline-flex h-11 items-center justify-center px-3 text-sm text-ink-soft underline hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary rounded-control"
+          >
+            Try the interactive demo
+          </Link>
+        </div>
       </div>
     </div>
   );

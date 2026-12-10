@@ -1,0 +1,14 @@
+name: "@kagarmoe/adored-monitor"
+title: "Adored Monitor"
+entry: dist/index.html
+bridge: 1
+platform: "1.9"
+capabilities: [data:read, runs:read]
+run: [adored-monitor]
+methods:
+  - behavior: adored-monitor
+    type: "@kagarmoe/adored-monitor"
+    methods: [checkSite]
+  - behavior: adored-links
+    type: "@kagarmoe/link-audit"
+    methods: [crawl]
