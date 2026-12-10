@@ -5,7 +5,7 @@ name: adored-alias
 version: 1
 tags: {}
 globalArguments:
-  token: ${{ vault.get("secrets", "VERCEL_TOKEN") }}
+  token: ${{ vault.get("adored-1password", "VERCEL_TOKEN") }}
   teamId: team_SMACO8iOr6wPIGx5as56P468
   name: adored-alias
   alias: adored.kimberlygarmoe.com
