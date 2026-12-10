@@ -65,6 +65,15 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("link", { name: /create an account/i })).not.toBeInTheDocument();
   });
 
+  it("offers a link to the interactive demo", () => {
+    render(<LoginPage />);
+
+    expect(screen.getByRole("link", { name: /try the interactive demo/i })).toHaveAttribute(
+      "href",
+      "/tutorials/sort",
+    );
+  });
+
   it("calls signIn.social with Google and the default callbackUrl", async () => {
     signInSocial.mockResolvedValueOnce({ data: {}, error: null });
     render(<LoginPage />);
