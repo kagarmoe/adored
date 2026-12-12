@@ -211,5 +211,19 @@
     "filesChecksum": "a8740d6f12bf37fe0d17cdcd5884294683e857614e4108b14590146a11a5796c",
     "serverUrl": "https://swamp-club.com",
     "publishedChannel": "stable"
+  },
+  "@twonines/agent-session-handoff": {
+    "version": "2026.08.16.1",
+    "pulledAt": "2026-12-12T04:22:57.843Z",
+    "files": [
+      ".swamp/pulled-extensions/@twonines/agent-session-handoff/files/LICENSE.md",
+      ".swamp/pulled-extensions/@twonines/agent-session-handoff/files/README.md",
+      ".swamp/pulled-extensions/@twonines/agent-session-handoff/manifest.yaml",
+      ".swamp/pulled-extensions/@twonines/agent-session-handoff/models/agent_session_handoff.ts"
+    ],
+    "checksum": "6c8e8a560465f5de6b76a36c493a9b0316a7546476935d5e9af880a37643a0c3",
+    "filesChecksum": "fc8674d6c4d97cd50b4d63ada63b111e60034c7873bf661f6d268a454e980f13",
+    "serverUrl": "https://swamp-club.com",
+    "publishedChannel": "stable"
   }
 }
