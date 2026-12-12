@@ -236,19 +236,7 @@
 <a name='L171'></a><a href='#L171'>171</a>
 <a name='L172'></a><a href='#L172'>172</a>
 <a name='L173'></a><a href='#L173'>173</a>
-<a name='L174'></a><a href='#L174'>174</a>
-<a name='L175'></a><a href='#L175'>175</a>
-<a name='L176'></a><a href='#L176'>176</a>
-<a name='L177'></a><a href='#L177'>177</a>
-<a name='L178'></a><a href='#L178'>178</a>
-<a name='L179'></a><a href='#L179'>179</a>
-<a name='L180'></a><a href='#L180'>180</a>
-<a name='L181'></a><a href='#L181'>181</a>
-<a name='L182'></a><a href='#L182'>182</a>
-<a name='L183'></a><a href='#L183'>183</a>
-<a name='L184'></a><a href='#L184'>184</a>
-<a name='L185'></a><a href='#L185'>185</a>
-<a name='L186'></a><a href='#L186'>186</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">3x</span>
+<a name='L174'></a><a href='#L174'>174</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -290,7 +278,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">103x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">103x</span>
 <span class="cline-any cline-yes">51x</span>
@@ -335,12 +322,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -387,12 +368,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -476,7 +452,6 @@ export function PoolActionBar({
 }) {
   const [open, setOpen] = useState(false);
 &nbsp;
-  // While the chooser is open, Escape dismisses it (tap-first, but keyboard-safe).
   useEffect(() =&gt; {
     if (!open) return;
     const <span class="fstat-no" title="function not covered" >onKeyDown = (e</span>: KeyboardEvent) =&gt; {
@@ -506,12 +481,6 @@ export function PoolActionBar({
           className="fixed inset-0 z-10 cursor-default bg-transparent"
         /&gt;
       )}
-      {/* The PR 3 bottom-bar surface (ActionBar): glass-strong + blur + lift + hairline edge,
-          z-30 under the z-40 header. Fixed at every width (a selection follows the person
-          through a long grid); static on a short viewport. No mb-0: it is the last child of
-          PoolPhotoGrid's space-y-4, which gets no margin. No safe-area padding: the root viewport
-          is not viewportFit "cover", so the inset is always 0. globals.css reserves its
-          height via data-selection-bar. */}
       &lt;div
         data-selection-bar
         className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-glass-strong px-4 py-3 shadow-lift backdrop-blur-md [@media(max-height:500px)]:static"
@@ -548,9 +517,6 @@ export function PoolActionBar({
             &lt;/div&gt;
           )}
 &nbsp;
-          {/* The phone bar is already dense (count row + button grid + safe-area);
-              the Cover pill itself carries the cue on phones, so this hint only
-              earns its line at sm:+. */}
           &lt;p className="hidden pb-2 text-xs text-ink-soft sm:block"&gt;
             The first photo you tapped becomes the cover.
           &lt;/p&gt;
@@ -579,8 +545,6 @@ export function PoolActionBar({
               &gt;
                 Move to…
               &lt;/Button&gt;
-              {/* With one photo this is identical to "Group into an item" — only
-                  offer it when there's a real choice to make (2+). */}
               {count &gt;= 2 &amp;&amp; onMakeEach &amp;&amp; (
                 &lt;Button
                   type="button"
@@ -625,7 +589,7 @@ export function PoolActionBar({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

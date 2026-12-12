@@ -251,21 +251,7 @@
 <a name='L186'></a><a href='#L186'>186</a>
 <a name='L187'></a><a href='#L187'>187</a>
 <a name='L188'></a><a href='#L188'>188</a>
-<a name='L189'></a><a href='#L189'>189</a>
-<a name='L190'></a><a href='#L190'>190</a>
-<a name='L191'></a><a href='#L191'>191</a>
-<a name='L192'></a><a href='#L192'>192</a>
-<a name='L193'></a><a href='#L193'>193</a>
-<a name='L194'></a><a href='#L194'>194</a>
-<a name='L195'></a><a href='#L195'>195</a>
-<a name='L196'></a><a href='#L196'>196</a>
-<a name='L197'></a><a href='#L197'>197</a>
-<a name='L198'></a><a href='#L198'>198</a>
-<a name='L199'></a><a href='#L199'>199</a>
-<a name='L200'></a><a href='#L200'>200</a>
-<a name='L201'></a><a href='#L201'>201</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L189'></a><a href='#L189'>189</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -285,15 +271,10 @@
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">27x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -368,9 +349,6 @@
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
@@ -436,8 +414,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -475,8 +451,6 @@ interface SharePanelProps {
   initialShares: SortResultShare[];
 }
 &nbsp;
-// The API's `error` field is developer-facing (see src/server/api/http-errors.ts);
-// what the person reads is these, in their own voice.
 const CREATE_FAILED = "That link didn't come together just now. Nothing changed — try again whenever you like.";
 const REVOKE_FAILED = "That link is still shared — we couldn't put it away just now. Try again in a moment.";
 const UNDO_FAILED = "That link is still stopped — we couldn't bring it back just now. Try again in a moment.";
@@ -485,16 +459,11 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
   const [shares, setShares] = useState(initialShares);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState&lt;string | null&gt;(null);
-  // The share we just stopped, kept so Undo can restore it. Persistent, never on a
-  // timer: a countdown would be exactly the pressure TONE forbids.
   const [stopped, setStopped] = useState&lt;SortResultShare | null&gt;(null);
 &nbsp;
   const setStatus = (shareId: string, status: SortResultShare["status"]) =&gt;
     setShares((prev) =&gt; prev.map((s) =&gt; (s.id === shareId ? { ...s, status } : <span class="branch-1 cbranch-no" title="branch not covered" >s))</span>);
 &nbsp;
-  // Revoking is a soft status flip, so the token survives — Undo restores the very link
-  // the person already sent, not a new one. Hence no "are you sure?": the action is
-  // reversible, and a modal bracing for a mistake is not this app's voice.
   const handleStopSharing = async (shareId: string) =&gt; {
     setError(null);
     setStatus(shareId, "revoked");
@@ -568,9 +537,6 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
     return `${typeof window !== "undefined" ? window.location.origin : <span class="branch-1 cbranch-no" title="branch not covered" >""}/</span>shared-results/${token}`;
   };
 &nbsp;
-  // The server hands us every share for this result, revoked ones included. A revoked
-  // link is dead (viewSharedResult rejects a non-active status), so showing it with
-  // Copy/Preview would offer a link that 404s whoever it was sent to.
   const activeShares = shares.filter((s) =&gt; s.status === "active");
 &nbsp;
   return (
@@ -626,8 +592,6 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
                     &gt;
                       Copy
                     &lt;/Button&gt;
-                    {/* Styled as a button, but a link is a link: a &lt;button&gt; inside
-                        an &lt;a&gt; is a duplicate tab stop with an ambiguous role. */}
                     &lt;Link
                       href={getShareUrl(share.shareToken)}
                       target="_blank"
@@ -670,7 +634,7 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

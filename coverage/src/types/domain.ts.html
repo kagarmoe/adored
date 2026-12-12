@@ -296,30 +296,7 @@
 <a name='L231'></a><a href='#L231'>231</a>
 <a name='L232'></a><a href='#L232'>232</a>
 <a name='L233'></a><a href='#L233'>233</a>
-<a name='L234'></a><a href='#L234'>234</a>
-<a name='L235'></a><a href='#L235'>235</a>
-<a name='L236'></a><a href='#L236'>236</a>
-<a name='L237'></a><a href='#L237'>237</a>
-<a name='L238'></a><a href='#L238'>238</a>
-<a name='L239'></a><a href='#L239'>239</a>
-<a name='L240'></a><a href='#L240'>240</a>
-<a name='L241'></a><a href='#L241'>241</a>
-<a name='L242'></a><a href='#L242'>242</a>
-<a name='L243'></a><a href='#L243'>243</a>
-<a name='L244'></a><a href='#L244'>244</a>
-<a name='L245'></a><a href='#L245'>245</a>
-<a name='L246'></a><a href='#L246'>246</a>
-<a name='L247'></a><a href='#L247'>247</a>
-<a name='L248'></a><a href='#L248'>248</a>
-<a name='L249'></a><a href='#L249'>249</a>
-<a name='L250'></a><a href='#L250'>250</a>
-<a name='L251'></a><a href='#L251'>251</a>
-<a name='L252'></a><a href='#L252'>252</a>
-<a name='L253'></a><a href='#L253'>253</a>
-<a name='L254'></a><a href='#L254'>254</a>
-<a name='L255'></a><a href='#L255'>255</a>
-<a name='L256'></a><a href='#L256'>256</a>
-<a name='L257'></a><a href='#L257'>257</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L234'></a><a href='#L234'>234</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -552,31 +529,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// ===== USER =====
-export interface User {
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">export interface User {
   id: string;
   email: string;
   name: string | null;
@@ -585,7 +538,6 @@ export interface User {
   deletedAt: Date | null;
 }
 &nbsp;
-// ===== COLLECTION =====
 export type CollectionStatus = "active" | "archived" | "deleted";
 &nbsp;
 export interface Collection {
@@ -600,15 +552,12 @@ export interface Collection {
   deletedAt: Date | null;
 }
 &nbsp;
-// ===== COLLECTION MEMBERSHIP =====
 export type MembershipRole = "owner" | "curator";
 &nbsp;
 export interface CollectionMembership {
   id: string;
   collectionId: string;
   userId: string;
-  // Populated only by the joined read path (findByCollection); the base-table
-  // reads (findById/findByUser) leave these undefined.
   name?: string;
   email?: string;
   role: MembershipRole;
@@ -616,7 +565,6 @@ export interface CollectionMembership {
   updatedAt: Date;
 }
 &nbsp;
-// ===== INVITATION =====
 export type InvitationStatus = "pending" | "accepted" | "revoked";
 &nbsp;
 export interface Invitation {
@@ -630,7 +578,6 @@ export interface Invitation {
   acceptedAt: Date | null;
 }
 &nbsp;
-// ===== ITEM =====
 export interface Item {
   id: string;
   collectionId: string;
@@ -654,7 +601,6 @@ export interface Item {
   deletedAt: Date | null;
 }
 &nbsp;
-// ===== PHOTO =====
 export interface Photo {
   id: string;
   itemId: string | null;
@@ -672,7 +618,6 @@ export interface Photo {
   deletedAt: Date | null;
 }
 &nbsp;
-// ===== SESSION =====
 export type SessionStatus = "active" | "paused" | "completed" | "abandoned" | "deleted";
 &nbsp;
 export interface Session {
@@ -687,7 +632,6 @@ export interface Session {
   deletedAt: Date | null;
 }
 &nbsp;
-// ===== DECISION EVENT =====
 export type DecisionType = "triage" | "pairwise_compare" | "usage";
 export type TriageResult = "top" | "high" | "medium" | "low";
 export type PairwiseResult = "item_a" | "item_b" | "tie" | "skip";
@@ -712,14 +656,11 @@ export interface PairwiseDecision {
   result: PairwiseResult;
 }
 &nbsp;
-// Deliberately no pass/skip member: absence of an event IS "undecided" — the
-// type system cannot express a counted non-answer (Epic R, spec §2.1).
 export interface UsageDecision {
   itemId: string;
   result: UsageResult;
 }
 &nbsp;
-// ===== AUDIT LOG =====
 export type AuditAction =
   | "item.purge"
   | "collection.purge"
@@ -739,8 +680,6 @@ export interface AuditLog {
   createdAt: Date;
 }
 &nbsp;
-// Insert DTO — id + createdAt are generated by the repo. Literal unions make
-// an illegal action/targetType unrepresentable at the only construction sites.
 export interface NewAuditLog {
   actorId: string;
   action: AuditAction;
@@ -750,7 +689,6 @@ export interface NewAuditLog {
   metadata?: Record&lt;string, number&gt;;
 }
 &nbsp;
-// ===== COLLECTION PREFERENCE ITEM =====
 export type RankBucket = "top" | "high" | "medium" | "low";
 &nbsp;
 export interface CollectionPreferenceItem {
@@ -768,7 +706,6 @@ export interface CollectionPreferenceItem {
   updatedAt: Date;
 }
 &nbsp;
-// ===== ITEM DISPOSITION =====
 export type Disposition = "set_aside" | "deferred";
 &nbsp;
 export interface ItemDisposition {
@@ -781,7 +718,6 @@ export interface ItemDisposition {
   updatedAt: Date;
 }
 &nbsp;
-// ===== SORT RESULT =====
 export type SortResultStatus = "draft" | "finalized";
 &nbsp;
 export interface SortResult {
@@ -796,7 +732,6 @@ export interface SortResult {
   finalizedAt: Date | null;
 }
 &nbsp;
-// ===== SORT RESULT ITEM =====
 export interface SortResultItem {
   id: string;
   sortResultId: string;
@@ -805,14 +740,11 @@ export interface SortResultItem {
   computedBucket: RankBucket;
   manualRank: number | null;
   manualBucket: RankBucket | null;
-  // Epic S: usage standing snapshotted at materialization (fresh-folded on
-  // revision). NULL = unknown at snapshot time (legacy/undecided).
   usage: UsageResult | null;
   createdAt: Date;
   updatedAt: Date;
 }
 &nbsp;
-// ===== SORT RESULT SHARE =====
 export type ShareStatus = "active" | "revoked";
 &nbsp;
 export interface SortResultShare {
@@ -825,7 +757,6 @@ export interface SortResultShare {
   updatedAt: Date;
 }
 &nbsp;
-// ===== API RESPONSE =====
 export interface ApiResponse&lt;T&gt; {
   success: boolean;
   data?: T;
@@ -838,7 +769,7 @@ export interface ApiResponse&lt;T&gt; {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

@@ -268,34 +268,7 @@
 <a name='L203'></a><a href='#L203'>203</a>
 <a name='L204'></a><a href='#L204'>204</a>
 <a name='L205'></a><a href='#L205'>205</a>
-<a name='L206'></a><a href='#L206'>206</a>
-<a name='L207'></a><a href='#L207'>207</a>
-<a name='L208'></a><a href='#L208'>208</a>
-<a name='L209'></a><a href='#L209'>209</a>
-<a name='L210'></a><a href='#L210'>210</a>
-<a name='L211'></a><a href='#L211'>211</a>
-<a name='L212'></a><a href='#L212'>212</a>
-<a name='L213'></a><a href='#L213'>213</a>
-<a name='L214'></a><a href='#L214'>214</a>
-<a name='L215'></a><a href='#L215'>215</a>
-<a name='L216'></a><a href='#L216'>216</a>
-<a name='L217'></a><a href='#L217'>217</a>
-<a name='L218'></a><a href='#L218'>218</a>
-<a name='L219'></a><a href='#L219'>219</a>
-<a name='L220'></a><a href='#L220'>220</a>
-<a name='L221'></a><a href='#L221'>221</a>
-<a name='L222'></a><a href='#L222'>222</a>
-<a name='L223'></a><a href='#L223'>223</a>
-<a name='L224'></a><a href='#L224'>224</a>
-<a name='L225'></a><a href='#L225'>225</a>
-<a name='L226'></a><a href='#L226'>226</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L206'></a><a href='#L206'>206</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -312,15 +285,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
@@ -341,10 +309,6 @@
 <span class="cline-any cline-yes">76x</span>
 <span class="cline-any cline-yes">76x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">76x</span>
 <span class="cline-any cline-yes">31x</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -359,8 +323,6 @@
 <span class="cline-any cline-yes">76x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">76x</span>
@@ -511,8 +473,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">"use client";
 &nbsp;
 import { useEffect, useState } from "react";
@@ -523,30 +483,18 @@ import { PoolActionBar, type MoveDestination, type MoveTarget } from "./PoolActi
 &nbsp;
 type PoolPhoto = Pick&lt;Photo, "id" | "filename"&gt;;
 &nbsp;
-// A success notice that offers a link to the thing it just created is an
-// offer, not a redirect — it stays up until the person acts on it or moves
-// on (toggle/group/each/move/clear), never auto-dismissed. A notice with no
-// href is a plain confirmation and keeps the old 4s auto-dismiss. When href
-// is set, the WHOLE sentence is the link's accessible name — a repo copy
-// rule against several links sharing one bare accessible name (e.g. "take a
-// look.") on the same page.
 type Notice = { text: string; href?: string };
 &nbsp;
 function alt(filename: string): string {
   return filename.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
 }
 &nbsp;
-// Reads a failed response's `error` field (the errorResponse contract — see
-// src/server/api/http-errors.ts; there is no `message` field) so the UI can
-// surface the server's own warm copy instead of a generic fallback. A body
-// that isn't JSON, or has no string `error`, falls back quietly.
 async function serverErrorMessage(res: Response, fallback: string): Promise&lt;string&gt; {
   try {
     const body: unknown = await res.json();
     const message = (body as { error?: unknown })?.error;
     if (typeof message === "string" &amp;&amp; message) return message;
   } catch {
-    // non-JSON or empty body — use the fallback below
   }
   return fallback;
 }
@@ -561,15 +509,11 @@ export function PoolPhotoGrid({
   targets?: MoveTarget[];
 }) {
   const [pool, setPool] = useState&lt;PoolPhoto[]&gt;(photos);
-  const [selected, setSelected] = useState&lt;string[]&gt;([]); // selection order: [0] becomes hero
+  const [selected, setSelected] = useState&lt;string[]&gt;([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState&lt;Notice | null&gt;(null);
   const [error, setError] = useState&lt;string | null&gt;(null);
 &nbsp;
-  // A link-bearing notice is an offer to follow up, not a toast — it stays
-  // until the next selection change or action-bar action clears it (see
-  // toggle/clear/groupPool/moveTo below). A plain notice keeps the old
-  // quiet auto-dismiss so it never lingers.
   useEffect(() =&gt; {
     <span class="missing-if-branch" title="else path not taken" >E</span>if (!notice || notice.href) return;
     const timer = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etNotice(null), 4</span>000);</span>
@@ -586,8 +530,6 @@ export function PoolPhotoGrid({
     setSelected([]);
   };
 &nbsp;
-  // `mode: "each"` splits the selection into one item per photo; the default
-  // groups them all into a single item (whose number the success note surfaces).
   const groupPool = async (mode?: "each") =&gt; {
     <span class="missing-if-branch" title="if path not taken" >I</span>if (selected.length === 0 || busy) <span class="cstat-no" title="statement not covered" >return;</span>
     setBusy(true);
@@ -707,8 +649,6 @@ export function PoolPhotoGrid({
                 className="h-full w-full object-cover"
               /&gt;
               {isSelected &amp;&amp; isCover &amp;&amp; (
-                // Unlike the plain ✓, "Cover" carries information aria-pressed
-                // doesn't (WHICH photo becomes the item's hero) — not aria-hidden.
                 &lt;span className="absolute left-1.5 top-1.5 rounded-full bg-spark px-2 py-0.5 text-xs font-medium text-spark-ink shadow-sm"&gt;
                   Cover
                 &lt;/span&gt;
@@ -745,7 +685,7 @@ export function PoolPhotoGrid({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

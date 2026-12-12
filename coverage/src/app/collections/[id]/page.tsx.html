@@ -258,22 +258,7 @@
 <a name='L193'></a><a href='#L193'>193</a>
 <a name='L194'></a><a href='#L194'>194</a>
 <a name='L195'></a><a href='#L195'>195</a>
-<a name='L196'></a><a href='#L196'>196</a>
-<a name='L197'></a><a href='#L197'>197</a>
-<a name='L198'></a><a href='#L198'>198</a>
-<a name='L199'></a><a href='#L199'>199</a>
-<a name='L200'></a><a href='#L200'>200</a>
-<a name='L201'></a><a href='#L201'>201</a>
-<a name='L202'></a><a href='#L202'>202</a>
-<a name='L203'></a><a href='#L203'>203</a>
-<a name='L204'></a><a href='#L204'>204</a>
-<a name='L205'></a><a href='#L205'>205</a>
-<a name='L206'></a><a href='#L206'>206</a>
-<a name='L207'></a><a href='#L207'>207</a>
-<a name='L208'></a><a href='#L208'>208</a>
-<a name='L209'></a><a href='#L209'>209</a>
-<a name='L210'></a><a href='#L210'>210</a>
-<a name='L211'></a><a href='#L211'>211</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L196'></a><a href='#L196'>196</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -316,16 +301,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -347,14 +328,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
@@ -362,11 +339,6 @@
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">29x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -418,8 +390,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -526,16 +496,12 @@ export default async function CollectionPage({ params, searchParams: searchParam
   }
 &nbsp;
   const db = getDb();
-  // Access is enforced BEFORE any read — a thrown redirect here means nothing below runs.
   const collection = await requireCollectionAccess(db, id, session.user.id);
 &nbsp;
   const view: ItemsView =
     searchParams?.status === "archived" ? "archived" : searchParams?.unnamed === "1" ? "unnamed" : "all";
   const q = queryFrom(searchParams?.q);
   const itemController = ItemController.fromDb(db);
-  // One round-trip. A failed read PROPAGATES (never caught into [] and shown as empty).
-  // Archived items are always read (this collection's only): they verify ?removed= and
-  // tell "nothing yet" from "everything archived".
   const [pool, liveItems, archivedItems, sessions, preferences] = await Promise.all([
     PhotoController.fromDb(db).findPoolByCollection(collection.id, 6),
     itemController.listItems(collection.id, { orderBy: "number" }),
@@ -557,14 +523,10 @@ export default async function CollectionPage({ params, searchParams: searchParam
 &nbsp;
   const base = `/collections/${collection.slug ?? <span class="branch-1 cbranch-no" title="branch not covered" >collection.id}`;</span>
   const poolHref = `${base}/pool`;
-  // purses-t9l: each user sorts independently. A paused sort is still the current one.
   const currentSession = sessions.find((s) =&gt; s.status === "active" || s.status === "paused");
-  // Something to see on the Ranking: a placed piece, or a sort finished before.
   const hasEverSorted = preferences.length &gt; 0 || sessions.some((s) =&gt; s.status === "completed");
   const canSort = liveItems.length &gt; 0 || currentSession !== undefined;
   const showPool = pool.length &gt; 0 &amp;&amp; view === "all" &amp;&amp; !q;
-  // The archive undo (purses-v7gv): only for an id-shaped value that IS an archived item
-  // of THIS collection — a stale, foreign or hostile ?removed= renders nothing.
   const removed = searchParams?.removed;
   const justArchived =
     view !== "archived" &amp;&amp; isIdShaped(removed) &amp;&amp; archivedItems.some((i) =&gt; i.id === removed) ? removed : null;
@@ -573,13 +535,10 @@ export default async function CollectionPage({ params, searchParams: searchParam
 &nbsp;
   return (
     &lt;AppLayout breadcrumbs={trail.collection(collection)} reserveActionBar&gt;
-      {/* Tighter on phone so a card row shows above the fold at 390×664. */}
       &lt;div className="space-y-4 md:space-y-8"&gt;
-        {/* The header group: title, ··· and (tablet) See your ranking held together; the action row breaks after it. */}
         &lt;div className="space-y-2"&gt;
           &lt;header className="flex items-start justify-between gap-3"&gt;
             &lt;div className="min-w-0 max-w-3xl"&gt;
-              {/* tabIndex -1: ArchivedNotice hands focus here as it unmounts. */}
               &lt;h1 tabIndex={-1} className="text-2xl text-ink outline-hidden sm:text-3xl"&gt;{collection.name}&lt;/h1&gt;
               {collection.description &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;p className="mt-2 text-ink-soft"&gt;{collection.description}&lt;/p&gt;}</span>
             &lt;/div&gt;
@@ -594,8 +553,6 @@ export default async function CollectionPage({ params, searchParams: searchParam
           )}
         &lt;/div&gt;
 &nbsp;
-        {/* Spec §5: the one primary action, Add photos beside it. Start sorting needs
-            something to sort; before that the primary is the way to items. */}
         &lt;ActionBar label="Next step"&gt;
           {canSort ? (
             &lt;KeepSortingButton
@@ -632,14 +589,12 @@ export default async function CollectionPage({ params, searchParams: searchParam
           /&gt;
         )}
 &nbsp;
-        {/* Nothing to search or filter until an item exists, live or archived. */}
         {liveItems.length + archivedItems.length &gt; 0 &amp;&amp; (
           &lt;div className="space-y-4"&gt;
             &lt;form role="search" action={base} className="flex items-end gap-2"&gt;
               {view === "archived" &amp;&amp; &lt;input type="hidden" name="status" value="archived" /&gt;}
               {view === "unnamed" &amp;&amp; &lt;input type="hidden" name="unnamed" value="1" /&gt;}
               &lt;div className="w-full"&gt;
-                {/* Visually hidden below md (above-the-fold room); the accessible name stays. */}
                 &lt;label htmlFor="home-search" className="mb-2 block text-sm font-medium text-ink max-md:sr-only"&gt;
                   Search your items
                 &lt;/label&gt;
@@ -700,7 +655,7 @@ export default async function CollectionPage({ params, searchParams: searchParam
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

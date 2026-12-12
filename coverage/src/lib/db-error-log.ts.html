@@ -116,41 +116,7 @@
 <a name='L51'></a><a href='#L51'>51</a>
 <a name='L52'></a><a href='#L52'>52</a>
 <a name='L53'></a><a href='#L53'>53</a>
-<a name='L54'></a><a href='#L54'>54</a>
-<a name='L55'></a><a href='#L55'>55</a>
-<a name='L56'></a><a href='#L56'>56</a>
-<a name='L57'></a><a href='#L57'>57</a>
-<a name='L58'></a><a href='#L58'>58</a>
-<a name='L59'></a><a href='#L59'>59</a>
-<a name='L60'></a><a href='#L60'>60</a>
-<a name='L61'></a><a href='#L61'>61</a>
-<a name='L62'></a><a href='#L62'>62</a>
-<a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a>
-<a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a>
-<a name='L67'></a><a href='#L67'>67</a>
-<a name='L68'></a><a href='#L68'>68</a>
-<a name='L69'></a><a href='#L69'>69</a>
-<a name='L70'></a><a href='#L70'>70</a>
-<a name='L71'></a><a href='#L71'>71</a>
-<a name='L72'></a><a href='#L72'>72</a>
-<a name='L73'></a><a href='#L73'>73</a>
-<a name='L74'></a><a href='#L74'>74</a>
-<a name='L75'></a><a href='#L75'>75</a>
-<a name='L76'></a><a href='#L76'>76</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L54'></a><a href='#L54'>54</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -185,24 +151,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -211,15 +169,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Production DB failure sink. Motivated by the compare-save bug: a transaction
-// rolled back on timeout, the route returned 500, but nothing logged WHY — no
-// server breadcrumb. logDbError OBSERVES a DB failure through structured Vercel
-// logs; it never handles or swallows it. The caller still throws/500s exactly as
-// before.
-&nbsp;
-// The pg error codes we classify. Everything else is "unknown".
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">&nbsp;
 export type DbErrorClass =
   | "unique"
   | "statement_timeout"
@@ -228,10 +178,6 @@ export type DbErrorClass =
   | "connection"
   | "unknown";
 &nbsp;
-// ctx is IDS ONLY, by TYPE. This is the PII guardrail: the shape makes it
-// impossible to pass an email, token, or arbitrary value — only these opaque,
-// non-PII identifiers are accepted, so a caller can't accidentally log a query
-// param or user value. Widen deliberately (a reviewed amendment), never ad hoc.
 export interface DbErrorContext {
   collectionId?: string;
   curatorId?: string;
@@ -240,8 +186,6 @@ export interface DbErrorContext {
   resultId?: string;
 }
 &nbsp;
-// A pg error surfaces its code at .code or, when wrapped by the driver/drizzle,
-// at .cause.code — read both (the isUniqueViolation pattern generalized).
 function readPgCode(error: unknown): string | undefined {
   const e = error as { code?: string; cause?: { code?: string } };
   return e?.code ?? e?.cause?.code;
@@ -260,32 +204,22 @@ export function classifyDbError(error: unknown): DbErrorClass {
     case "40001":
       return "serialization_failure";
   }
-  // 08xxx is the connection-exception class (08006, 08003, 08001, ...).
   if (code.startsWith("08")) return "connection";
   return "unknown";
 }
 &nbsp;
 export function logDbError(op: string, ctx: DbErrorContext, error: unknown): void {
-  // MUST NEVER THROW: a logging failure can't be allowed to mask or replace the
-  // caller's real DB error. Everything below is wrapped so logDbError only ever
-  // observes — the caller keeps control of the original error.
   try {
     const code = readPgCode(error);
     const errClass = classifyDbError(error);
     const message = error instanceof Error ? error.message : <span class="branch-1 cbranch-no" title="branch not covered" >String(error);</span>
-    // A timeout aborted the statement mid-transaction → the tx rolled back and
-    // the caller's write was silently lost. Flag it so it's obvious in the log.
     const rolledBack = errClass === "statement_timeout";
 &nbsp;
-    // Greppable prefix + a single JSON payload so it's searchable in Vercel
-    // runtime logs (by "[db_error]" or by any field). IDS ONLY — never PII.
     console.error(
       "[db_error]",
       JSON.stringify({ op, code, class: errClass, ...ctx, message, rolledBack }),
     );
   } catch {
-    // Swallow: the logging path is best-effort observation. The caller's error
-    // handling (throw / 500) is unaffected.
   }
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -295,7 +229,7 @@ export function logDbError(op: string, ctx: DbErrorContext, error: unknown): voi
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

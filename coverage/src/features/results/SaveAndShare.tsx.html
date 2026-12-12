@@ -206,13 +206,7 @@
 <a name='L141'></a><a href='#L141'>141</a>
 <a name='L142'></a><a href='#L142'>142</a>
 <a name='L143'></a><a href='#L143'>143</a>
-<a name='L144'></a><a href='#L144'>144</a>
-<a name='L145'></a><a href='#L145'>145</a>
-<a name='L146'></a><a href='#L146'>146</a>
-<a name='L147'></a><a href='#L147'>147</a>
-<a name='L148'></a><a href='#L148'>148</a>
-<a name='L149'></a><a href='#L149'>149</a>
-<a name='L150'></a><a href='#L150'>150</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">5x</span>
+<a name='L144'></a><a href='#L144'>144</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -232,9 +226,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -255,7 +247,6 @@
 <span class="cline-any cline-yes">41x</span>
 <span class="cline-any cline-yes">41x</span>
 <span class="cline-any cline-yes">41x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">41x</span>
 <span class="cline-any cline-yes">41x</span>
 <span class="cline-any cline-yes">18x</span>
@@ -289,7 +280,6 @@
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
@@ -346,10 +336,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -381,9 +369,7 @@ interface SaveAndShareProps {
 }
 &nbsp;
 const STUMBLE = "That didn't save just now — nothing was lost. Try again whenever you like.";
-// 409 save_key_conflict: this save's link was turned off since. Retrying the same key can never succeed.
 const LINK_GONE = "The link from that save is no longer active — save again for a fresh one.";
-// 409 nothing_to_save: nothing is ranked yet; the key was never used, so it stays.
 const NOTHING_YET = "Nothing to save yet — sort a few first, then come back.";
 &nbsp;
 /**
@@ -404,7 +390,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
   const [copied, setCopied] = useState(false);
   const opener = useRef&lt;HTMLButtonElement&gt;(null);
   const savedHeading = useRef&lt;HTMLHeadingElement&gt;(null);
-  // Each step replaces the last one's controls; move focus with it (SC 2.4.3).
   const [returnFocus, setReturnFocus] = useState(false);
   useEffect(() =&gt; {
     if (saved) savedHeading.current?.focus();
@@ -438,7 +423,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
       if (!res.ok) throw new Error("save");
       const body = (await res.json()) as { resultNumber: number; shareToken: string };
       setSaved({ url: `${window.location.origin}/shared-results/${body.shareToken}`, resultNumber: body.resultNumber });
-      // The save carried the pins into a fresh draft; let the Ranking read it again.
       router.refresh();
     } catch {
       setError(STUMBLE);
@@ -452,7 +436,7 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
 <span class="cstat-no" title="statement not covered" >      await navigator.clipboard.writeText(url);</span>
 <span class="cstat-no" title="statement not covered" >      setCopied(true);</span>
     } catch {
-<span class="cstat-no" title="statement not covered" >      setCopied(false); // the field stays selectable; copying by hand still works</span>
+<span class="cstat-no" title="statement not covered" >      setCopied(false);</span>
     }
   }
 &nbsp;
@@ -488,7 +472,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
       {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to name it */}
       &lt;Input label="Name" autoFocus value={name} maxLength={200} onChange={(e) =&gt; setName(e.target.value)} /&gt;
       &lt;div className="flex flex-wrap gap-3"&gt;
-        {/* aria-disabled while saving, not disabled: disabling the focused button drops focus to &lt;body&gt;. */}
         &lt;Button type="submit" disabled={name.trim() === ""} aria-disabled={busy || undefined}&gt;
           {busy ? "Saving…" : "Save"}
         &lt;/Button&gt;
@@ -503,7 +486,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
           Not now
         &lt;/Button&gt;
       &lt;/div&gt;
-      {/* Always mounted (empty when idle) so the text is announced when it lands. */}
       &lt;p role="status" className="text-sm text-ink-soft"&gt;
         {error}
       &lt;/p&gt;
@@ -517,7 +499,7 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

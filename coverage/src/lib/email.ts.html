@@ -132,35 +132,7 @@
 <a name='L67'></a><a href='#L67'>67</a>
 <a name='L68'></a><a href='#L68'>68</a>
 <a name='L69'></a><a href='#L69'>69</a>
-<a name='L70'></a><a href='#L70'>70</a>
-<a name='L71'></a><a href='#L71'>71</a>
-<a name='L72'></a><a href='#L72'>72</a>
-<a name='L73'></a><a href='#L73'>73</a>
-<a name='L74'></a><a href='#L74'>74</a>
-<a name='L75'></a><a href='#L75'>75</a>
-<a name='L76'></a><a href='#L76'>76</a>
-<a name='L77'></a><a href='#L77'>77</a>
-<a name='L78'></a><a href='#L78'>78</a>
-<a name='L79'></a><a href='#L79'>79</a>
-<a name='L80'></a><a href='#L80'>80</a>
-<a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a>
-<a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -184,28 +156,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">11x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -215,13 +178,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -244,17 +204,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Resend } from "resend";
 import { env } from "@/lib/env";
 &nbsp;
-// Transactional email via Resend. Invitation links carry a bearer token in the
-// URL, so the URL is a secret — it goes ONLY to the recipient's send, and is
-// NEVER logged, captured, or echoed anywhere outside NODE_ENV==="development".
-//
-// Graceful fallback: if RESEND_API_KEY is unset we do NOT construct a client and do NOT throw —
-// sends are skipped so CI/tests/local stay green without a key. In development
-// only, we console.log the link so a dev can click it locally.
 &nbsp;
 type InvitationArgs = { to: string; token: string };
 &nbsp;
-// Cache the client so we build it once. `null` = key unset (fallback mode).
 let client: Resend | null = null;
 let resolved = false;
 &nbsp;
@@ -266,10 +218,6 @@ function getClient(): Resend | null {
   return client;
 }
 &nbsp;
-// `buildUrl` is a thunk so the caller can defer any env access (e.g. AUTH_URL)
-// until AFTER the no-op guard below — the no-key path must never touch env vars
-// that the send doesn't need. `html` is built from the resolved url, so it too
-// is deferred past the guard.
 async function send(args: {
   to: string;
   subject: string;
@@ -280,13 +228,10 @@ async function send(args: {
   const resend = getClient();
 &nbsp;
   if (!resend) {
-    // No key: no-op. Surface the link only for local dev clicking — never in
-    // test/production, so the bearer token never lands in shared logs.
     if (process.env.NODE_ENV === "development") {
       console.log(`[DEV ${args.devLabel}] ${args.to}\n${args.buildUrl()}`);
     }
     if (process.env.NODE_ENV === "production") {
-      // Static string — never interpolate token/email here (Security pin).
       console.error("[email] RESEND_API_KEY missing — invitation email NOT sent");
     }
     return { sent: false };
@@ -294,8 +239,6 @@ async function send(args: {
 &nbsp;
   const url = args.buildUrl();
 &nbsp;
-  // Recipient scoped to `to` only — no cc/bcc, so the token-bearing link never
-  // reaches a second address.
   const { error } = await resend.emails.send({
     from: env.EMAIL_FROM,
     to: args.to,
@@ -304,7 +247,6 @@ async function send(args: {
   });
 &nbsp;
   if (error) {
-    // Never include the url/token in the thrown error or any log.
     throw new Error(`Failed to send email: ${error.message}`);
   }
 &nbsp;
@@ -312,8 +254,6 @@ async function send(args: {
 }
 &nbsp;
 export async function sendInvitation({ to, token }: InvitationArgs): Promise&lt;{ sent: boolean }&gt; {
-  // Build the invite URL INSIDE the send, after the no-op guard, so a missing
-  // RESEND_API_KEY (which no-ops) never forces env.AUTH_URL to be present.
   return send({
     to,
     devLabel: "INVITATION",
@@ -337,7 +277,7 @@ function invitationHtml(url: string): string {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

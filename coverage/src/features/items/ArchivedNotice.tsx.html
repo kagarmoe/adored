@@ -133,35 +133,7 @@
 <a name='L68'></a><a href='#L68'>68</a>
 <a name='L69'></a><a href='#L69'>69</a>
 <a name='L70'></a><a href='#L70'>70</a>
-<a name='L71'></a><a href='#L71'>71</a>
-<a name='L72'></a><a href='#L72'>72</a>
-<a name='L73'></a><a href='#L73'>73</a>
-<a name='L74'></a><a href='#L74'>74</a>
-<a name='L75'></a><a href='#L75'>75</a>
-<a name='L76'></a><a href='#L76'>76</a>
-<a name='L77'></a><a href='#L77'>77</a>
-<a name='L78'></a><a href='#L78'>78</a>
-<a name='L79'></a><a href='#L79'>79</a>
-<a name='L80'></a><a href='#L80'>80</a>
-<a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a>
-<a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L71'></a><a href='#L71'>71</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -189,8 +161,6 @@
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -200,14 +170,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">8x</span>
@@ -248,18 +216,6 @@ interface ArchivedNoticeProps {
   id: string;
 }
 &nbsp;
-// The undo half of the archive flow (an item from its panel, a collection from its card):
-// the archiving surface lands on the list with ?removed=&lt;id&gt;; this notice
-// offers the existing restore endpoint as an immediate way back. Focus moves to
-// the notice on mount — an aria-live region server-rendered into a freshly
-// navigated page is NOT announced (live regions announce mutations, not initial
-// content), so the focus move is what tells an AT user the archive happened and
-// where the way back is. Dismissing strips only the `removed` param, so any
-// co-present filters (?status=…) survive. A stale/foreign id just 404s into the
-// gentle retry line. The restore URL is built HERE from kind + an id-shaped, encoded id —
-// never passed in — so a hostile ?removed= (e.g. "../collections/x/archive#") renders
-// nothing and cannot aim Undo at another route.
-// The copy points at the Archived pill, one tap away on this list.
 export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -277,8 +233,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
     return qs ? `${pathname}?${qs}` : pathname;
   }
 &nbsp;
-  // The notice unmounts as the URL loses ?removed=; focus goes to the list's heading
-  // first so it is never dropped to &lt;body&gt;.
   function leave() {
     router.replace(hrefWithoutRemoved());
     document.querySelector&lt;HTMLElement&gt;("main h1")?.focus();
@@ -286,7 +240,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
 &nbsp;
   async function restore() {
     const safe = encodeURIComponent(id);
-    // Literal paths (not a joined segment) so the UI-route connectivity scan can verify both wires.
     const res =
       kind === "item"
         ? await fetch(`/api/items/${safe}/restore`, { method: "POST" })
@@ -295,7 +248,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
     leave();
   }
 &nbsp;
-  // Defense in depth behind each page's own check.
   if (!isIdShaped(id)) return null;
 &nbsp;
   return (
@@ -328,7 +280,7 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

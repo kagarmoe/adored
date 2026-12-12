@@ -142,23 +142,7 @@
 <a name='L77'></a><a href='#L77'>77</a>
 <a name='L78'></a><a href='#L78'>78</a>
 <a name='L79'></a><a href='#L79'>79</a>
-<a name='L80'></a><a href='#L80'>80</a>
-<a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a>
-<a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a>
-<a name='L95'></a><a href='#L95'>95</a>
-<a name='L96'></a><a href='#L96'>96</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L80'></a><a href='#L80'>80</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -171,9 +155,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">39x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -195,10 +176,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -207,9 +184,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">109x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -231,12 +205,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -271,9 +239,6 @@ const UpdateSessionSchema = z.object({
 });
 &nbsp;
 &nbsp;
-// Defined in the repository (where the unique-violation is caught) to keep the
-// api -&gt; repo dependency direction clean; re-exported here for route callers
-// (and used directly by restoreSession's friendly pre-check below).
 export { CurrentSessionExistsError };
 &nbsp;
 export class SessionController {
@@ -296,17 +261,10 @@ export class SessionController {
     });
   }
 &nbsp;
-  // Returns null for an absent session so the caller maps it to 404 WITHOUT
-  // swallowing a real DB/infra error (a thrown getter caught blanketly would
-  // collapse an outage into 404). Mirrors ItemController.getItem. (The old
-  // throwing getSession was dropped — every caller migrated to this null getter.)
   async getSessionOrNull(sessionId: string): Promise&lt;Session | null&gt; {
     return this.sessionRepo.findById(sessionId);
   }
 &nbsp;
-  // Like getSessionOrNull but reaches set-aside (soft-deleted) sessions too, so
-  // the undo path can confirm a session exists before restoring it. Returns null
-  // for an absent session (-&gt; 404) without swallowing real DB/infra errors.
   async getSessionIncludingDeletedOrNull(sessionId: string): Promise&lt;Session | null&gt; {
     return this.sessionRepo.findByIdIncludingDeleted(sessionId);
   }
@@ -328,12 +286,6 @@ export class SessionController {
     await this.sessionRepo.softDelete(sessionId);
   }
 &nbsp;
-  // Undo "set aside" — re-activate a soft-deleted session. After migration 0009
-  // the partial index frees the slot on set-aside, so a NEWER in-progress
-  // session may already hold it; re-activating this one would put two
-  // in-progress sessions in the slot. The friendly pre-check rejects that with a
-  // gentle 409 BEFORE the UPDATE; the repo's restore() catch is the race
-  // backstop if a session is created between this read and the UPDATE.
   async restoreSession(sessionId: string): Promise&lt;Session&gt; {
     const target = await this.sessionRepo.findByIdIncludingDeleted(sessionId);
     <span class="missing-if-branch" title="else path not taken" >E</span>if (target) {
@@ -355,7 +307,7 @@ export class SessionController {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -255,29 +255,7 @@
 <a name='L190'></a><a href='#L190'>190</a>
 <a name='L191'></a><a href='#L191'>191</a>
 <a name='L192'></a><a href='#L192'>192</a>
-<a name='L193'></a><a href='#L193'>193</a>
-<a name='L194'></a><a href='#L194'>194</a>
-<a name='L195'></a><a href='#L195'>195</a>
-<a name='L196'></a><a href='#L196'>196</a>
-<a name='L197'></a><a href='#L197'>197</a>
-<a name='L198'></a><a href='#L198'>198</a>
-<a name='L199'></a><a href='#L199'>199</a>
-<a name='L200'></a><a href='#L200'>200</a>
-<a name='L201'></a><a href='#L201'>201</a>
-<a name='L202'></a><a href='#L202'>202</a>
-<a name='L203'></a><a href='#L203'>203</a>
-<a name='L204'></a><a href='#L204'>204</a>
-<a name='L205'></a><a href='#L205'>205</a>
-<a name='L206'></a><a href='#L206'>206</a>
-<a name='L207'></a><a href='#L207'>207</a>
-<a name='L208'></a><a href='#L208'>208</a>
-<a name='L209'></a><a href='#L209'>209</a>
-<a name='L210'></a><a href='#L210'>210</a>
-<a name='L211'></a><a href='#L211'>211</a>
-<a name='L212'></a><a href='#L212'>212</a>
-<a name='L213'></a><a href='#L213'>213</a>
-<a name='L214'></a><a href='#L214'>214</a>
-<a name='L215'></a><a href='#L215'>215</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L193'></a><a href='#L193'>193</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -351,10 +329,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -369,13 +343,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -448,26 +415,15 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -565,10 +521,6 @@ export class CollectionPreferenceItemRepository {
   }
 &nbsp;
   async update(id: string, data: Partial&lt;CollectionPreferenceItem&gt;): Promise&lt;CollectionPreferenceItem&gt; {
-    // score/confidence are `numeric` columns: drizzle reads AND writes them as
-    // strings, while the domain type carries them as numbers. Destructure them out
-    // so the rest of the patch can be spread under the real row type — a bare
-    // `{...data}` is not assignable, which is exactly what the old `any` hid.
     const { score, confidence, ...rest } = data;
     const updateData: Partial&lt;typeof preferencesTable.$inferInsert&gt; = {
       ...rest,
@@ -585,13 +537,6 @@ export class CollectionPreferenceItemRepository {
     return this.mapToPreference(pref);
   }
 &nbsp;
-  // ONE upsert statement for the whole recomputed set. Conflict target is the
-  // (item_id, curator_id) unique index (preferences_item_curator_unique). Callers
-  // MUST clearOrderRanks first: because the partial unique index on order_rank is
-  // checked per-row within the statement (not deferred), assigning a permuted rank
-  // to a row whose OLD rank another row is about to take would transiently collide.
-  // Nulling all ranks first, then upserting DISTINCT ranks, keeps every mid-statement
-  // non-null rank unique. No-op on an empty set.
   async bulkUpsert(
     rows: Array&lt;{
       collectionId: string;
@@ -661,11 +606,6 @@ export class CollectionPreferenceItemRepository {
       );
   }
 &nbsp;
-  // Permanently DELETE every preference row for an item, across ALL curators
-  // (distinct from clear, which is collection+curator-scoped). Returns the
-  // affected count via RETURNING (postgres-js exposes delete rowCount
-  // inconsistently — mirrors SortResultItemRepository.deleteByItemInDraftResults).
-  // Purge-only.
   async deleteByItem(itemId: string): Promise&lt;number&gt; {
     const deleted = await this.db
       .delete(preferencesTable)
@@ -674,16 +614,10 @@ export class CollectionPreferenceItemRepository {
     return deleted.length;
   }
 &nbsp;
-  // Permanently DELETE every preference row of the collection, across ALL
-  // curators (distinct from clear, which is collection+curator-scoped, and from
-  // deleteByItem). Purge-only.
   async deleteByCollection(collectionId: string): Promise&lt;void&gt; {
     await this.db.delete(preferencesTable).where(eq(preferencesTable.collectionId, collectionId));
   }
 &nbsp;
-  // Permanently DELETE every preference row for the given curator across ALL
-  // collections. Used during account deletion to remove the curator's borrowed-
-  // collection slice. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise&lt;void&gt; {
     await this.db.delete(preferencesTable).where(eq(preferencesTable.curatorId, curatorId));
   }
@@ -712,7 +646,7 @@ export class CollectionPreferenceItemRepository {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

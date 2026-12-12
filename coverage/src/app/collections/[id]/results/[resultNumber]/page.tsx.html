@@ -182,16 +182,7 @@
 <a name='L117'></a><a href='#L117'>117</a>
 <a name='L118'></a><a href='#L118'>118</a>
 <a name='L119'></a><a href='#L119'>119</a>
-<a name='L120'></a><a href='#L120'>120</a>
-<a name='L121'></a><a href='#L121'>121</a>
-<a name='L122'></a><a href='#L122'>122</a>
-<a name='L123'></a><a href='#L123'>123</a>
-<a name='L124'></a><a href='#L124'>124</a>
-<a name='L125'></a><a href='#L125'>125</a>
-<a name='L126'></a><a href='#L126'>126</a>
-<a name='L127'></a><a href='#L127'>127</a>
-<a name='L128'></a><a href='#L128'>128</a>
-<a name='L129'></a><a href='#L129'>129</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L120'></a><a href='#L120'>120</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -234,7 +225,6 @@
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -248,16 +238,10 @@
 <span class="cline-any cline-yes">57x</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">51x</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">20x</span>
@@ -279,8 +263,6 @@
 <span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">25x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -362,7 +344,6 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
     redirect(`/collections/${collection.slug ?? <span class="branch-1 cbranch-no" title="branch not covered" >collection.id}/</span>results`);
   }
 &nbsp;
-  // Drafts are adjusted on the live Ranking now (spec §4.3); a saved one is a keepsake.
   if (result.status === "draft") {
     redirect(`/collections/${collection.slug ?? <span class="branch-1 cbranch-no" title="branch not covered" >collection.id}/</span>results`);
   }
@@ -376,18 +357,12 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
   const itemById = new Map(items.map((item) =&gt; [item.id, item]));
   const sortedResultItems = [...resultItems].sort((a, b) =&gt; (a.manualRank ?? a.computedRank) - (b.manualRank ?? b.computedRank));
 &nbsp;
-  // Epic S: the SNAPSHOT usage (frozen at materialization) drives the same quiet
-  // chip the live Standing renders. A legacy result whose rows are all NULL
-  // yields an empty map → no chip anywhere (backward compat).
   const usageByItemId = new Map&lt;string, UsageAnswer&gt;(
     resultItems
       .filter((ri) =&gt; ri.usage != null)
       .map((ri) =&gt; [ri.itemId, ri.usage as UsageAnswer]),
   );
 &nbsp;
-  // Affirmation, not subtraction (TONE #1): the loved tiers lead and the lowest
-  // tier is partitioned into its own forward-framed Onward section — never tallied,
-  // never the headline. effectiveBucket(ri) is the single source of truth for which.
   const { loved: lovedRows, onward: onwardRows } = partitionRanked(sortedResultItems);
   const join = &lt;T extends { itemId: string }&gt;(rows: T[]) =&gt;
     rows
@@ -413,8 +388,6 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
           &lt;div&gt;
             &lt;h1 className="text-2xl text-ink sm:text-3xl"&gt;{result.name}&lt;/h1&gt;
             &lt;div className="mt-3"&gt;
-              {/* Person-side status, not the machine word (TONE #1). Drafts
-                  redirected above, so only a saved keepsake reaches here. */}
               &lt;Badge variant="finalized"&gt;Saved&lt;/Badge&gt;
             &lt;/div&gt;
           &lt;/div&gt;
@@ -454,7 +427,7 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

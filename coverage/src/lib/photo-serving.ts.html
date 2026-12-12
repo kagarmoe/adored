@@ -283,14 +283,7 @@
 <a name='L218'></a><a href='#L218'>218</a>
 <a name='L219'></a><a href='#L219'>219</a>
 <a name='L220'></a><a href='#L220'>220</a>
-<a name='L221'></a><a href='#L221'>221</a>
-<a name='L222'></a><a href='#L222'>222</a>
-<a name='L223'></a><a href='#L223'>223</a>
-<a name='L224'></a><a href='#L224'>224</a>
-<a name='L225'></a><a href='#L225'>225</a>
-<a name='L226'></a><a href='#L226'>226</a>
-<a name='L227'></a><a href='#L227'>227</a>
-<a name='L228'></a><a href='#L228'>228</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L221'></a><a href='#L221'>221</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -395,7 +388,6 @@
 <span class="cline-any cline-yes">35x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -433,8 +425,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">38x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">38x</span>
 <span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-yes">15x</span>
@@ -461,7 +451,6 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">23x</span>
 <span class="cline-any cline-yes">23x</span>
 <span class="cline-any cline-yes">23x</span>
@@ -470,13 +459,11 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">23x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -496,7 +483,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -606,7 +592,7 @@ function devDemoFallback(blobKey: string): ReturnType&lt;typeof bufferResult&gt;
   if (process.env.NODE_ENV === "production" || !blobKey.startsWith(DEMO_SEED_PREFIX)) {
     return null;
   }
-  const filename = basename(blobKey); // basename: no path traversal
+  const filename = basename(blobKey);
   for (const dir of DEMO_IMAGE_DIRS) {
     const file = join(dir, filename);
     <span class="missing-if-branch" title="else path not taken" >E</span>if (existsSync(file)) return bufferResult(readFileSync(file), "image/webp");
@@ -622,7 +608,6 @@ async function fetchOriginal(blobKey: string): Promise&lt;ReturnType&lt;typeof b
     if (result &amp;&amp; result.statusCode === 200) return result;
   } catch (error) {
 <span class="cstat-no" title="statement not covered" >    if (process.env.NODE_ENV === "production") <span class="cstat-no" title="statement not covered" >throw error;</span></span>
-    // dev: a Blob error (e.g. rejected token) falls through to the demo fallback.
   }
   return devDemoFallback(blobKey);
 }
@@ -660,8 +645,6 @@ export async function servePhotoFile(
   }
 &nbsp;
   try {
-    // Original passthrough (no ?w=): stream verbatim, or re-encode/orient when a
-    // user rotation is stored so /file is orientation-correct without a variant.
     if (width === null) {
       const result = await fetchOriginal(blobKey);
       if (!result || result.statusCode !== 200) {
@@ -688,22 +671,19 @@ export async function servePhotoFile(
       return webpResponse(rotated, etag);
     }
 &nbsp;
-    // Resize path — persisted variant get-or-create (best-effort cache).
     const vPath = variantPath(collectionId, photoId, width, updatedAt.getTime());
     let variant: Awaited&lt;ReturnType&lt;typeof get&gt;&gt; = null;
     try {
       variant = await get(vPath, { access: "private" });
     } catch {
-      variant = null; // a transient blob error is a cache miss, not a failure
+      variant = null;
     }
     if (variant &amp;&amp; variant.statusCode === 200) {
-      // Reuse the variant ETag (NOT the blob's content etag) so 304 still matches.
       return new NextResponse(variant.stream, {
         headers: { "Content-Type": "image/webp", "Cache-Control": CACHE_CONTROL, ETag: etag },
       });
     }
 &nbsp;
-    // MISS: fetch the original, resize, persist (best-effort), stream.
     const result = await fetchOriginal(blobKey);
     <span class="missing-if-branch" title="if path not taken" >I</span>if (!result || result.statusCode !== 200) {
 <span class="cstat-no" title="statement not covered" >      return NextResponse.json({ error: "Not found" }, { status: 404 });</span>
@@ -716,8 +696,8 @@ export async function servePhotoFile(
 <span class="cstat-no" title="statement not covered" >      return NextResponse.json({ error: "Image too large to process" }, { status: 400 });</span>
     }
     const out = await sharp(buf, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
-      .rotate() // EXIF auto-orient, then strips the orientation tag
-      .rotate(rotation) // user's stored clockwise turn on top (0 = no-op)
+      .rotate()
+      .rotate(rotation)
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();
@@ -725,11 +705,10 @@ export async function servePhotoFile(
       await put(vPath, out, {
         access: "private",
         addRandomSuffix: false,
-        allowOverwrite: true, // deterministic bytes — a concurrent double-miss is safe
+        allowOverwrite: true,
         contentType: "image/webp",
       });
     } catch (error) {
-      // A cache-write race/outage must never fail the response; we re-resize next time.
       console.error("variant persist failed (orphaned/none, will re-resize)", { vPath, error });
     }
     return webpResponse(out, etag);
@@ -751,7 +730,7 @@ function webpResponse(bytes: Buffer, etag: string): NextResponse {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

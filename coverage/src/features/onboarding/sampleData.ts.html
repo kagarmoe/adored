@@ -242,28 +242,7 @@
 <a name='L177'></a><a href='#L177'>177</a>
 <a name='L178'></a><a href='#L178'>178</a>
 <a name='L179'></a><a href='#L179'>179</a>
-<a name='L180'></a><a href='#L180'>180</a>
-<a name='L181'></a><a href='#L181'>181</a>
-<a name='L182'></a><a href='#L182'>182</a>
-<a name='L183'></a><a href='#L183'>183</a>
-<a name='L184'></a><a href='#L184'>184</a>
-<a name='L185'></a><a href='#L185'>185</a>
-<a name='L186'></a><a href='#L186'>186</a>
-<a name='L187'></a><a href='#L187'>187</a>
-<a name='L188'></a><a href='#L188'>188</a>
-<a name='L189'></a><a href='#L189'>189</a>
-<a name='L190'></a><a href='#L190'>190</a>
-<a name='L191'></a><a href='#L191'>191</a>
-<a name='L192'></a><a href='#L192'>192</a>
-<a name='L193'></a><a href='#L193'>193</a>
-<a name='L194'></a><a href='#L194'>194</a>
-<a name='L195'></a><a href='#L195'>195</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L180'></a><a href='#L180'>180</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -296,20 +275,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -411,7 +382,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">77x</span>
 <span class="cline-any cline-yes">28x</span>
 <span class="cline-any cline-yes">28x</span>
@@ -451,9 +421,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Self-contained sample content for the /welcome walkthrough. No DB, no Blob —
-// the images are committed under public/onboarding/ so they render offline.
-&nbsp;
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">&nbsp;
 import type { Item } from "@/types";
 &nbsp;
 export type Tier = "love" | "like" | "maybe" | "onward";
@@ -464,10 +432,6 @@ export interface SampleItem {
   imageSrc: string;
 }
 &nbsp;
-// Things a person might own — evocative, never shop-like. The names carry a
-// story ("the" + the object), not a catalog SKU. The tutorial uses the first
-// three as the sample collection; the others remain available for dev seed data
-// and future beats.
 export const SAMPLE_ITEMS: readonly SampleItem[] = [
   { id: "cushion", name: "The kid's microphone cushion", imageSrc: "/onboarding/microphone-cushion.webp" },
   { id: "bowl", name: "The blue mixing bowl", imageSrc: "/onboarding/blue-mixing-bowl.webp" },
@@ -490,14 +454,11 @@ export const SAMPLE_ITEMS: readonly SampleItem[] = [
   { id: "colander", name: "The blue enamel colander", imageSrc: "/onboarding/blue-enamel-colander.webp" },
 ] as const;
 &nbsp;
-// The initial pair shown if the tutorial reaches Compare before a dynamic pair
-// is selected. The walkthrough normally derives pairs from the triaged standing.
 export const COMPARE_PAIR: readonly [SampleItem, SampleItem] = [
   SAMPLE_ITEMS[0],
   SAMPLE_ITEMS[1],
 ];
 &nbsp;
-// The items the triage beat asks about, one at a time.
 export const TRIAGE_ITEMS: readonly SampleItem[] = [
   SAMPLE_ITEMS[0],
   SAMPLE_ITEMS[1],
@@ -509,14 +470,11 @@ interface StandingRow {
   tier: Tier;
 }
 &nbsp;
-// The outcome of triaging a single item: a felt tier, or stepping it out of the
-// ranking entirely (kept for later, or set gently aside).
 export type TriageOutcome =
   | { kind: "tier"; tier: Tier }
   | { kind: "deferred" }
   | { kind: "setAside" };
 &nbsp;
-// The outcome of the compare beat: one item reached for, a tie, or a skip.
 export type CompareOutcome =
   | { kind: "win"; winnerId: string }
   | { kind: "tie" }
@@ -529,13 +487,11 @@ export interface CompareRoundResult {
 }
 &nbsp;
 export interface Standing {
-  ranked: StandingRow[]; // hero = ranked[0] when non-empty
-  deferred: SampleItem[]; // "Still deciding"
-  setAside: SampleItem[]; // "Waiting, whenever you want them"
+  ranked: StandingRow[];
+  deferred: SampleItem[];
+  setAside: SampleItem[];
 }
 &nbsp;
-// Maps ScoringService result buckets to the walkthrough's felt tiers, so later
-// beats can render real scoring output in the same demo vocabulary.
 export const RESULT_TO_TIER: Record&lt;"top" | "high" | "medium" | "low", Tier&gt; = {
   top: "love",
   high: "like",
@@ -605,7 +561,6 @@ export function buildTriageStanding(triage: Record&lt;string, TriageOutcome&gt;)
 }
 &nbsp;
 export function comparePairsFor(standing: Standing): Array&lt;readonly [SampleItem, SampleItem]&gt; {
-  // Spec §4: only Love and Like are compared — the same rule as the real sort.
   const rankedItems = standing.ranked.filter((row) =&gt; row.tier === "love" || row.tier === "like").map((row) =&gt; row.item);
   const pairs: Array&lt;readonly [SampleItem, SampleItem]&gt; = [];
   for (let i = 0; i &lt; rankedItems.length; i++) {
@@ -652,7 +607,7 @@ export function toItem(sample: SampleItem): Item {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

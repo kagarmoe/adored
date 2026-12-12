@@ -169,25 +169,7 @@
 <a name='L104'></a><a href='#L104'>104</a>
 <a name='L105'></a><a href='#L105'>105</a>
 <a name='L106'></a><a href='#L106'>106</a>
-<a name='L107'></a><a href='#L107'>107</a>
-<a name='L108'></a><a href='#L108'>108</a>
-<a name='L109'></a><a href='#L109'>109</a>
-<a name='L110'></a><a href='#L110'>110</a>
-<a name='L111'></a><a href='#L111'>111</a>
-<a name='L112'></a><a href='#L112'>112</a>
-<a name='L113'></a><a href='#L113'>113</a>
-<a name='L114'></a><a href='#L114'>114</a>
-<a name='L115'></a><a href='#L115'>115</a>
-<a name='L116'></a><a href='#L116'>116</a>
-<a name='L117'></a><a href='#L117'>117</a>
-<a name='L118'></a><a href='#L118'>118</a>
-<a name='L119'></a><a href='#L119'>119</a>
-<a name='L120'></a><a href='#L120'>120</a>
-<a name='L121'></a><a href='#L121'>121</a>
-<a name='L122'></a><a href='#L122'>122</a>
-<a name='L123'></a><a href='#L123'>123</a>
-<a name='L124'></a><a href='#L124'>124</a>
-<a name='L125'></a><a href='#L125'>125</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L107'></a><a href='#L107'>107</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -272,25 +254,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">12x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -378,9 +342,6 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         &lt;/section&gt;
       )}
 &nbsp;
-      {/* All-Onward: no loved set, no hero. Lead from the person's side —
-         honor the deciding and the clarity reached, never absence-of-love,
-         never a count (TONE #1 affirmation-not-subtraction, #4 unpressured). */}
       {loved.length === 0 &amp;&amp; onward.length &gt; 0 &amp;&amp; (
         &lt;section className="space-y-3"&gt;
           &lt;h2 className="font-display text-3xl text-ink"&gt;You&amp;rsquo;ve made your choices.&lt;/h2&gt;
@@ -388,17 +349,9 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         &lt;/section&gt;
       )}
 &nbsp;
-      {/* Onward: the lowest tier, asked forward — where these go next — never
-         tallied, never framed as discarding (TONE #1, #2). */}
-      {/* pt-2: the small eyebrow needs more air than the bare section gap — 32 + 8 = 40px, DESIGN.md
-         spacing xl (purses-w7ss.22). */}
       {onward.length &gt; 0 &amp;&amp; (
         &lt;section className="space-y-4 pt-2"&gt;
           &lt;div className="space-y-1"&gt;
-            {/* Onward is subordinate to the loved ranking (TONE #1): a quieter
-               heading (text-xl vs the loved tail's text-2xl, ink-soft), with the
-               "Onward" eyebrow folded INTO the heading so heading-nav users hear
-               "Onward where these go next" as one accessible name. */}
             &lt;h2 className="font-display text-xl text-ink-soft"&gt;
               &lt;span className="block text-sm font-semibold uppercase tracking-wide"&gt;Onward&lt;/span&gt;
               &lt;span&gt;Where these go next&lt;/span&gt;
@@ -420,13 +373,6 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         &lt;/section&gt;
       )}
 &nbsp;
-      {/* The last beat is affirmation, never the letting-go list (TONE #1).
-         When something was loved, re-anchor to the loved set at the TOP (the
-         hero/ranking), so the close never binds by proximity to the Onward pile
-         above it. When nothing was loved, the close cannot claim "love most"
-         (it would name the very items just sent Onward) — so all-Onward ends on
-         the person-side act of looking honestly. Either way the page ends on
-         affirmation, and this is always the composition's last content beat. */}
       &lt;p className="font-display text-xl text-ink"&gt;
         {loved.length &gt; 0
           ? "What you love most is at the top."
@@ -442,7 +388,7 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-12T04:35:28.207Z
+                at 2026-12-12T04:43:59.920Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
