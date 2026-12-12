@@ -1,6 +1,4 @@
 // @vitest-environment node
-// Save and share (spec §4.4), un-mocked: route -> RankingController ->
-// SortResultService.saveAndShare -> repos -> Postgres. Mocks only auth + db.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection } from "../../../e2e/fixtures/seed";
@@ -91,7 +89,6 @@ describeDb("save and share (route -> service -> DB)", () => {
     expect((await new SessionRepository(db).findById(s.sessionId))!.status).toBe("completed");
   });
 
-  // Regression (AR3): Save finalized the open draft, so every pin vanished from the live Ranking.
   it("pins survive a save: the hand-placed piece stays put, and only it is carried", async () => {
     const { db } = getTestDb();
     const s = await seedSorting();
@@ -106,7 +103,6 @@ describeDb("save and share (route -> service -> DB)", () => {
     const draft = await new SortResultRepository(db).findDraft(s.collectionId, ownerId);
     expect((await new SortResultItemRepository(db).findByResult(draft!.id)).map((r) => r.itemId)).toEqual([s.a]);
 
-    // Right after Save the carried pin sits at its saved slot: a revision opens without a note.
     const result = await new SortResultRepository(db).findByCollectionAndNumber(s.collectionId, savedBody.resultNumber);
     expect((await supersede(supersedeReq() as any, ctx(result!.id))).status).toBe(201);
   });
@@ -120,7 +116,6 @@ describeDb("save and share (route -> service -> DB)", () => {
 
   it("takes the save-key lock inside the save transaction", async () => {
     const s = await seedSorting();
-    // Spy WITHOUT replacing the impl — the real lock still runs against pg.
     const lockSpy = vi.spyOn(txMod, "lockSaveKey");
     expect((await save(saveReq({ name: "Locked", saveKey: KEY }), ctx(s.collectionId))).status).toBe(201);
     expect(lockSpy).toHaveBeenCalledWith(expect.anything(), ownerId, KEY);
@@ -137,7 +132,7 @@ describeDb("save and share (route -> service -> DB)", () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual(first);
     const results = await new SortResultRepository(db).findByCollection(s.collectionId);
-    expect(results.map((r) => r.status).sort()).toEqual(["draft", "finalized"]); // one saved, one draft carrying the pin
+    expect(results.map((r) => r.status).sort()).toEqual(["draft", "finalized"]);
     const finalized = results.find((r) => r.status === "finalized")!;
     expect(await new SortResultShareRepository(db).findByResult(finalized.id)).toHaveLength(1);
     expect((await service.listPins(s.collectionId, ownerId)).map((p) => [p.itemId, p.position])).toEqual([[s.a, 1]]);
@@ -196,7 +191,6 @@ describeDb("save and share (route -> service -> DB)", () => {
     const newResult = await new SortResultRepository(db).findByCollectionAndNumber(s.collectionId, second.resultNumber);
     expect(await savedOrder(newResult!.id)).toEqual([s.a, s.b, s.c]);
   });
-  // Regression: shares have no FK cascade, so a shared draft used to block the reap (500).
   it("a revision replaces a shared open draft, taking its share with it", async () => {
     const { db } = getTestDb();
     const s = await seedSorting();
@@ -220,12 +214,12 @@ describeDb("save and share (route -> service -> DB)", () => {
     const first = (await (await save(saveReq({ name: "First", saveKey: KEY }), ctx(s.collectionId))).json()) as { resultNumber: number };
     const saved = await new SortResultRepository(db).findByCollectionAndNumber(s.collectionId, first.resultNumber);
     const service = SortResultService.fromDb(db);
-    await service.pinItem(s.collectionId, ownerId, s.a, 1); // a moves off its saved slot (2nd)
+    await service.pinItem(s.collectionId, ownerId, s.a, 1);
 
     const asked = await supersede(supersedeReq() as any, ctx(saved!.id));
     expect(asked.status).toBe(409);
     expect(await asked.json()).toMatchObject({ code: "revision_discards_pins", pinCount: 1 });
-    expect(new Map((await service.listPins(s.collectionId, ownerId)).map((p) => [p.itemId, p.position])).get(s.a)).toBe(1); // untouched
+    expect(new Map((await service.listPins(s.collectionId, ownerId)).map((p) => [p.itemId, p.position])).get(s.a)).toBe(1);
 
     const confirmed = await supersede(supersedeReq({ discardPins: true }) as any, ctx(saved!.id));
     expect(confirmed.status).toBe(201);

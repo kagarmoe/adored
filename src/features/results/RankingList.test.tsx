@@ -38,7 +38,6 @@ describe("RankingList (spec §4 'Adjusting')", () => {
   it("a failed move puts the list back and says so gently, on screen and in a live region", async () => {
     fetchMock.mockResolvedValue({ ok: false });
     render(<RankingList collectionId="coll_1" rows={ROWS} />);
-    // Mounted (empty) before anything fails, so screen readers announce the text when it lands.
     const notice = screen.getAllByRole("status").find((el) => el.closest(".sr-only") === null)!;
     expect(notice).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole("button", { name: "Move Bag A down" }));

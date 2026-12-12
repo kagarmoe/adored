@@ -13,7 +13,6 @@ export async function POST(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // items:write = curator. includeDeleted: true — the item to restore IS soft-deleted.
     const item = await requireApiItemCapability(db, id, user.id, "items:write", { includeDeleted: true });
     if (item instanceof NextResponse) return item;
 

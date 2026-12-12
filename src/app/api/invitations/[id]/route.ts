@@ -13,7 +13,6 @@ export async function GET(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // invitations:read = owner — tightens from member-or-owner (PR1) to owner-only.
     const invitation = await requireApiInvitationCapability(db, id, user.id, "invitations:read");
     if (invitation instanceof NextResponse) return invitation;
     return NextResponse.json(invitation);
@@ -30,7 +29,6 @@ export async function PATCH(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // invitations:manage = owner — tightens from member-or-owner (PR1) to owner-only.
     const invitation = await requireApiInvitationCapability(db, id, user.id, "invitations:manage");
     if (invitation instanceof NextResponse) return invitation;
 
@@ -50,7 +48,6 @@ export async function DELETE(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // invitations:manage = owner — tightens from member-or-owner (PR1) to owner-only.
     const invitation = await requireApiInvitationCapability(db, id, user.id, "invitations:manage");
     if (invitation instanceof NextResponse) return invitation;
 

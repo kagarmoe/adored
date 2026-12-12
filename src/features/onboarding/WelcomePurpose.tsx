@@ -6,8 +6,6 @@ interface WelcomePurposeProps {
   onNext: () => void;
 }
 
-// Beat 1 — names the purpose, then orients the sample sorting walkthrough before
-// any mechanic is taught.
 export function WelcomePurpose({ onNext }: WelcomePurposeProps) {
   return (
     <section className="flex flex-col items-center text-center gap-6">

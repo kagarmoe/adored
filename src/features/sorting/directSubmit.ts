@@ -1,9 +1,5 @@
 import type { PendingEntry } from "./decisionQueue";
 
-// The storage-unavailable fallback (spec §3.1, F18): when enqueue() cannot persist even after
-// a flush, the island sends this ONE entry directly and awaits it. A decision goes to the
-// single-decision route (the flusher batches decisions; this never does); a disposition uses the
-// flusher's routes. A network throw reads as "not landed", so each island shows its own line.
 export async function directSubmit(
   route: { sessionId: string; collectionId: string },
   entry: PendingEntry,

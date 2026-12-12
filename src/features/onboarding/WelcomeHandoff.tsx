@@ -8,8 +8,6 @@ interface WelcomeHandoffProps {
   onExplore: () => void;
 }
 
-// Beat 5 — hand off to their world. Primary CTA into the real new-collection
-// flow; a quiet way to just look around.
 export function WelcomeHandoff({ onExplore }: WelcomeHandoffProps) {
   return (
     <section className="flex flex-col items-center text-center gap-6">

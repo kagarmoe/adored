@@ -6,7 +6,6 @@ import {
   type FindByCollectionOptions,
 } from "@/server/repositories/implementations/ItemRepository";
 
-// Same length caps as UpdateItemSchema, so create can't store what an edit would refuse.
 const CreateItemSchema = z.object({
   name: z.string().min(1).max(200),
   brand: z.string().max(200).optional(),
@@ -19,9 +18,6 @@ const CreateItemSchema = z.object({
   story: z.string().max(2000, "Story is too long").optional(),
 });
 
-// Strict: an unknown key is a 400, never a silent 200 (spec §3). Text clears persist as
-// null; a blank string is a clear. Measures are numbers on the wire, numeric strings in
-// the DB (drizzle `numeric`). zod 4's z.number() already rejects NaN/Infinity.
 const clearableText = (max: number) =>
   z.string().trim().max(max).transform((s) => (s === "" ? null : s)).nullable().optional();
 const measure = z.number().nonnegative().max(100_000).nullable().optional();
@@ -51,7 +47,6 @@ export class ItemController {
     return new ItemController(new ItemRepository(db));
   }
 
-  // `options.orderBy: "number"` for a stable grid order; omit it for an unordered read.
   async listItems(
     collectionId: string,
     options?: FindByCollectionOptions,
@@ -80,8 +75,6 @@ export class ItemController {
   }
 
   async getItem(itemId: string): Promise<Item | null> {
-    // Returns null for an absent/soft-deleted item so the route maps it to 404
-    // (a thrown "not found" was previously caught as a generic 500).
     return this.itemRepo.findById(itemId);
   }
 

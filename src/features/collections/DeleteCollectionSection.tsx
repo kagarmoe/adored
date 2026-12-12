@@ -9,9 +9,6 @@ interface DeleteCollectionSectionProps {
   collectionName: string;
 }
 
-// Owner-only permanent delete for a whole collection. Render only for the owner
-// (the purge route is owner-gated). Strong guard: the user must type the exact
-// collection name, matching POST /api/collections/[id]/purge's confirm contract.
 export function DeleteCollectionSection({
   collectionId,
   collectionName,
@@ -26,8 +23,6 @@ export function DeleteCollectionSection({
 
   const matches = typed === collectionName;
 
-  // When the confirm step appears, move focus into the name field so a keyboard
-  // user isn't dropped and a screen reader announces the new step.
   useEffect(() => {
     if (confirming) inputRef.current?.focus();
   }, [confirming]);
@@ -44,7 +39,6 @@ export function DeleteCollectionSection({
         body: JSON.stringify({ confirm: typed }),
       });
       if (!res.ok) throw new Error("purge failed");
-      // The collection is gone — leave the now-dead page.
       router.push("/collections");
       router.refresh();
     } catch {

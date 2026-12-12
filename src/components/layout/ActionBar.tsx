@@ -6,15 +6,6 @@ interface ActionBarProps {
   children: React.ReactNode;
 }
 
-// The page's one primary action (spec §5). From `md` up it is an inline row where
-// the page places it; below `md` (phones) it is fixed to the bottom on glass-strong,
-// AA from its own ≥0.85 opacity, never from what scrolls behind it. On a short
-// viewport (browser zoom) it stays static — never a second fixed band. One DOM node
-// for both, so the action is never duplicated. Pages that use it set AppLayout's
-// reserveActionBar (9rem: the bar plus a two-line error) so the last row and the
-// footer never sit behind it; data-action-bar drives the matching scroll padding
-// (globals.css) so a focused bottom-row card scrolls clear of it. No safe-area
-// padding: the root viewport is not viewportFit "cover", so the inset is always 0.
 export function ActionBar({ label, children }: ActionBarProps) {
   return (
     <section

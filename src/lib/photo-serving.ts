@@ -87,7 +87,7 @@ function devDemoFallback(blobKey: string): ReturnType<typeof bufferResult> | nul
   if (process.env.NODE_ENV === "production" || !blobKey.startsWith(DEMO_SEED_PREFIX)) {
     return null;
   }
-  const filename = basename(blobKey); // basename: no path traversal
+  const filename = basename(blobKey);
   for (const dir of DEMO_IMAGE_DIRS) {
     const file = join(dir, filename);
     if (existsSync(file)) return bufferResult(readFileSync(file), "image/webp");
@@ -103,7 +103,6 @@ async function fetchOriginal(blobKey: string): Promise<ReturnType<typeof bufferR
     if (result && result.statusCode === 200) return result;
   } catch (error) {
     if (process.env.NODE_ENV === "production") throw error;
-    // dev: a Blob error (e.g. rejected token) falls through to the demo fallback.
   }
   return devDemoFallback(blobKey);
 }
@@ -141,8 +140,6 @@ export async function servePhotoFile(
   }
 
   try {
-    // Original passthrough (no ?w=): stream verbatim, or re-encode/orient when a
-    // user rotation is stored so /file is orientation-correct without a variant.
     if (width === null) {
       const result = await fetchOriginal(blobKey);
       if (!result || result.statusCode !== 200) {
@@ -169,22 +166,19 @@ export async function servePhotoFile(
       return webpResponse(rotated, etag);
     }
 
-    // Resize path — persisted variant get-or-create (best-effort cache).
     const vPath = variantPath(collectionId, photoId, width, updatedAt.getTime());
     let variant: Awaited<ReturnType<typeof get>> = null;
     try {
       variant = await get(vPath, { access: "private" });
     } catch {
-      variant = null; // a transient blob error is a cache miss, not a failure
+      variant = null;
     }
     if (variant && variant.statusCode === 200) {
-      // Reuse the variant ETag (NOT the blob's content etag) so 304 still matches.
       return new NextResponse(variant.stream, {
         headers: { "Content-Type": "image/webp", "Cache-Control": CACHE_CONTROL, ETag: etag },
       });
     }
 
-    // MISS: fetch the original, resize, persist (best-effort), stream.
     const result = await fetchOriginal(blobKey);
     if (!result || result.statusCode !== 200) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -197,8 +191,8 @@ export async function servePhotoFile(
       return NextResponse.json({ error: "Image too large to process" }, { status: 400 });
     }
     const out = await sharp(buf, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
-      .rotate() // EXIF auto-orient, then strips the orientation tag
-      .rotate(rotation) // user's stored clockwise turn on top (0 = no-op)
+      .rotate()
+      .rotate(rotation)
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();
@@ -206,11 +200,10 @@ export async function servePhotoFile(
       await put(vPath, out, {
         access: "private",
         addRandomSuffix: false,
-        allowOverwrite: true, // deterministic bytes — a concurrent double-miss is safe
+        allowOverwrite: true,
         contentType: "image/webp",
       });
     } catch (error) {
-      // A cache-write race/outage must never fail the response; we re-resize next time.
       console.error("variant persist failed (orphaned/none, will re-resize)", { vPath, error });
     }
     return webpResponse(out, etag);

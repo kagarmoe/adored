@@ -9,14 +9,10 @@ let activeGuards = 0;
  *  nothing is unsaved, or the curator chooses to leave anyway. */
 export const confirmLeave = () => activeGuards === 0 || window.confirm(LEAVE_PROMPT);
 
-// App Router has no route-change event, so guard the ways out directly: a full unload,
-// a same-origin link click (capture phase, before Next's <Link> handler), and — best
-// effort — Back, by parking a duplicate of this history entry for Back to land on first.
 export function useLeaveGuard(active: boolean): void {
   useEffect(() => {
     if (!active) return;
     activeGuards++;
-    // Spread the existing state so Next's router keys survive on the duplicate entry.
     const arm = () =>
       window.history.pushState({ ...window.history.state, [GUARD]: true }, "", window.location.href);
     const onUnload = (e: BeforeUnloadEvent) => {
@@ -39,7 +35,7 @@ export function useLeaveGuard(active: boolean): void {
     };
     function onPop() {
       if (!window.confirm(LEAVE_PROMPT)) return arm();
-      stop(); // our own back() must not ask twice
+      stop();
       window.history.back();
     }
     if (!window.history.state?.[GUARD]) arm();
@@ -49,9 +45,6 @@ export function useLeaveGuard(active: boolean): void {
     return () => {
       activeGuards--;
       stop();
-      // Saved (or unmounted) while still on the guard entry: drop it, so the next Back
-      // isn't spent on a duplicate of this page. After a link navigation the current
-      // entry is the new page's, so this never fires there.
       if (window.history.state?.[GUARD]) window.history.back();
     };
   }, [active]);

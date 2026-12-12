@@ -2,9 +2,6 @@ import { test, expect } from "@playwright/test";
 import { ROUTE } from "./fixtures/ui";
 import { DISMISS_KEY } from "@/features/onboarding/dismissal";
 
-// End-to-end auth journey for the shared Better Auth storageState. The setup
-// project writes a signed session cookie directly; these specs prove middleware
-// accepts that cookie on protected navigations.
 
 test.beforeEach(async ({ context }) => {
   await context.addCookies([

@@ -6,7 +6,6 @@ import { directSubmit } from "./directSubmit";
 import { awaitAck, isInFlight, triggerFlush, useDecisionFlusher, type AckOutcome } from "./decisionFlusher";
 import { triageDecisions, type TriageResult } from "./roundCopy";
 
-// TONE register — a gentle stumble, never "error"/"failed".
 export const STUMBLE_LINE = "That didn't go through — give it another try in a moment.";
 
 type TriageDecision = { itemId: string; result: TriageResult };
@@ -55,7 +54,6 @@ export function useOptimisticRound({
   const key = useMemo<QueueKey>(() => ({ curatorId, sessionId, collectionId }), [curatorId, sessionId, collectionId]);
   useDecisionFlusher(key);
   const [answers, setAnswers] = useState<Array<{ clientKey: string; itemId: string; label: string }>>([]);
-  // Ack outcomes as they land, so Undo can tell a standing answer from a rejected one.
   const outcomesRef = useRef(new Map<string, AckOutcome>());
   const [revisit, setRevisit] = useState<RevisitState | null>(null);
   const [stumble, setStumble] = useState(false);
@@ -74,7 +72,7 @@ export function useOptimisticRound({
         decision,
         enqueuedAt: new Date().toISOString(),
       };
-      const persisted = await enqueue(key, entry, () => triggerFlush(key)); // quota → shrink the queue, retry once (F18)
+      const persisted = await enqueue(key, entry, () => triggerFlush(key));
       if (persisted === "needs_fallback") {
         if (!(await directSubmit({ sessionId, collectionId }, entry))) {
           setStumble(true);

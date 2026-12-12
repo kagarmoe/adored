@@ -1,5 +1,3 @@
-// Tests for T1: client-supplied flags/role are stripped; repo.update is allow-listed
-//
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
@@ -8,9 +6,6 @@ import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixt
 import { mockAuth } from "../../../e2e/fixtures/mock-auth";
 import { MembershipRepository } from "@/server/repositories/implementations/MembershipRepository";
 
-// ---------------------------------------------------------------------------
-// Hoisted mocks
-// ---------------------------------------------------------------------------
 const { mockGetSession } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
 }));
@@ -18,7 +13,6 @@ const { mockGetSession } = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => mockAuth(mockGetSession));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// Route handlers — imported AFTER mocks.
 import { POST as invitationsPost } from "@/app/api/collections/[id]/invitations/route";
 import { POST as membersPost } from "@/app/api/collections/[id]/members/route";
 import { InvitationRepository } from "@/server/repositories/implementations/InvitationRepository";
@@ -50,7 +44,6 @@ describeDb("T1 — client-supplied flags/role stripped (authz flag security)", (
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
     const collectionId = await seedBareCollection(ownerId);
 
-    // Seed membership so requireApiCollectionAccess passes
     const { db } = getTestDb();
     await new MembershipRepository(db).create({
       collectionId,
@@ -61,13 +54,12 @@ describeDb("T1 — client-supplied flags/role stripped (authz flag security)", (
     const res = await invitationsPost(
       makeNextRequest("POST", `http://localhost/api/collections/${collectionId}/invitations`, {
         email: "t1@test.com",
-        canManageCollection: true, // unknown field — stripped by schema
+        canManageCollection: true,
       }),
       { params: Promise.resolve({ id: collectionId }) },
     );
     expect(res.status).toBe(201);
 
-    // The invitation was created; flag columns no longer exist on the type.
     const body = await res.json();
     const inv = await new InvitationRepository(db).findById(body.id);
     expect(inv).not.toBeNull();
@@ -80,7 +72,6 @@ describeDb("T1 — client-supplied flags/role stripped (authz flag security)", (
     const collectionId = await seedBareCollection(ownerId);
     const strangerId = await seedUserRow("stranger-member");
 
-    // Seed owner membership so requireApiCollectionAccess passes
     const { db } = getTestDb();
     await new MembershipRepository(db).create({
       collectionId,
@@ -98,7 +89,6 @@ describeDb("T1 — client-supplied flags/role stripped (authz flag security)", (
     );
     expect(res.status).toBe(201);
 
-    // Membership must be role:curator regardless of what was in the body
     const mem = await new MembershipRepository(db).findByUser(strangerId, collectionId);
     expect(mem).not.toBeNull();
     expect(mem!.role).toBe("curator");
@@ -108,20 +98,17 @@ describeDb("T1 — client-supplied flags/role stripped (authz flag security)", (
     const { db } = getTestDb();
     const collectionId = await seedBareCollection(ownerId);
 
-    // Create a membership directly
     const mem = await new MembershipRepository(db).create({
       collectionId,
       userId: ownerId,
       role: "curator",
     });
 
-    // Attempt to escalate via update (role + collectionId are immutable; flags are gone)
     await new MembershipRepository(db).update(mem.id, {
       role: "owner" as any,
       collectionId: "other-col-id",
     });
 
-    // Re-fetch and assert nothing sensitive changed
     const updated = await new MembershipRepository(db).findById(mem.id);
     expect(updated).not.toBeNull();
     expect(updated!.role).toBe("curator");

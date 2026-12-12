@@ -19,7 +19,6 @@ export default async function EditCollectionPage({ params }: EditPageProps) {
   }
 
   const db = getDb();
-  // Owner-only page: edit settings and delete are collection:manage operations.
   const collection = await requireCollectionOwnerPage(db, id, session.user.id);
 
   return (

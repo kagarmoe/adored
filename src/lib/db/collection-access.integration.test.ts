@@ -1,6 +1,3 @@
-// Integration tests for the DAL capability chokepoint (purses-89g, 55c.2).
-// Un-mocked DB seam: real repos + real Postgres; mocks only getSession/requireAuth.
-// Gated: RUN_DB_TESTS=1.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -101,7 +98,6 @@ describeDb("requireApiCapability — purses-89g DAL chokepoint", () => {
     expect((result as any).id).toBe(collectionId);
   });
 
-  // THE EPIC'S LOAD-BEARING ASSERTION: curator allowed curator-op, 403 on owner-op.
   it("403s a curator on an owner-level op (members:manage) — state unchanged", async () => {
     const { db } = getTestDb();
     const collectionId = await seedCollection(ownerId);
@@ -110,7 +106,6 @@ describeDb("requireApiCapability — purses-89g DAL chokepoint", () => {
     const result = await requireApiCapability(db, collectionId, curatorId, "members:manage");
     expect((result as Response).status).toBe(403);
 
-    // State: the membership still exists (no side effect from the 403 gate)
     const membership = await new MembershipRepository(db).findByUser(curatorId, collectionId);
     expect(membership).not.toBeNull();
   });
@@ -166,7 +161,6 @@ describeDb("requireApiItemCapability — purses-89g", () => {
     const collectionId = await seedCollection(ownerId);
     const item = await new ItemRepository(db).create({ collectionId });
     await new ItemRepository(db).softDelete(item.id);
-    // Lifecycle op (purge/restore/remove-from-sorts) opts in → resolves the deleted row.
     const ok = await requireApiItemCapability(db, item.id, ownerId, "items:purge", {
       includeDeleted: true,
     });
@@ -179,8 +173,6 @@ describeDb("requireApiItemCapability — purses-89g", () => {
     const collectionId = await seedCollection(ownerId);
     const item = await new ItemRepository(db).create({ collectionId });
     await new ItemRepository(db).softDelete(item.id);
-    // Default (no includeDeleted): a soft-deleted item is invisible to reads/edits — 404,
-    // matching the pre-pv9 GET /items/[id] findById behavior (no soft-deleted-item leak).
     const result = await requireApiItemCapability(db, item.id, ownerId, "items:read");
     expect(result).toBeInstanceOf(Response);
     expect((result as Response).status).toBe(404);
@@ -243,7 +235,6 @@ describeDb("requireApiInvitationCapability — purses-89g", () => {
     const curatorId = await seedUserRow("inv-curator");
     await addCurator(collectionId, curatorId);
     const invitationId = await seedInvitation(collectionId);
-    // invitations:read is owner-level — curator should be 403
     const result = await requireApiInvitationCapability(db, invitationId, curatorId, "invitations:read");
     expect((result as Response).status).toBe(403);
   });

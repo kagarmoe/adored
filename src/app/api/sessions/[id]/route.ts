@@ -5,17 +5,11 @@ import { requireApiCollectionAccess } from "@/server/dal/collection-access";
 import { SessionController } from "@/server/api/sessions";
 import { errorResponse } from "@/server/api/http-errors";
 
-// Load the session, then authorize its collection. Returns the resolved session
-// (so callers can reuse it without re-fetching) or a NextResponse to return
-// immediately. A null session is 404; a real DB error propagates (→ 500), never
-// masked as a 404 — getSessionOrNull separates absence from failure.
 async function authorizeSession(db: ReturnType<typeof getDb>, sessionId: string, userId: string) {
   const sortSession = await SessionController.fromDb(db).getSessionOrNull(sessionId);
   if (!sortSession) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const access = await requireApiCollectionAccess(db, sortSession.collectionId, userId);
   if (access instanceof NextResponse) return access;
-  // purses-t9l: each user sorts independently — only the session's curator may
-  // read, update, or delete it (even other collection members/owners may not).
   if (sortSession.curatorId !== userId) {
     return NextResponse.json(
       { error: "You can only access your own sorting session" },

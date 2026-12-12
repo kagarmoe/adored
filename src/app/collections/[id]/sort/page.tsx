@@ -50,7 +50,6 @@ export default async function SortPage({ params, searchParams }: SortPageProps) 
   const base = `/collections/${collection.slug ?? collection.id}`;
   const sortHref = `${base}/sort`;
 
-  // purses-t9l: each person sorts independently — only this curator's sessions.
   const sessions = await SessionController.fromDb(db).listByCollectionAndCurator(collection.id, curatorId);
   const open = sessions.find((s) => s.status === "active" || s.status === "paused");
 
@@ -82,8 +81,6 @@ export default async function SortPage({ params, searchParams }: SortPageProps) 
     deferredOffered: phase === "pairs",
   });
 
-  // The hand-off line greets the first pair only: once a pair answer from this sort
-  // has landed, a reload of ?phase=pairs no longer says "Now…".
   const handingOff =
     phase === "pairs" && !curatorDecisions.some((e) => e.sessionId === open.id && e.type === "pairwise_compare");
 
@@ -105,16 +102,12 @@ export default async function SortPage({ params, searchParams }: SortPageProps) 
       actions={<PauseControl curatorId={curatorId} sessionId={open.id} collectionHref={base} />}
     >
       {open.status === "paused" && <ResumeOnLoad curatorId={curatorId} sessionId={open.id} />}
-      {/* Recovery gate: queued answers land before this screen trusts the server's view. */}
       <PendingDecisionsGate curatorId={curatorId} collectionId={collection.id}>
-        {/* The provider and notice sit ABOVE the phase switch so "Bring back" survives the hand-off. */}
         <TriageUndoProvider curatorId={curatorId} sessionId={open.id} collectionId={collection.id}>
           <div className="mx-auto max-w-xl space-y-6">
             <TriageUndoNotice />
             {sortPhase.kind === "feelings" && (
               <TriageRound
-                // TriageRound seeds its state once; a new server queue (e.g. after the
-                // hand-off, a piece still needs a feeling) must remount it.
                 key={sortPhase.queue.map((e) => e.item.id).join(",")}
                 curatorId={curatorId}
                 sessionId={open.id}
@@ -152,7 +145,6 @@ export default async function SortPage({ params, searchParams }: SortPageProps) 
                 </Link>
               </section>
             ) : (
-              // Spec §4.3: the Ranking is reachable from the Sort screen at any point.
               <p className="text-center">
                 <Link href={`${base}/results`} className={quietLink}>
                   See your ranking so far

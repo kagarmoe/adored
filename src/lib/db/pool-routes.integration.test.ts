@@ -1,23 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the four pool routes:
-//   GET    /api/collections/[id]/pool/photos                       (list pooled)
-//   POST   /api/collections/[id]/pool/group                        (pool -> new item)
-//   POST   /api/collections/[id]/photos/reassign                   (move photos)
-//   GET    /api/collections/[id]/pool/photos/[photoId]/file        (serve pooled)
-// Real handler -> ItemService -> repos -> ephemeral Postgres. A "pool photo" is a
-// row with itemId === null. The mutating routes (group / reassign) touch ONLY
-// repos — never blob — so no blob mock is needed for them; only `/file` (via
-// servePhotoFile) reaches @vercel/blob `get`, which we mock so the store isn't
-// hit. `pool/upload` (token-gen, no DB write) is kept as a trimmed plain unit test
-// next to its route — NOT here.
-//
-// AUTHZ as-implemented (route.ts, post-pv9 PR4): every pool route is capability-gated
-// via requireApiCapability — group/reassign require photos:write, the two reads require
-// items:read (both curator-level; the canAddPhotos flag is inert under the full-curator
-// model). 404 (collection / photo absent) resolves BEFORE the 403 non-member check.
-//
-// Every "absent/0/gone" assertion is paired with a "present/non-zero before" read
-// via a repo, so a never-seeded row can't make the suite pass vacuously.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedFullCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -29,7 +10,6 @@ const { mockGetSession, mockBlobGet } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
   mockBlobGet: vi.fn(),
 }));
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -39,9 +19,6 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
-// `/file` -> servePhotoFile -> @vercel/blob `get`. The other three routes never
-// touch blob. `put` is stubbed only so servePhotoFile's variant-persist path (not
-// exercised by these orig-passthrough cases) can't reach the real store either.
 vi.mock("@vercel/blob", () => ({ get: mockBlobGet, put: vi.fn() }));
 
 import { GET as listPool } from "@/app/api/collections/[id]/pool/photos/route";
@@ -96,7 +73,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
     });
   }
 
-  // ===================== GET pool/photos =================================
   describe("GET pool/photos", () => {
     it("401s an unauthenticated caller", async () => {
       const { collectionId } = await seedFullCollection(ownerId);
@@ -113,13 +89,10 @@ describeDb("pool routes (route -> repo -> DB)", () => {
     });
 
     it("returns ONLY pooled (itemId === null) photos for the owner — assigned excluded", async () => {
-      // seedFullCollection already has TWO assigned photos (itemA active, itemB
-      // soft-deleted). Add one pooled photo: only the pooled one may return.
       const { collectionId } = await seedFullCollection(ownerId);
       const pooled = await poolPhoto(collectionId, "pooled.jpg");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // present before: there IS an assigned photo, so an "only pooled" assertion isn't vacuous.
       const assignedCount = (await photoRepo.findCoverPhotosByCollectionIds([collectionId])).size;
       expect(assignedCount).toBeGreaterThan(0);
 
@@ -141,7 +114,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
     });
   });
 
-  // ===================== POST pool/group =================================
   describe("POST pool/group", () => {
     it("401s an unauthenticated caller — no item created", async () => {
       const { collectionId } = await seedFullCollection(ownerId);
@@ -168,7 +140,7 @@ describeDb("pool routes (route -> repo -> DB)", () => {
 
       const res = await groupPool(jsonReq({ photoIds: [p.id] }) as any, colCtx(collectionId));
       expect(res.status).toBe(403);
-      expect((await photoRepo.findById(p.id))!.itemId).toBeNull(); // unchanged
+      expect((await photoRepo.findById(p.id))!.itemId).toBeNull();
     });
 
     it("400s an empty photoIds array — no item created", async () => {
@@ -202,8 +174,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
     });
 
     it("409s a grouping conflict (a photo that isn't pooled) — original item created? no", async () => {
-      // An ASSIGNED photo id is not "available pooled", so the service rejects with
-      // a conflict BEFORE creating any item.
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       const [assigned] = await photoRepo.findByItem(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
@@ -220,7 +190,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const p2 = await poolPhoto(collectionId, "g2.jpg");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // before: both photos are pooled (itemId null).
       expect((await photoRepo.findById(p1.id))!.itemId).toBeNull();
       expect((await photoRepo.findById(p2.id))!.itemId).toBeNull();
       const before = (await itemRepo.findByCollection(collectionId)).length;
@@ -230,14 +199,13 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const body = (await res.json()) as { number: number };
       expect(typeof body.number).toBe("number");
 
-      // after: a NEW item exists, and both photos point at the SAME new item; p1 is hero.
       const itemsAfter = await itemRepo.findByCollection(collectionId);
       expect(itemsAfter.length).toBe(before + 1);
       const a1 = (await photoRepo.findById(p1.id))!;
       const a2 = (await photoRepo.findById(p2.id))!;
       expect(a1.itemId).not.toBeNull();
       expect(a2.itemId).toBe(a1.itemId);
-      expect(a1.isHero).toBe(true); // first photo becomes hero
+      expect(a1.isHero).toBe(true);
       expect(a2.isHero).toBe(false);
     });
 
@@ -257,7 +225,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
 
       const itemsAfter = await itemRepo.findByCollection(collectionId);
       expect(itemsAfter.length).toBe(before + 2);
-      // each photo on its OWN (distinct) item.
       const a1 = (await photoRepo.findById(p1.id))!;
       const a2 = (await photoRepo.findById(p2.id))!;
       expect(a1.itemId).not.toBeNull();
@@ -276,7 +243,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
     });
   });
 
-  // ===================== POST photos/reassign ============================
   describe("POST photos/reassign", () => {
     it("401s an unauthenticated caller — photo unchanged", async () => {
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
@@ -288,7 +254,7 @@ describeDb("pool routes (route -> repo -> DB)", () => {
         colCtx(collectionId),
       );
       expect(res.status).toBe(401);
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId); // unchanged
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId);
     });
 
     it("404s when the collection does not exist", async () => {
@@ -311,7 +277,7 @@ describeDb("pool routes (route -> repo -> DB)", () => {
         colCtx(collectionId),
       );
       expect(res.status).toBe(403);
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId); // unchanged
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId);
     });
 
     it("400s invalid destination / empty photoIds / malformed JSON — nothing moved", async () => {
@@ -319,27 +285,21 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const [assigned] = await photoRepo.findByItem(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // unknown destination type
       expect(
         (await reassign(jsonReq({ photoIds: [assigned.id], destination: { type: "bogus" } }) as any, colCtx(collectionId))).status,
       ).toBe(400);
-      // destination absent
       expect((await reassign(jsonReq({ photoIds: [assigned.id] }) as any, colCtx(collectionId))).status).toBe(400);
-      // {type:"item"} without a string itemId
       expect(
         (await reassign(jsonReq({ photoIds: [assigned.id], destination: { type: "item" } }) as any, colCtx(collectionId))).status,
       ).toBe(400);
-      // empty photoIds
       expect((await reassign(jsonReq({ photoIds: [], destination: { type: "new" } }) as any, colCtx(collectionId))).status).toBe(400);
-      // malformed JSON
       expect((await reassign(jsonReq("{not json") as any, colCtx(collectionId))).status).toBe(400);
-      // photoIds over the route-level max (bounded before the service)
       const ids = Array.from({ length: 51 }, (_, i) => `p${i}`);
       expect(
         (await reassign(jsonReq({ photoIds: ids, destination: { type: "new" } }) as any, colCtx(collectionId))).status,
       ).toBe(400);
 
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId); // nothing moved
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId);
     });
 
     it('200s moving an assigned photo to the pool (itemId -> null)', async () => {
@@ -347,14 +307,14 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const [assigned] = await photoRepo.findByItem(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId); // before: assigned
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId);
       const res = await reassign(
         jsonReq({ photoIds: [assigned.id], destination: { type: "pool" } }) as any,
         colCtx(collectionId),
       );
       expect(res.status).toBe(200);
       await expect(res.json()).resolves.toEqual({ number: null });
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBeNull(); // after: pooled
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBeNull();
     });
 
     it('200s moving a pooled photo to an existing item (itemId updated)', async () => {
@@ -362,13 +322,13 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const pooled = await poolPhoto(collectionId, "r.jpg");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      expect((await photoRepo.findById(pooled.id))!.itemId).toBeNull(); // before
+      expect((await photoRepo.findById(pooled.id))!.itemId).toBeNull();
       const res = await reassign(
         jsonReq({ photoIds: [pooled.id], destination: { type: "item", itemId: itemBId } }) as any,
         colCtx(collectionId),
       );
       expect(res.status).toBe(200);
-      expect((await photoRepo.findById(pooled.id))!.itemId).toBe(itemBId); // after
+      expect((await photoRepo.findById(pooled.id))!.itemId).toBe(itemBId);
     });
 
     it('200s moving pooled photos to a NEW item', async () => {
@@ -385,7 +345,7 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       expect((await itemRepo.findByCollection(collectionId)).length).toBe(before + 1);
       const after = (await photoRepo.findById(pooled.id))!;
       expect(after.itemId).not.toBeNull();
-      expect(after.isHero).toBe(true); // first (only) photo on the new item is hero
+      expect(after.isHero).toBe(true);
     });
 
     it("409s when a named photo isn't available to move — nothing moved", async () => {
@@ -393,24 +353,18 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const [assigned] = await photoRepo.findByItem(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // "missing" id is not in the collection -> findByIds count mismatch -> conflict.
       const res = await reassign(
         jsonReq({ photoIds: [assigned.id, "photo-missing"], destination: { type: "pool" } }) as any,
         colCtx(collectionId),
       );
       expect(res.status).toBe(409);
-      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId); // unchanged
+      expect((await photoRepo.findById(assigned.id))!.itemId).toBe(itemAId);
     });
   });
 
-  // ===================== GET pool/photos/[photoId]/file ==================
   describe("GET pool/photos/[photoId]/file", () => {
     beforeEach(() => {
-      // Clear call history per test: vitest has no global clearMocks here, so the
-      // "never serves bytes" assertions below would otherwise read calls accumulated
-      // from the byte-serving tests and pass only by accident of declaration order.
       mockBlobGet.mockClear();
-      // orig-passthrough (no ?w=) for a rotation-0 photo streams this verbatim.
       mockBlobGet.mockResolvedValue({
         statusCode: 200,
         stream: "bytes",
@@ -437,7 +391,7 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const [assigned] = await photoRepo.findByItem(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      expect(assigned.itemId).toBe(itemAId); // present before: it IS assigned, so the 404 is non-vacuous
+      expect(assigned.itemId).toBe(itemAId);
       const res = await servePool(fileReq() as any, photoCtx(collectionId, assigned.id));
       expect(res.status).toBe(404);
       expect(mockBlobGet).not.toHaveBeenCalled();
@@ -449,7 +403,6 @@ describeDb("pool routes (route -> repo -> DB)", () => {
       const pooled = await poolPhoto(b.collectionId, "other.jpg");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // photo lives in collection b, requested under collection a -> 404
       const res = await servePool(fileReq() as any, photoCtx(a.collectionId, pooled.id));
       expect(res.status).toBe(404);
       expect(mockBlobGet).not.toHaveBeenCalled();

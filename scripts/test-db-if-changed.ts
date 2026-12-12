@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { matchesGlob } from "node:path";
 
-// Shared with CI's `dbfilter` step so local and CI agree on what can move a DB test.
 export const DB_PATTERNS: string[] = JSON.parse(
   readFileSync(new URL("../.github/db-test-paths.json", import.meta.url), "utf8"),
 ).db;
@@ -14,7 +13,6 @@ export const dbRelevant = (files: string[]) =>
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
-// Branch diff vs main + uncommitted + untracked. null = can't tell, so run.
 function changedFiles(): string[] | null {
   try {
     return [

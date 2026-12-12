@@ -4,7 +4,6 @@ import { ROUND_COPY, triageDecisions } from "./roundCopy";
 
 describe("roundCopy", () => {
   it("explains both phases person-side", () => {
-    // TONE litmus: no inventory verbs, no pace words (spec: rewritten person-side).
     for (const round of Object.values(ROUND_COPY)) {
       expect(round.explainer.toLowerCase()).not.toMatch(/bucket|quickly|refine ranking/);
     }

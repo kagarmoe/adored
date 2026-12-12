@@ -14,7 +14,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!body.itemId) return NextResponse.json({ error: "itemId required" }, { status: 400 });
 
   const db = getDb();
-  // Resolve the item, authorize on its collection, then assert it agrees with the URL.
   const item = await requireApiItemCapability(db, body.itemId, session.user.id, "preferences:write");
   if (item instanceof NextResponse) return item;
   if (item.collectionId !== id) return NextResponse.json({ error: "Not found" }, { status: 404 });

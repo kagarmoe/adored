@@ -61,7 +61,6 @@ export class InvitationAcceptService {
     return {
       collectionName: collection.name,
       collectionDescription: collection.description,
-      // Never an email — a display name only, and only if one exists.
       inviterName: owner?.name ?? null,
       invitedEmail: invitation.email,
       status: invitation.status,

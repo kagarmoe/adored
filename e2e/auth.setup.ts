@@ -46,14 +46,6 @@ async function step<T>(label: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// Runs once before the viewport projects. Establishes a real Better Auth DB
-// session without enabling password auth:
-//
-//   1. resetDb() — clean slate.
-//   2. Insert the canonical user + Google account rows.
-//   3. Insert a Better Auth session row and write its signed session cookie to
-//      Playwright storageState.
-//   4. Confirm /api/auth/get-session accepts that cookie.
 setup("authenticate", async ({ request }) => {
   await step("resetDb", resetDb);
 

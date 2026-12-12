@@ -49,7 +49,6 @@ export class AccountDeletionService {
   constructor(private db: Database) {}
 
   async deleteCurrentUser(userId: string): Promise<void> {
-    // ---- Phase 1: owned collections (incl. soft-deleted) ----------------- //
     const ownedCollections = await new CollectionRepository(
       this.db,
     ).findByOwnerIncludingDeleted(userId);
@@ -59,8 +58,6 @@ export class AccountDeletionService {
 
     for (const collection of ownedCollections) {
       try {
-        // CollectionPurgeService cascades, writes the collection.purge audit row,
-        // and dels blobs — reusing it fixes drift and restores the audit trail.
         await purgeService.purge(collection, userId);
       } catch (error) {
         failures.push({ collectionId: collection.id, error });
@@ -71,10 +68,6 @@ export class AccountDeletionService {
       }
     }
 
-    // Abort BEFORE the borrowed pass and BEFORE any PII scrub if any owned
-    // collection failed to purge — the user still owns un-erased data, so the
-    // op must surface a 500 and stay retryable with PII intact. We never scrub
-    // a user who still owns un-purged data.
     if (failures.length > 0) {
       throw new Error(
         `Account deletion aborted: ${failures.length} owned collection(s) failed to purge ` +
@@ -82,11 +75,7 @@ export class AccountDeletionService {
       );
     }
 
-    // ---- Phase 2: borrowed curator-private slice (one tx) ---------------- //
-    // Child-first: shares + result-items are children of sort_results;
-    // decision_events are children of sessions.
     await withTransaction(this.db, async (tx) => {
-      // Serialize with this curator's in-flight writers in each borrowed collection (purses-w7ss.18).
       await lockCuratorMemberships(tx, userId);
       await new SortResultShareRepository(tx).deleteByCurator(userId);
       await new SortResultItemRepository(tx).deleteByCurator(userId);
@@ -94,16 +83,10 @@ export class AccountDeletionService {
       await new DecisionEventRepository(tx).deleteByCurator(userId);
       await new SessionRepository(tx).deleteByCurator(userId);
       await new CollectionPreferenceItemRepository(tx).deleteByCurator(userId);
-      // The user's disposition rows in OTHER owners' collections (curator-private
-      // slice). The item_dispositions FK has no cascade; the borrowed item/collection
-      // survive, so only this curator's rows are cleared.
       await new ItemDispositionRepository(tx).deleteByCurator(userId);
       await new MembershipRepository(tx).deleteByUser(userId);
     });
 
-    // ---- Phase 3: scrub shared content in borrowed collections ----------- //
-    // De-identify (do NOT delete) the user's photos and invitation email that
-    // live in OTHER owners' collections — that content belongs to those owners.
     const tombstone = accountTombstone(userId);
     const oldUser = await new UserRepository(this.db).findById(userId);
     const oldEmail = oldUser?.email ?? null;
@@ -113,16 +96,8 @@ export class AccountDeletionService {
       await new InvitationRepository(this.db).scrubEmail(oldEmail, tombstone);
     }
 
-    // ---- Phase 4: user row + auth (transactional) ----------------------- //
     await new UserRepository(this.db).purgeAndScrub(userId);
 
-    // ---- Phase 5: account-level audit row -------------------------------- //
-    // collectionId is NOT NULL with no FK — use a sentinel so this event is
-    // attributable without a natural collection context (purses-obe0).
-    // INVARIANT: never JOIN audit_log.collectionId → collections; "__account__"
-    // is a sentinel for account-scoped events. It cannot collide with a
-    // generatable collection id (those are prefixed ULIDs), so it never surfaces
-    // in an owner's per-collection audit view (findByCollection).
     await new AuditLogRepository(this.db).record({
       actorId: userId,
       action: "account.delete",

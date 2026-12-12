@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
-// KEEP-UNIT: this test covers only the route's OBSERVABILITY wiring — that a
-// genuine DB failure calls logDbError("record_decision", ...) before the 500,
-// and that an idempotent replay does NOT log. The real DB behavior is covered
-// by src/lib/db/decisions-routes.integration.test.ts. So we mock the boundaries
-// (auth, access, controllers, withTransaction, logDbError) and drive the two paths.
 const {
   mockGetSession,
   mockGetDb,
@@ -47,25 +42,15 @@ function req(body: unknown): any {
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetSession.mockResolvedValue({ user: { id: CURATOR } });
-  // getDb() returns the drizzle instance directly (const db = getDb()). db is only
-  // touched here for the stln live-item check (the write path is mocked via
-  // withTransaction); the select chain resolves to itm_1 as a live item so the check
-  // passes and these observability/analytics paths are reached.
   mockGetDb.mockReturnValue({
     select: () => ({ from: () => ({ where: () => Promise.resolve([{ id: "itm_1" }]) }) }),
   });
-  // status: "active" — an in-progress session clears the duv4 status gate so
-  // these observability/analytics paths are reached (a terminal session 409s first).
   mockGetSessionOrNull.mockResolvedValue({ collectionId: COLLECTION, curatorId: CURATOR, status: "active" });
-  mockRequireAccess.mockResolvedValue({ ok: true }); // not a NextResponse → access granted
+  mockRequireAccess.mockResolvedValue({ ok: true });
 });
 
 describe("decisions route — DB failure observability", () => {
   it("does NOT double-log on a tx failure — withTransaction owns the emit — but still returns 500", async () => {
-    // purses-4kfx: withTransaction is invoked with op:"record_decision" + the
-    // same {collectionId, curatorId, sessionId} ctx, so its own catch already
-    // calls logDbError once and rethrows. The route's outer catch must NOT log
-    // again, yet must still map the error to a 500.
     const boom = new Error("statement timeout");
     (boom as { code?: string }).code = "57014";
     mockWithTransaction.mockRejectedValue(boom);
@@ -75,13 +60,10 @@ describe("decisions route — DB failure observability", () => {
     });
 
     expect(res.status).toBe(500);
-    // The route no longer logs — withTransaction's catch is the single emitter.
     expect(mockLogDbError).not.toHaveBeenCalled();
   });
 
   it("passes op + full ids ctx into withTransaction so the seam's emit loses no context", async () => {
-    // Guards against re-introducing a route-level log by proving the context the
-    // route removed is fully threaded into withTransaction (the sole emitter).
     mockWithTransaction.mockResolvedValue({ event: { id: "event_1" }, isNew: false });
 
     await POST(req({ type: "triage", decision: { itemId: "itm_1", result: "top" }, clientKey: "k1" }), {

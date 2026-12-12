@@ -33,7 +33,6 @@ describe("deriveUsage", () => {
   });
 
   it("breaks equal-createdAt ties by id, later id winning", () => {
-    // Same createdAt; event_…b sorts after event_…a by code-unit comparison, so it wins.
     const events = [
       usage("event_b", "item_1", "uses", 100),
       usage("event_a", "item_1", "not_uses", 100),

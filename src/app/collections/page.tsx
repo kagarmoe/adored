@@ -42,13 +42,8 @@ export default async function CollectionsPage(props: CollectionsPageProps) {
 
   const userId = session.user.id;
   const db = getDb();
-  // Access boundary: listCollections scopes to the authenticated user; every
-  // downstream batch read is keyed off THESE ids, so pool state for a collection
-  // the user can't see is never queried or exposed.
   const collections = await CollectionController.fromDb(db).listCollections(userId);
 
-  // First-run gate (the ONE place it lives): zero collections AND the walkthrough
-  // not dismissed -> /welcome before rendering. Dismissal is a cookie the server reads.
   const dismissed = (await cookies()).get(DISMISS_KEY)?.value === "1";
   if (shouldShowWelcome(collections.length, dismissed)) {
     redirect("/welcome");
@@ -64,8 +59,6 @@ export default async function CollectionsPage(props: CollectionsPageProps) {
     photoController.findCoverPhotosByCollectionIds(visibleIds),
     photoController.findCollectionIdsWithPooledPhotos(visibleIds),
   ]);
-  // The undo / brought-back lines only for one of the viewer's OWN collections in the
-  // matching state right now — a stale, restored, shared, foreign or junk id renders nothing.
   const ownIn = (param: Param, archived: boolean) =>
     isIdShaped(param) &&
     collections.some((c) => c.id === param && c.ownerId === userId && (c.status === "archived") === archived)
@@ -79,7 +72,6 @@ export default async function CollectionsPage(props: CollectionsPageProps) {
       <div className="space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="max-w-2xl">
-            {/* tabIndex -1: ArchivedNotice hands focus here as it unmounts. */}
             <h1 tabIndex={-1} className="text-2xl text-ink outline-hidden sm:text-3xl">Your collections</h1>
             <p className="mt-2 text-ink-soft">The things you&rsquo;re deciding about, gathered in one calm place.</p>
           </div>

@@ -107,34 +107,19 @@ export function errorResponse(error: unknown): NextResponse {
   ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  // Unmapped errors carry driver text (relation names, constraint names, sometimes
-  // column values). ALL of it goes to the server log, keyed by an errorId the caller
-  // also gets, so a developer with a failing request can find the exact log line —
-  // strictly more useful than echoing one raw message string (purses-hiez).
   const errorId = crypto.randomUUID();
   const detail = describeError(error);
-  // Same greppable-prefix + one-JSON-payload shape as [db_error] (src/lib/db-error-log.ts)
-  // so both are searchable the same way in Vercel runtime logs. This replaces the old
-  // console.error 1:1 — the routes
-  // that deliberately don't log (sessions decisions/batch) still log exactly once, here.
   console.error("[api_error]", JSON.stringify({ errorId, error: detail }));
   return NextResponse.json(
     {
       error: "Something went wrong. Please try again.",
       errorId,
-      // LOCAL ONLY. NODE_ENV — never VERCEL_ENV: Vercel sets NODE_ENV=production for
-      // PREVIEW deploys too, and preview URLs are internet-reachable and get shared,
-      // so a VERCEL_ENV gate would leak driver text on every preview.
       ...(process.env.NODE_ENV !== "production" ? { detail } : {}),
     },
     { status: 500 },
   );
 }
 
-// The fields postgres-js actually populates on a PostgresError: it Object.assigns the
-// parsed ErrorResponse onto the Error (node_modules/postgres/src/connection.js
-// `errorFields`). Verified against the installed driver — not invented. Deliberately
-// omits `query`/`parameters` (they carry user values → PII).
 const PG_ERROR_FIELDS = [
   "code",
   "severity",
@@ -172,7 +157,6 @@ function describeError(error: unknown, depth = 0): Record<string, unknown> {
   for (const field of PG_ERROR_FIELDS) {
     if (e[field] !== undefined) detail[field] = e[field];
   }
-  // Depth cap: a self-referential cause chain must not spin forever.
   if (e.cause !== undefined && depth < 4) detail.cause = describeError(e.cause, depth + 1);
   return detail;
 }

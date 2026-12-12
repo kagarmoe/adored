@@ -1,6 +1,4 @@
 // @vitest-environment node
-// Spec §7 "Pause keeps progress; Keep sorting resumes paused" — the real session
-// PATCH route over Postgres, then the same phase chooser the Sort screen runs.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection } from "../../../e2e/fixtures/seed";

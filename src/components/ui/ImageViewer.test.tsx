@@ -76,7 +76,7 @@ describe("ImageViewer", () => {
     await user.click(screen.getByRole("button", { name: /rotate photo/i }));
 
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/couldn.t rotate/i));
-    expect(img().style.transform).toContain("rotate(0deg)"); // optimistic turn reverted
+    expect(img().style.transform).toContain("rotate(0deg)");
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
@@ -94,14 +94,14 @@ describe("ImageViewer", () => {
     const onClose = vi.fn();
     render(<ImageViewer photo={photo} onClose={onClose} />);
     const container = screen.getByRole("dialog").parentElement as HTMLElement;
-    fireEvent.click(container); // target === currentTarget → close
+    fireEvent.click(container);
     expect(onClose).toHaveBeenCalled();
   });
 
   it("traps focus: Tab from the last control wraps to the first enabled control", async () => {
     const user = userEvent.setup();
     render(<ImageViewer photo={photo} onClose={() => {}} />);
-    await user.click(screen.getByRole("button", { name: /zoom in/i })); // enable Zoom out
+    await user.click(screen.getByRole("button", { name: /zoom in/i }));
     const close = screen.getByRole("button", { name: /close/i });
     const zoomOut = screen.getByRole("button", { name: /zoom out/i });
     close.focus();
@@ -114,7 +114,6 @@ describe("ImageViewer", () => {
     render(<ImageViewer photo={photo} onClose={() => {}} />);
     const area = img().parentElement as HTMLElement;
 
-    // At 1x, a drag does nothing (no swipe-to-pan when not zoomed).
     fireEvent.pointerDown(area, { clientX: 100, clientY: 100 });
     fireEvent.pointerMove(area, { clientX: 150, clientY: 130 });
     expect(img().style.transform).toContain("translate(0px, 0px)");

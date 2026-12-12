@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { clampLimit } from "./AuditLogRepository";
 
-// Pins the cap CONSTANTS (default 100, hard cap 200, floor 1) — the DB
-// integration tests only prove the read is bounded, not that the ceiling is
-// exactly 200, so a wrong constant (e.g. 2000) would slip past them.
 describe("clampLimit (audit read ?limit= guard)", () => {
   it("caps anything above the max at 200", () => {
     expect(clampLimit(201)).toBe(200);

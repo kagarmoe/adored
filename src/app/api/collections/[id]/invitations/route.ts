@@ -10,7 +10,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const session = await getSession();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = getDb();
-  // invitations:read = owner — only the collection owner may list invitations (tightens PR1).
   const access = await requireApiCapability(db, id, session.user.id, "invitations:read");
   if (access instanceof NextResponse) return access;
   const invitations = await InvitationController.fromDb(db).listByCollection(id);
@@ -28,7 +27,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
   const db = getDb();
-  // invitations:manage = owner — only the collection owner may create invitations (closes 4wj2-A).
   const access = await requireApiCapability(db, id, session.user.id, "invitations:manage");
   if (access instanceof NextResponse) return access;
   try {

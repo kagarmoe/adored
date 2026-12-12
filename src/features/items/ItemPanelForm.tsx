@@ -21,7 +21,7 @@ export function ItemPanelForm({ item, collectionId }: { item: Item; collectionId
   useLeaveGuard(dirty);
   const set = (k: keyof PanelFields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFields((f) => ({ ...f, [k]: e.target.value }));
-    setNote(""); // "Saved." / the name line describe the last action, not the next edit
+    setNote("");
   };
   const revertName = () => {
     setFields((f) => ({ ...f, name: saved.name }));
@@ -46,7 +46,6 @@ export function ItemPanelForm({ item, collectionId }: { item: Item; collectionId
         body: JSON.stringify(result.patch),
       });
       if (!res.ok) throw new Error("save failed");
-      // Adopt what the server kept (trimmed text, normalized numbers); keep anything typed meanwhile.
       const next = fieldsFromItem((await res.json()) as Item);
       setSaved(next);
       setFields((cur) => (cur === sent ? next : cur));
@@ -98,7 +97,6 @@ export function ItemPanelForm({ item, collectionId }: { item: Item; collectionId
       <Textarea name="notes" label="Notes" value={fields.notes} onChange={set("notes")} placeholder="Add a note" maxLength={5000} />
       <Textarea name="story" label="Where will it go next?" value={fields.story} onChange={set("story")}
         placeholder="To my niece, who always borrowed it…" maxLength={2000} />
-      {/* Mounted always: a live region must exist before its text changes. */}
       <p role="status" className="min-h-5 text-sm text-ink-soft">{note}</p>
       {dirty && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>}
     </form>

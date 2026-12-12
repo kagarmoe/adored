@@ -1,25 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the four item-photo routes:
-//   POST   /api/collections/[id]/items/[itemId]/photos              (blob `put`)
-//   PATCH  /api/collections/[id]/items/[itemId]/photos/[photoId]    (rotate)
-//   DELETE /api/collections/[id]/items/[itemId]/photos/[photoId]    (blob `del`)
-//   POST   /api/collections/[id]/items/[itemId]/photos/[photoId]/set-hero
-// Real handler -> repos -> ephemeral Postgres. Mocks ONLY the three true
-// boundaries: auth (so we can drive owner / curator-member / stranger), getDb ->
-// the test db, and @vercel/blob (`put`/`del` so the blob store isn't hit — we
-// assert put/del WERE called with the right args). `/file` GET is covered by
-// file-route-authz.integration.test.ts.
-//
-// AUTHZ as-implemented (route.ts, post-pv9 PR4 — full-curator model):
-//   - POST upload, PATCH rotate, DELETE: photos:write = curator. ANY collection
-//     member may add/rotate/delete; the canAddPhotos/canDeletePhotos flags are inert.
-//     A true NON-MEMBER stranger -> 403 (asserted per block below).
-//   - set-hero: photos:write = curator (any member OR owner; stranger -> 403).
-//   404 (item/photo absent or belongs-to-another-parent) is resolved BEFORE the
-//   403 permission check on every handler; validation (400) only after authz.
-//
-// Every "absent/0/gone after" assertion is paired with a "present/non-zero before"
-// read via PhotoRepository, so a never-seeded row can't make the suite pass vacuously.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import {
@@ -37,7 +16,6 @@ const { mockGetSession, mockPut, mockDel } = vi.hoisted(() => ({
   mockPut: vi.fn(),
   mockDel: vi.fn(),
 }));
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -113,7 +91,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
    *  The active hero photo lives on itemA with an http blobKey;
    *  itemB carries a soft-deleted photo. */
 
-  // ===================== POST upload =====================================
   describe("POST upload", () => {
     it("401s an unauthenticated caller — no put, no row created", async () => {
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
@@ -131,7 +108,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const other = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // itemAId belongs to the first collection, but we pass the other collection's id.
       const res = await uploadPhoto(
         uploadReq(imageFile()) as any,
         itemCtx(other.collectionId, itemAId),
@@ -141,7 +117,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
 
     it("201s a curator member (photos:write = curator, full-curator model)", async () => {
-      // Full-curator: any collection member may upload photos — role decides, not flags.
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       const viewerId = await seedUserRow("viewer");
       await membershipRepo.create({
@@ -159,8 +134,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
 
     it("403s a NON-MEMBER stranger (photos:write = curator) — no put, no row", async () => {
-      // The curator-loosening covers members; this pins that a true outsider with NO
-      // membership is still rejected by requireApiCapability (role resolves to null).
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       const strangerId = await seedUserRow("stranger");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
@@ -226,7 +199,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
 
       const after = await photoRepo.findByItem(itemAId);
       expect(after.length).toBe(before + 1);
-      // The created row stores the blob URL `put` returned, scoped to this item/collection.
       const created = after.find((p) => p.blobKey === BLOB_UPLOAD_URL);
       expect(created).toBeDefined();
       expect(created!.collectionId).toBe(collectionId);
@@ -247,7 +219,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
   });
 
-  // ===================== PATCH rotate ====================================
   describe("PATCH rotate", () => {
     /** The active hero photo on itemA (rotation 0 as seeded). */
     async function heroPhoto(itemAId: string) {
@@ -281,7 +252,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
 
     it("404s when the photo is not on this item (belongs-to-parent) — unchanged", async () => {
       const { collectionId, itemAId, itemBId } = await seedFullCollection(ownerId);
-      // itemB's (soft-deleted) photo is not on itemA; but use a fresh photo on itemB.
       const bPhoto = await photoRepo.create({
         itemId: itemBId,
         collectionId,
@@ -303,7 +273,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
 
     it("200s a curator member and persists rotation (photos:write = curator)", async () => {
-      // Full-curator: any collection member may rotate photos — role decides, not flags.
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       const photo = await heroPhoto(itemAId);
       const viewerId = await seedUserRow("viewer");
@@ -314,7 +283,7 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       });
       mockGetSession.mockResolvedValue({ user: { id: viewerId } });
 
-      expect(photo.rotation).toBe(0); // before
+      expect(photo.rotation).toBe(0);
       const res = await rotatePhoto(
         jsonReq("PATCH", { rotation: 90 }) as any,
         photoCtx(collectionId, itemAId, photo.id),
@@ -329,13 +298,13 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const strangerId = await seedUserRow("stranger");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
 
-      expect(photo.rotation).toBe(0); // before
+      expect(photo.rotation).toBe(0);
       const res = await rotatePhoto(
         jsonReq("PATCH", { rotation: 90 }) as any,
         photoCtx(collectionId, itemAId, photo.id),
       );
       expect(res.status).toBe(403);
-      expect((await photoRepo.findById(photo.id))!.rotation).toBe(0); // unchanged
+      expect((await photoRepo.findById(photo.id))!.rotation).toBe(0);
     });
 
     it("400s a non-allowlisted rotation — unchanged", async () => {
@@ -354,14 +323,14 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const photo = await heroPhoto(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      expect(photo.rotation).toBe(0); // before
+      expect(photo.rotation).toBe(0);
       const res = await rotatePhoto(
         jsonReq("PATCH", { rotation: 270 }) as any,
         photoCtx(collectionId, itemAId, photo.id),
       );
       expect(res.status).toBe(200);
       await expect(res.json()).resolves.toMatchObject({ rotation: 270 });
-      expect((await photoRepo.findById(photo.id))!.rotation).toBe(270); // after
+      expect((await photoRepo.findById(photo.id))!.rotation).toBe(270);
     });
 
     it("200s for a curator member and persists the rotation", async () => {
@@ -378,7 +347,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
   });
 
-  // ===================== DELETE photo ====================================
   describe("DELETE photo", () => {
     async function heroPhoto(itemAId: string) {
       const [photo] = await photoRepo.findByItem(itemAId);
@@ -434,20 +402,18 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
 
     it("200s any curator member and removes the row (photos:write = curator)", async () => {
-      // Full-curator: any collection member may delete photos (no per-flag gate; the
-      // permission flags were removed in pv9 PR8). seedFullCollection seeds a plain curator.
       const { collectionId, itemAId, memberId } = await seedFullCollection(ownerId);
       const photo = await heroPhoto(itemAId);
       mockGetSession.mockResolvedValue({ user: { id: memberId } });
 
-      expect(await photoRepo.findById(photo.id)).not.toBeNull(); // present before
+      expect(await photoRepo.findById(photo.id)).not.toBeNull();
       const res = await deletePhoto(
         jsonReq("DELETE") as any,
         photoCtx(collectionId, itemAId, photo.id),
       );
       expect(res.status).toBe(200);
       expect(mockDel).toHaveBeenCalled();
-      expect(await photoRepo.findById(photo.id)).toBeNull(); // gone after
+      expect(await photoRepo.findById(photo.id)).toBeNull();
     });
 
     it("403s a NON-MEMBER stranger (photos:write = curator) — no del, row survives", async () => {
@@ -456,14 +422,14 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const strangerId = await seedUserRow("stranger");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
 
-      expect(await photoRepo.findById(photo.id)).not.toBeNull(); // present before
+      expect(await photoRepo.findById(photo.id)).not.toBeNull();
       const res = await deletePhoto(
         jsonReq("DELETE") as any,
         photoCtx(collectionId, itemAId, photo.id),
       );
       expect(res.status).toBe(403);
       expect(mockDel).not.toHaveBeenCalled();
-      expect(await photoRepo.findById(photo.id)).not.toBeNull(); // survives
+      expect(await photoRepo.findById(photo.id)).not.toBeNull();
     });
 
     it("200s for the owner: dels the photo's http blobKey and removes the row (present before, gone after)", async () => {
@@ -472,7 +438,7 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
       expect(photo.blobKey).toBe(FULL_SEED_HTTP_KEY_ACTIVE);
-      expect(await photoRepo.findById(photo.id)).not.toBeNull(); // present before
+      expect(await photoRepo.findById(photo.id)).not.toBeNull();
 
       const res = await deletePhoto(
         jsonReq("DELETE") as any,
@@ -480,11 +446,10 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       );
       expect(res.status).toBe(200);
       expect(mockDel).toHaveBeenCalledWith(FULL_SEED_HTTP_KEY_ACTIVE);
-      expect(await photoRepo.findById(photo.id)).toBeNull(); // gone after
+      expect(await photoRepo.findById(photo.id)).toBeNull();
     });
 
     it("200s for a curator member and removes the row", async () => {
-      // Any curator satisfies photos:write — role only, no flags.
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       const photo = await heroPhoto(itemAId);
       const deleterId = await seedUserRow("deleter");
@@ -509,7 +474,7 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const localPhoto = await photoRepo.create({
         itemId: itemAId,
         collectionId,
-        blobKey: "local-store-key", // not http -> del skipped
+        blobKey: "local-store-key",
         filename: "local.jpg",
         mimeType: "image/jpeg",
         fileSize: 1,
@@ -528,7 +493,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
     });
   });
 
-  // ===================== POST set-hero ===================================
   describe("POST set-hero", () => {
     /** Seed a SECOND photo on itemA so set-hero has a non-hero target to promote. */
     async function secondPhotoOnItemA(collectionId: string, itemAId: string) {
@@ -601,14 +565,12 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       const second = await secondPhotoOnItemA(collectionId, itemAId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Before: the seeded photo is hero, the second is not.
       expect((await photoRepo.findById(priorHero.id))!.isHero).toBe(true);
       expect((await photoRepo.findById(second.id))!.isHero).toBe(false);
 
       const res = await setHero(jsonReq("POST") as any, photoCtx(collectionId, itemAId, second.id));
       expect(res.status).toBe(200);
 
-      // After: the flip is exact — the target is hero, the prior hero is demoted.
       expect((await photoRepo.findById(second.id))!.isHero).toBe(true);
       expect((await photoRepo.findById(priorHero.id))!.isHero).toBe(false);
     });
@@ -627,13 +589,6 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
   });
 });
 
-// ============================================================================
-// purses-wfgj — audit attribution for soft-delete (item.delete) and photo delete
-// (photo.delete). Real handler → AuditLogRepository → ephemeral Postgres.
-// Asserts the audit row exists with the correct action, actorId, targetId, and
-// collectionId after the operation succeeds, and that the soft-delete + audit
-// insert are tx-bound: exactly ONE audit row per committed delete (atomicity).
-// ============================================================================
 describeDb("purses-wfgj: audit attribution for item soft-delete and photo delete", () => {
   let ownerId: string;
   let auditRepo: AuditLogRepository;
@@ -662,10 +617,8 @@ describeDb("purses-wfgj: audit attribution for item soft-delete and photo delete
     );
     expect(res.status).toBe(200);
 
-    // Audit row must exist with exact attribution.
     const rows = await auditRepo.findByCollection(collectionId);
     const deleteRows = rows.filter((r) => r.action === "item.delete");
-    // Tx-bound: exactly one audit row per committed soft-delete (atomicity).
     expect(deleteRows).toHaveLength(1);
     expect(deleteRows[0]).toMatchObject({
       action: "item.delete",
@@ -708,7 +661,6 @@ describeDb("purses-wfgj: audit attribution for item soft-delete and photo delete
 
     const rows = await auditRepo.findByCollection(collectionId);
     const deleteRows = rows.filter((r) => r.action === "photo.delete");
-    // Tx-bound: exactly one audit row per committed photo delete (atomicity).
     expect(deleteRows).toHaveLength(1);
     expect(deleteRows[0]).toMatchObject({
       action: "photo.delete",

@@ -1,14 +1,3 @@
-// Real-DB integration proof for the decisions route's disposition side effect:
-//   POST /api/sessions/[id]/decisions
-//
-// Epic C PR1, Task 7 (disposed <=> untriaged invariant):
-//   Triaging an item must CLEAR any prior disposition for that curator. A
-//   previously deferred/set_aside item, once triaged, can no longer be both
-//   disposed AND triaged — the route deletes the disposition row after the
-//   triage decision is recorded.
-//
-// Un-mocked: route -> DecisionController/PreferenceController + repos -> pg.
-// Mocks ONLY the two true boundaries: auth (to drive the curator) and getDb.
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -56,10 +45,8 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
     const item = await new ItemRepository(db).create({ collectionId, name: "Deferred bag" });
     const sortSession = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
 
-    // The curator deferred this item earlier.
     const dispRepo = new ItemDispositionRepository(db);
     await dispRepo.upsert({ collectionId, curatorId: ownerId, itemId: item.id, disposition: "deferred" });
-    // Present before: a real disposition row exists (non-vacuous guard).
     expect(await dispRepo.findByItem(item.id, ownerId)).not.toBeNull();
 
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
@@ -69,7 +56,6 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
     );
     expect(res.status).toBe(201);
 
-    // Gone after: triage cleared the disposition (disposed <=> untriaged).
     expect(await dispRepo.findByItem(item.id, ownerId)).toBeNull();
   });
 
@@ -80,7 +66,6 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
     const itemB = await new ItemRepository(db).create({ collectionId, name: "Bag B" });
     const sortSession = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
 
-    // A third item is deferred; a pairwise decision on A vs B must leave it alone.
     const itemC = await new ItemRepository(db).create({ collectionId, name: "Bag C" });
     const dispRepo = new ItemDispositionRepository(db);
     await dispRepo.upsert({ collectionId, curatorId: ownerId, itemId: itemC.id, disposition: "set_aside" });
@@ -96,7 +81,6 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
     );
     expect(res.status).toBe(201);
 
-    // The unrelated deferred item is untouched — only triage clears dispositions.
     expect(await dispRepo.findByItem(itemC.id, ownerId)).not.toBeNull();
   });
 
@@ -111,9 +95,6 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
     expect(await dispRepo.findByItem(item.id, ownerId)).not.toBeNull();
 
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-    // Force the final write in the tx (the disposition clear) to fail AFTER the
-    // event insert + preference recalc have run. Without a transaction this would
-    // leave the item both ranked (preference) and disposed — the bug under test.
     const spy = vi
       .spyOn(ItemDispositionRepository.prototype, "delete")
       .mockRejectedValueOnce(new Error("simulated clear failure"));
@@ -122,17 +103,13 @@ describeDb("decisions route — clear-disposition-on-triage (route -> repo -> DB
         decisionReq(sortSession.id, { type: "triage", decision: { itemId: item.id, result: "top" } }) as any,
         { params: Promise.resolve({ id: sortSession.id }) } as any,
       );
-      // The route maps the thrown error to a 500.
       expect(res.status).toBe(500);
     } finally {
       spy.mockRestore();
     }
 
-    // Transaction rolled back: NO event row and NO preference row persisted.
     expect(await new DecisionEventRepository(db).findBySession(sortSession.id)).toHaveLength(0);
     expect(await new CollectionPreferenceItemRepository(db).findByCollection(collectionId, ownerId)).toHaveLength(0);
-    // And the disposition the curator set earlier is still there — the item is
-    // disposed XOR triaged, never both (disposed <=> untriaged invariant holds).
     expect(await dispRepo.findByItem(item.id, ownerId)).not.toBeNull();
   });
 });

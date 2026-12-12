@@ -40,14 +40,13 @@ describe("CollectionCard images", () => {
     );
     expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.queryByText("archived")).not.toBeInTheDocument(); // the Archived pill says it
+    expect(screen.queryByText("archived")).not.toBeInTheDocument();
   });
 });
 
 describe("CollectionCard pool cue", () => {
   it("shows a sentence-case 'Photos waiting' cue when hasPooledPhotos is true", () => {
     render(<CollectionCard collection={collection as any} hasPooledPhotos />);
-    // perceivable to AT as text (not color-only): the literal label is in the DOM
     expect(screen.getByText("Photos waiting")).toBeInTheDocument();
   });
 
@@ -64,7 +63,6 @@ describe("CollectionCard pool cue", () => {
   it("keeps the card's single navigating link — the cue is informational, not a competing action", () => {
     render(<CollectionCard collection={collection as any} hasPooledPhotos />);
     expect(screen.getByRole("link", { name: "Favorites" })).toBeInTheDocument();
-    // the cue must not introduce a second link/button competing with navigation
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

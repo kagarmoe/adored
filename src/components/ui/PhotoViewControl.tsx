@@ -19,7 +19,7 @@ export function PhotoViewControl({
 
   const close = () => {
     setOpen(false);
-    buttonRef.current?.focus(); // restore focus to the trigger
+    buttonRef.current?.focus();
   };
 
   return (

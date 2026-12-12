@@ -1,11 +1,3 @@
-// Un-mocked remove-from-sorts proof: real POST /api/items/[id]/remove-from-sorts
-// route -> SortResultService.removeItemFromDraftResults -> real repos -> ephemeral
-// Postgres. Mocks ONLY @/lib/auth (so we can drive owner / member / non-member).
-// No blob mock needed: this op never touches photos/blobs.
-//
-// The load-bearing proofs: the DRAFT result-item is physically gone, the FINALIZED
-// result-item SURVIVES, and the item's preference rows are untouched — asserted by
-// direct row counts, not by the response body alone.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
@@ -19,7 +11,6 @@ import { SortResultRepository } from "@/server/repositories/implementations/Sort
 import { SortResultItemRepository } from "@/server/repositories/implementations/SortResultItemRepository";
 
 const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn() }));
-// Flat-replace BOTH auth exports from one spy (spread form pulls in nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -125,15 +116,14 @@ describeDb("POST /api/items/[id]/remove-from-sorts (route -> service -> DB) — 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ removed: 1, remainingInFinalized: 1 });
 
-    expect(await resultItemExists(draftRi)).toBe(false); // draft GONE
-    expect(await resultItemExists(finalizedRi)).toBe(true); // finalized SURVIVES
-    expect(await prefRowCount(itemId)).toBe(1); // preferences untouched
+    expect(await resultItemExists(draftRi)).toBe(false);
+    expect(await resultItemExists(finalizedRi)).toBe(true);
+    expect(await prefRowCount(itemId)).toBe(1);
   });
 
   it("(b) item in draft-only results: removed>=1, remainingInFinalized 0", async () => {
     const itemId = await seedItemWithPreference();
     const draftRi1 = await placeInResult(itemId, "draft");
-    // One open draft per (collection, curator) since 0003, so the second is a member's.
     const draftRi2 = await placeInResult(itemId, "draft", await addMember());
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
@@ -156,7 +146,7 @@ describeDb("POST /api/items/[id]/remove-from-sorts (route -> service -> DB) — 
 
     const res = await removeFromSorts(removeReq() as any, { params: Promise.resolve({ id: itemId }) });
     expect(res.status).toBe(403);
-    expect(await resultItemExists(draftRi)).toBe(true); // nothing removed
+    expect(await resultItemExists(draftRi)).toBe(true);
   });
 
   it("(d) 404 for an absent item id", async () => {
@@ -171,9 +161,6 @@ describeDb("POST /api/items/[id]/remove-from-sorts (route -> service -> DB) — 
     await placeInResult(itemId, "draft", memberId);
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // A second connection plays a MEMBER curator's writer mid-transaction (pin/save
-    // hold this lock). The member's key, not the owner's: a purge-prep that took only
-    // the actor's (owner's) lock would not wait, so that mutant fails here.
     const holder = postgres(TEST_DATABASE_URL, { max: 1 });
     try {
       let call!: Promise<Response>;
@@ -191,7 +178,7 @@ describeDb("POST /api/items/[id]/remove-from-sorts (route -> service -> DB) — 
         return Promise.race([call.then(() => "finished first" as const), waiting]);
       });
       expect(outcome).toBe("waiting");
-      const res = await call; // the holder committed; the purge-prep proceeds
+      const res = await call;
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ removed: 1, remainingInFinalized: 0 });
     } finally {

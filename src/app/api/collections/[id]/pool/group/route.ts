@@ -6,8 +6,6 @@ import { ItemService, MAX_GROUP_PHOTOS } from "@/server/services/ItemService";
 import { POOL_CAP_MESSAGE } from "@/lib/pool-limits";
 import { errorResponse } from "@/server/api/http-errors";
 
-// Groups selected pooled photos into one new (nameless, catalog-numbered) item.
-// photos:write = curator (full-curator model).
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();
@@ -16,7 +14,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const db = getDb();
-  // photos:write = curator — any curator may group pool photos (full-curator model).
   const access = await requireApiCapability(db, id, session.user.id, "photos:write");
   if (access instanceof NextResponse) return access;
 
@@ -41,7 +38,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  // mode is lenient: "each" makes one item per photo; anything else falls back to "combine".
   const mode = (body as { mode?: unknown })?.mode === "each" ? "each" : "combine";
 
   const service = ItemService.fromDb(db);

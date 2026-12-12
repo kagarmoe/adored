@@ -1,5 +1,4 @@
 // @vitest-environment node
-// src/lib/db/file-route-authz.integration.test.ts
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -16,7 +15,6 @@ vi.mock("@/lib/auth", () => ({ getSession: mockGetSession }));
 vi.mock("@vercel/blob", () => ({ get: mockBlobGet }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// Route imported via the @/ alias (literal [id]/[itemId]/... are real dirs).
 import { GET } from "@/app/api/collections/[id]/items/[itemId]/photos/[photoId]/file/route";
 import { GET as GET_POOL } from "@/app/api/collections/[id]/pool/photos/[photoId]/file/route";
 import {
@@ -51,9 +49,6 @@ describeDb("GET /file authorization seam (route -> DB)", () => {
       mimeType: "image/jpeg", fileSize: 1, uploadedBy: ownerId, isHero: true,
     });
     photoId = photo.id;
-    // Clear call history per test: without this the "never serves bytes" assertions
-    // read calls accumulated from the earlier 200-status tests, and only pass by
-    // accident of declaration order.
     mockBlobGet.mockClear();
     mockBlobGet.mockResolvedValue({ statusCode: 200, stream: "bytes", blob: { contentType: "image/jpeg" } });
   });
@@ -76,8 +71,6 @@ describeDb("GET /file authorization seam (route -> DB)", () => {
   });
 
   it("404s when the photo is not on this item (belongs-to-parent) — never serves bytes", async () => {
-    // A second item in the SAME collection with its own photo: requesting it via
-    // the first item's [itemId] must 404, not leak another item's photo.
     const { db } = getTestDb();
     const otherItem = await new ItemRepository(db).create({ collectionId });
     const otherPhoto = await new PhotoRepository(db).create({
@@ -106,8 +99,6 @@ describeDb("GET /file authorization seam (route -> DB)", () => {
   });
 
   it("200s for a NON-owner member (member-or-owner read tier)", async () => {
-    // Closes the membership-but-not-owner success branch: a curator member with no
-    // photo permissions still reads /file (the file gate is bare member-or-owner).
     const memberId = await seedUserRow("file-member");
     await new MembershipRepository(getTestDb().db).create({
       collectionId, userId: memberId, role: "curator",
@@ -117,11 +108,6 @@ describeDb("GET /file authorization seam (route -> DB)", () => {
     expect(res.status).toBe(200);
   });
 
-  // ── No existence oracle for a stranger (purses-ct0) ────────────────────────
-  // A non-member must not be able to tell "this photo exists in that collection"
-  // from "it doesn't". Both must answer identically, because authz is decided
-  // BEFORE existence — the route knows the collectionId from the URL, so it never
-  // needs to resolve the item to know the caller has no business here.
   describe("stranger (non-member) gets no existence oracle", () => {
     beforeEach(async () => {
       const strangerId = await seedUserRow("file-stranger");
@@ -157,9 +143,6 @@ describeDb("GET /file authorization seam (route -> DB)", () => {
       expect(mockBlobGet).not.toHaveBeenCalled();
     });
 
-    // GET /file was only ever half the surface: the SAME photoId is reachable by the
-    // write verbs, which leaked the identical bit until they were reordered too.
-    // Without this, closing /file alone is security theater — an attacker just uses PATCH.
     it("the write verbs on the same photo/item leak nothing either", async () => {
       const patchBody = () =>
         new Request("http://localhost/x", {

@@ -5,9 +5,6 @@ import { render, screen } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import type { CollectionPreferenceItem, Item } from "@/types";
 
-// The page's own wiring (open-session resolution, ?phase=pairs, the phase switch)
-// runs for real against the real chooseSortPhase; the client islands are stubs
-// that surface the props the page hands them.
 const h = vi.hoisted(() => ({
   sessions: vi.fn(),
   items: vi.fn(),
@@ -42,8 +39,6 @@ vi.mock("@/features/sorting/PauseControl", () => ({ PauseControl: () => <button 
 vi.mock("@/features/sorting/ResumeOnLoad", () => ({
   ResumeOnLoad: (p: { sessionId: string }) => <div data-testid="resume" data-session={p.sessionId} />,
 }));
-// Like the real TriageRound, the stub holds its queue in useState initialised once
-// from props — so only a remount (the page's key) shows a new server queue.
 vi.mock("@/features/sorting/TriageRound", () => ({
   TriageRound: function Stub(p: { queue: Array<{ item: Item }>; placedSeed: number; nextHref: string }) {
     const [queue] = useState(p.queue);
@@ -57,7 +52,6 @@ vi.mock("@/features/sorting/TriageRound", () => ({
 vi.mock("@/features/sorting/CompareChoice", () => ({
   CompareChoice: (p: { itemA: Item; itemB: Item }) => <div data-testid="pair">{`${p.itemA.name}|${p.itemB.name}`}</div>,
 }));
-// The notice slot voices a conflict only for the sort it is given: pin that each phase hands it this sort.
 vi.mock("@/features/sorting/pendingNotices", () => ({
   PendingNotices: (p: { collectionId: string; sessionId?: string }) => <div data-testid="notices" data-collection={p.collectionId} data-session={p.sessionId} />,
 }));
@@ -113,7 +107,6 @@ describe("the one Sort screen", () => {
     expect(screen.getByTestId("pair")).toHaveTextContent(/^(a\|b|b\|a)$/);
     expect(screen.getByTestId("notices")).toHaveAttribute("data-session", "sess_1");
     expect(screen.getByTestId("notices")).toHaveAttribute("data-collection", "coll_1");
-    // Both visits (feelings, then pairs) are mounted: each gate gets the collection id, never the slug.
     const gates = screen.getAllByTestId("gate");
     expect(gates).toHaveLength(2);
     for (const gate of gates) expect(gate).toHaveAttribute("data-collection", "coll_1");
@@ -135,7 +128,6 @@ describe("the one Sort screen", () => {
   it("once nothing is left to ask, ends quietly with the way to the ranking", async () => {
     h.prefs.mockResolvedValue([pref("a", "top"), pref("b", "medium"), pref("c", "low")]);
     await visit();
-    // The last pair's controls are gone; focus lands on the ending, not on <body>.
     expect(screen.getByRole("heading", { name: "That’s everything for now" })).toHaveFocus();
     expect(screen.getByRole("link", { name: "See your ranking" })).toHaveAttribute("href", "/collections/bags/results");
     expect(screen.queryByTestId("pair")).not.toBeInTheDocument();
@@ -159,7 +151,6 @@ describe("the one Sort screen", () => {
   it("a new feelings queue from the server remounts the round (no stale hand-off state)", async () => {
     const { rerender } = await visit();
     expect(screen.getByTestId("feelings")).toHaveTextContent("a,b,c");
-    // The hand-off replaced to ?phase=pairs, but a new piece (d) still needs a feeling.
     h.items.mockResolvedValue([item("a", 1), item("b", 2), item("c", 3), item("d", 4)]);
     h.prefs.mockResolvedValue([pref("a", "top"), pref("b", "high"), pref("c", "medium")]);
     rerender(await page("pairs"));

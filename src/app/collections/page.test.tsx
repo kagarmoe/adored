@@ -98,10 +98,10 @@ describe("/collections: cover-card grid, search, All / Archived, owner ···", 
     expect(screen.getByRole("status")).toHaveTextContent(/^Archived\./);
     expect(container.querySelectorAll(".bg-primary")).toHaveLength(1);
     for (const removed of [
-      "col_a" /* restored already */,
-      "col_zzz" /* not in their list */,
-      "col_d" /* archived, but shared — not theirs to restore */,
-      "../col_c/archive#" /* not id-shaped */,
+      "col_a",
+      "col_zzz",
+      "col_d",
+      "../col_c/archive#",
     ]) {
       document.body.innerHTML = "";
       await renderPage({ removed });
@@ -112,7 +112,7 @@ describe("/collections: cover-card grid, search, All / Archived, owner ···", 
   it("after Bring back, a focused line says where it went — only for the viewer's own, now-active collection", async () => {
     await renderPage({ status: "archived", restored: "col_a" });
     expect(screen.getByRole("status")).toHaveTextContent("Brought back. It’s under All.");
-    for (const restored of ["col_c" /* still archived */, "col_b" /* shared */, "../x"]) {
+    for (const restored of ["col_c", "col_b", "../x"]) {
       document.body.innerHTML = "";
       await renderPage({ status: "archived", restored });
       expect(screen.queryByRole("status")).not.toBeInTheDocument();

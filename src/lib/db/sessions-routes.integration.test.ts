@@ -1,16 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the sessions routes: real POST /api/sessions and
-// real /api/sessions/[id] GET/PATCH/DELETE handlers -> SessionController ->
-// SessionRepository -> ephemeral Postgres. Mocks ONLY the two true boundaries:
-// auth (so we can drive owner / member / stranger / curator) and getDb -> the test
-// db. Sessions routes touch no blob store, so no @vercel/blob mock.
-//
-// RULE (purses-t9l): sessions are CURATOR-scoped — only session.curatorId may read,
-// update, or delete it, even other collection members/owners may not. The collection
-// gate (requireApiCollectionAccess) runs first (404 absent collection / 403 outsider),
-// then the curator-scope gate (403). Every "gone after" / "unchanged" assertion is
-// paired with a "present before" / "non-zero before" read, so a never-seeded row can't
-// make the suite vacuously pass.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -23,7 +11,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -86,7 +73,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       const res = await createSession(jsonReq("POST", { collectionId }) as any);
       expect(res.status).toBe(401);
 
-      // Non-vacuous: there was a real collection it could have created a session in.
       const { db } = getTestDb();
       expect(await new SessionRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
@@ -106,7 +92,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       const res = await createSession(jsonReq("POST", { collectionId }) as any);
       expect(res.status).toBe(403);
 
-      // The collection exists but no session was created in it.
       expect(await new SessionRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
 
@@ -121,7 +106,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       const collectionId = await seedBareCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Non-vacuous guard: no sessions before the create.
       expect(await new SessionRepository(db).findByCollection(collectionId)).toHaveLength(0);
 
       const res = await createSession(
@@ -130,7 +114,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       expect(res.status).toBe(201);
       const body = await res.json();
 
-      // The row is real, read back via the repo, and curator-scoped to the caller.
       const persisted = await new SessionRepository(db).findById(body.id);
       expect(persisted).not.toBeNull();
       expect(persisted!.curatorId).toBe(ownerId);
@@ -149,7 +132,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       return { collectionId, sessionId: session.id };
     }
 
-    // ---- GET --------------------------------------------------------------
     it("GET 401s an unauthenticated caller", async () => {
       const { sessionId } = await seedSession(ownerId);
       mockGetSession.mockResolvedValue(null);
@@ -182,18 +164,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       expect(body.curatorId).toBe(ownerId);
     });
 
-    // Regression (purses-25ca): a genuine DB error must NOT be masked as 404.
-    // The PR10 migration briefly wrapped the lookup in try { getSession } catch
-    // { 404 }, collapsing an outage into not-found. authorizeSession now calls
-    // getSessionOrNull (returns null → 404; a thrown DB error propagates).
-    //
-    // The GET handler has no error catch, so the throw propagates to the caller
-    // (Next.js's runtime turns that into an HTTP 500 in production; this unit
-    // test invokes the handler directly, so we observe the propagated throw).
-    // The point being pinned: had the masking bug survived, this call would
-    // RESOLVE to a 404 response instead of REJECTING. Together with "GET 404s an
-    // absent session id" above (null → 404), this proves 404 means ABSENT, never
-    // FAILED. Mirrors the collection-purge atomicity prototype-spy.
     it("GET does NOT mask a real DB error as 404 (the throw propagates)", async () => {
       const { sessionId } = await seedSession(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
@@ -202,15 +172,12 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
         .spyOn(SessionRepository.prototype, "findById")
         .mockRejectedValueOnce(new Error("db down"));
 
-      // Rejects (error surfaces) — NOT a resolved 404. The masking bug would have
-      // swallowed this into NextResponse 404 and the assertion would fail.
       await expect(
         getSession(jsonReq("GET") as any, { params: Promise.resolve({ id: sessionId }) } as any),
       ).rejects.toThrow("db down");
       expect(spy).toHaveBeenCalled();
     });
 
-    // ---- PATCH ------------------------------------------------------------
     it("PATCH 401s an unauthenticated caller — and does NOT mutate", async () => {
       const { db } = getTestDb();
       const { sessionId } = await seedSession(ownerId);
@@ -219,7 +186,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
         params: Promise.resolve({ id: sessionId }),
       } as any);
       expect(res.status).toBe(401);
-      // Present-before pairing: the goal is untouched (still null from create()).
       expect((await new SessionRepository(db).findById(sessionId))!.goal).toBeNull();
     });
 
@@ -241,7 +207,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
         params: Promise.resolve({ id: sessionId }),
       } as any);
       expect(res.status).toBe(403);
-      // Unchanged: still active (assert via repo read).
       expect((await new SessionRepository(db).findById(sessionId))!.status).toBe("active");
     });
 
@@ -250,7 +215,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       const { sessionId } = await seedSession(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Present-before guard: starts active with a null goal.
       const before = await new SessionRepository(db).findById(sessionId);
       expect(before!.status).toBe("active");
       expect(before!.goal).toBeNull();
@@ -267,13 +231,9 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
     });
 
     it("PATCH 400s an invalid body (bad status enum) via errorResponse — and does NOT mutate (purses-pv9)", async () => {
-      // updateSession UpdateSessionSchema.parse()es the body; an out-of-enum status is
-      // a ZodError, now mapped to 400 by errorResponse (was an unhandled 500). The
-      // curator-scope guard runs BEFORE updateSession, so authz is unchanged.
       const { db } = getTestDb();
       const { sessionId } = await seedSession(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Present-before: still active.
       expect((await new SessionRepository(db).findById(sessionId))!.status).toBe("active");
 
       const res = await patchSession(
@@ -281,11 +241,9 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
         { params: Promise.resolve({ id: sessionId }) } as any,
       );
       expect(res.status).toBe(400);
-      // Unchanged: still active.
       expect((await new SessionRepository(db).findById(sessionId))!.status).toBe("active");
     });
 
-    // ---- DELETE -----------------------------------------------------------
     it("DELETE 401s an unauthenticated caller — and does NOT delete", async () => {
       const { db } = getTestDb();
       const { sessionId } = await seedSession(ownerId);
@@ -294,7 +252,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
         params: Promise.resolve({ id: sessionId }),
       } as any);
       expect(res.status).toBe(401);
-      // Present-before pairing: still resolvable (not soft-deleted).
       expect(await new SessionRepository(db).findById(sessionId)).not.toBeNull();
     });
 
@@ -324,7 +281,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       const { sessionId } = await seedSession(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Present before.
       expect(await new SessionRepository(db).findById(sessionId)).not.toBeNull();
 
       const res = await deleteSession(jsonReq("DELETE") as any, {
@@ -332,7 +288,6 @@ describeDb("sessions routes (route -> repo -> DB) — purses-t9l", () => {
       } as any);
       expect(res.status).toBe(200);
 
-      // Gone after (findById filters soft-deleted rows).
       expect(await new SessionRepository(db).findById(sessionId)).toBeNull();
     });
   });

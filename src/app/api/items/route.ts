@@ -19,7 +19,6 @@ export async function POST(request: NextRequest) {
     }
 
     const db = getDb();
-    // items:write = curator — any curator may create items (full-curator model).
     const access = await requireApiCapability(db, collectionId, user.id, "items:write");
     if (access instanceof NextResponse) return access;
 

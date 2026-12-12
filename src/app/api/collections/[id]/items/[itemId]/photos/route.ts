@@ -24,13 +24,9 @@ export async function POST(
 
   try {
     const { id, itemId } = await params;
-    // Authz before existence (purses-ct0): the collection is in the URL, so a
-    // non-curator never learns whether the item exists.
-    // photos:write = curator — any curator may add photos (full-curator model).
     const access = await requireApiCapability(db, id, session.user.id, "photos:write");
     if (access instanceof NextResponse) return access;
 
-    // Verify item belongs to collection (belongs-to-parent).
     const item = await ItemController.fromDb(db).getItem(itemId);
     if (!item || item.collectionId !== id) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -75,8 +71,6 @@ export async function POST(
 
     return NextResponse.json(photo, { status: 201 });
   } catch (error) {
-    // Every expected failure returns explicitly above, so anything reaching here is
-    // unexpected — errorResponse logs it and returns generic copy (purses-hiez).
     return errorResponse(error);
   }
 }

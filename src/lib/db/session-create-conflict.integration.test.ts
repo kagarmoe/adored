@@ -1,15 +1,4 @@
 // @vitest-environment node
-// 4bhh root-fix proof: after migration 0009 the sessions_active_unique
-// UNIQUE(collection_id, curator_id) index is PARTIAL — it covers ONLY in-progress
-// rows (deleted_at IS NULL AND status IN ('active','paused')). So the slot is held
-// by an active OR paused session; terminal (completed/abandoned) and soft-deleted
-// (set-aside) rows FREE the slot, and a fresh create into that freed slot succeeds.
-// A second create while an in-progress session still holds the slot collides on
-// 23505, which the repo maps to a gentle 409 — NOT a raw 500 — and the losing
-// insert leaves no second row behind.
-//
-// Honest real-DB seam: real POST handler -> SessionController -> SessionRepository
-// -> ephemeral Postgres. Mocks ONLY the two true boundaries (auth + getDb).
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection } from "../../../e2e/fixtures/seed";
@@ -71,7 +60,6 @@ describeDb("POST /api/sessions slot conflict — partial sessions_active_unique 
     const body = await second.json();
     expect(body.error).toMatch(/already have a sort in progress/i);
 
-    // No second row: still exactly one (the active one), no orphan from the loser.
     expect(await new SessionRepository(db).findByCollection(collectionId)).toHaveLength(1);
   });
 
@@ -83,8 +71,8 @@ describeDb("POST /api/sessions slot conflict — partial sessions_active_unique 
     const created = await repo.create({ collectionId, curatorId: ownerId });
     await repo.softDelete(created.id);
     const res = await createSession(jsonReq({ collectionId }) as any);
-    expect(res.status).toBe(201);                      // was 409 under the old unconditional index
-    expect(await repo.findByCollection(collectionId)).toHaveLength(1); // the new active one
+    expect(res.status).toBe(201);
+    expect(await repo.findByCollection(collectionId)).toHaveLength(1);
   });
 
   it("201s a new create after the slot's session is COMPLETED", async () => {

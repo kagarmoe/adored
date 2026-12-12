@@ -33,17 +33,10 @@ export class DispositionController {
     data: unknown,
   ): Promise<ItemDisposition> {
     const { itemId, disposition } = SetDispositionSchema.parse(data);
-    // duv4: check-then-act (findByItem → upsert) on the plain handle raced the
-    // triage path — an item could end up BOTH preference'd (by a concurrent
-    // recompute) and disposed, the "impossible" state. Run inside a transaction
-    // holding the SAME shared (collection,curator) advisory lock the decisions
-    // route takes, and RE-CHECK findByItem under the lock so the preference guard
-    // can't be invalidated between the read and the upsert.
     return withTransaction(this.db, async (tx) => {
       await lockCollectionCurator(tx, collectionId, curatorId);
       const preferenceRepo = new CollectionPreferenceItemRepository(tx);
       const dispositionRepo = new ItemDispositionRepository(tx);
-      // disposed <=> untriaged: refuse if the item already has a preference for this curator.
       const existing = await preferenceRepo.findByItem(itemId, curatorId);
       if (existing) throw new PreferenceExistsError();
       return dispositionRepo.upsert({ collectionId, curatorId, itemId, disposition });

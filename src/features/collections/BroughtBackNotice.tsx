@@ -2,9 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-// After Bring back from a card in the Archived view the card leaves this list, so focus
-// lands here and says where it went (a server-rendered live region is not announced on
-// a fresh navigation; the focus move is). The page renders it only for a verified id.
 export function BroughtBackNotice() {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => ref.current?.focus(), []);

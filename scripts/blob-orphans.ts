@@ -1,18 +1,3 @@
-// Reconciliation sweep for blob orphans (purses-6eb).
-//
-// Purges delete DB rows in a transaction, then delete the backing blobs
-// best-effort AFTER commit. When that post-commit del fails (or the process
-// dies between the two), the row is gone and the blob is stranded — costing
-// money forever with nothing left to retry from. This script finds those.
-//
-// REPORT-ONLY by default. `--delete` is opt-in, because a wrong "referenced"
-// answer here deletes a live user's photos. Run the report, read it, then decide.
-//
-// `--delete` also refuses to run when the result looks like the DB and the blob
-// token are from different environments (see deleteRefusal); `--force` overrides.
-//
-//   npm run blob:orphans            # report
-//   npm run blob:orphans -- --delete
 import { list, del } from "@vercel/blob";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -26,7 +11,6 @@ dotenv.config({ path: ".env.development.local" });
 export type BlobEntry = { pathname: string; url: string; size: number; uploadedAt: Date };
 export type PhotoRow = { id: string; collectionId: string; blobKey: string };
 
-// An upload that hasn't committed its row yet must never look like an orphan.
 const GRACE_MS = 24 * 60 * 60 * 1000;
 
 /** The blob's pathname as `list()` reports it (no leading slash). Legacy
@@ -63,10 +47,6 @@ export function findOrphans(blobs: BlobEntry[], photos: PhotoRow[], now: Date): 
   });
 }
 
-// Blast-radius guard. The Blob store is project-wide (one token shared by dev,
-// preview and prod) while DATABASE_URL is per-environment, so `--delete` run
-// against a local/empty DB would see every production photo as an orphan.
-// A sweep should find residue, not the whole store.
 const MAX_ORPHAN_SHARE = 0.5;
 
 export function deleteRefusal(
@@ -89,9 +69,6 @@ async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
 
-  // Order is load-bearing: LIST BLOBS FIRST, then read the DB. A blob whose row
-  // is inserted between the two reads is then seen as referenced. The reverse
-  // order would classify it as an orphan and delete a live photo.
   const blobs: BlobEntry[] = [];
   let cursor: string | undefined;
   do {
@@ -142,8 +119,6 @@ async function main() {
   console.log(`\nDeleted ${orphans.length} orphaned blobs.`);
 }
 
-// Only run when invoked as a script — importing this module (tests) must not
-// touch Blob or Postgres.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((e) => {
     console.error("blob-orphans failed:", e);

@@ -44,11 +44,8 @@ import {
   type SeededCollection,
 } from "./seed-load-core";
 
-// 50 = the batch route's max entries per request AND the flusher's chunk size
-// (spec §2.1 / parent §7.3) — the exact amortization the thresholds rest on.
 const DECISIONS = 50;
 
-// Deterministic triage spread across all four buckets, like a real first pass.
 const TRIAGE_RESULTS = ["top", "high", "medium", "low"] as const;
 const triageDecision = (itemId: string, i: number) => ({
   itemId,
@@ -83,7 +80,6 @@ async function runSingles(
         type: "triage",
         decision: triageDecision(itemId, i),
         clientKey: ulid().toLowerCase(),
-        // createdAt OMITTED — defaultNow(), same clock domain as the routes.
       });
       await PreferenceController.fromDb(tx).recalculatePreferences(c.collectionId, curatorId);
     });
@@ -125,13 +121,12 @@ async function runBatch(
 }
 
 async function main(): Promise<void> {
-  const url = resolveLocalUrl(process.argv.slice(2)); // aborts if non-local
+  const url = resolveLocalUrl(process.argv.slice(2));
 
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema }) as unknown as Database;
 
   try {
-    // Fresh DB so timings aren't polluted by prior rows.
     await db.execute(
       sql.raw(`TRUNCATE TABLE ${schemaTableNames().join(", ")} RESTART IDENTITY CASCADE;`),
     );
@@ -139,9 +134,8 @@ async function main(): Promise<void> {
     // eslint-disable-next-line no-console
     console.log(`bench-batch: seeding 2×${DECISIONS} items (one collection per scenario)…`);
     const images = loadDemoImages();
-    const { keys } = await resolveBlobKeys(images); // placeholder keys fine — timing is unaffected
+    const { keys } = await resolveBlobKeys(images);
     const ownerId = await ensureOwner(db, "bench-batch@adored.test");
-    // Separate identical collections so scenario (a) can't warm caches for (b).
     const singlesSeed = await seedCollection(db, ownerId, 0, DECISIONS, keys);
     const batchSeed = await seedCollection(db, ownerId, 1, DECISIONS, keys);
 

@@ -25,8 +25,6 @@ export class ShareController {
     return share && share.sortResultId === resultId ? share : null;
   }
 
-  // Raw token lookup (no validation) — the shared-results page applies its own
-  // status/expiry/finalized gating. viewSharedResult is the validating variant.
   async findByToken(token: string): Promise<SortResultShare | null> {
     return this.shareRepo.findByToken(token);
   }
@@ -52,7 +50,6 @@ export class ShareController {
     return this.shareRepo.update(shareId, updateData);
   }
 
-  // false when the share is already gone.
   async revokeShare(shareId: string): Promise<boolean> {
     return (await this.shareRepo.update(shareId, { status: "revoked" })) !== null;
   }

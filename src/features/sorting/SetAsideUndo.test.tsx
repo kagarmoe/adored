@@ -6,8 +6,6 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-// Task 13 (spec §3.3): the provider's POST/DELETE become queue enqueues — the
-// network leaves the tap path. The flusher is mocked; the queue is real.
 const { triggerFlush, isInFlight } = vi.hoisted(() => ({
   triggerFlush: vi.fn(() => Promise.resolve()),
   isInFlight: vi.fn(() => false),
@@ -18,7 +16,6 @@ import { TriageUndoProvider, useTriageUndo } from "./TriageUndoProvider";
 import { TriageUndoNotice } from "./TriageUndoNotice";
 import { readQueue, removeEntries, type QueueKey } from "./decisionQueue";
 
-// The live caller is TriageRound's Not mine (undoCtx.setAside); this stands in for it.
 function NotMineTap({ itemId, itemName }: { itemId: string; itemName: string | null }) {
   const { setAside } = useTriageUndo();
   return <button type="button" aria-label="Not mine — sets it aside" onClick={() => void setAside(itemId, itemName)}>Not mine</button>;
@@ -26,8 +23,6 @@ function NotMineTap({ itemId, itemName }: { itemId: string; itemName: string | n
 
 const KEY: QueueKey = { curatorId: "user_a", sessionId: "sess_1", collectionId: "c1" };
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see decisionFlusher.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -44,12 +39,6 @@ function installStorage(): Storage {
   return store;
 }
 
-// The set-aside undo is split across three pieces so the undo NOTICE can render
-// outside the triage page's empty-state branch (and so survive the queue
-// emptying): a context PROVIDER holds the state + the decision-queue enqueue,
-// a BUTTON inside the decision sub-row triggers set-aside, and a NOTICE outside
-// the branch shows the persistent "Bring back". These tests exercise that
-// composition against the REAL localStorage queue (flusher mocked).
 
 function Harness({
   collectionId = "c1",
@@ -88,7 +77,6 @@ describe("set-aside undo (provider + button + notice) — dispositions ride the 
     fireEvent.click(screen.getByRole("button", { name: /not mine/i }));
 
     const notice = await screen.findByRole("status");
-    // The entry is already in localStorage by the time the undo shows.
     const entries = readQueue(KEY);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ kind: "disposition", itemId: "i1", disposition: "set_aside" });
@@ -129,7 +117,6 @@ describe("set-aside undo (provider + button + notice) — dispositions ride the 
     render(<Harness itemId="i1" itemName="A bag" />);
     fireEvent.click(screen.getByRole("button", { name: /not mine/i }));
     await screen.findByRole("status");
-    // Simulate the drain acking the set-aside (removed from storage).
     const [setAsideEntry] = readQueue(KEY);
     removeEntries(KEY, [setAsideEntry.clientKey]);
 
@@ -145,7 +132,7 @@ describe("set-aside undo (provider + button + notice) — dispositions ride the 
     render(<Harness itemId="i1" itemName="A bag" />);
     fireEvent.click(screen.getByRole("button", { name: /not mine/i }));
     await screen.findByRole("status");
-    isInFlight.mockReturnValue(true); // the entry is inside an active request now
+    isInFlight.mockReturnValue(true);
 
     fireEvent.click(screen.getByRole("button", { name: /bring back/i }));
 
@@ -192,7 +179,6 @@ describe("set-aside undo (provider + button + notice) — dispositions ride the 
 
   describe("storage-unavailable fallback (F18)", () => {
     beforeEach(() => {
-      // localStorage refuses every write: enqueue → flush-retry → needs_fallback.
       store.setItem = () => {
         throw new Error("quota");
       };
@@ -210,7 +196,6 @@ describe("set-aside undo (provider + button + notice) — dispositions ride the 
       );
       const body = JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body);
       expect(body).toEqual({ itemId: "i1", disposition: "set_aside" });
-      // The quota hook asked the flusher to shrink the queue before giving up.
       expect(triggerFlush).toHaveBeenCalled();
       const notice = await screen.findByRole("status");
       expect(notice).toHaveTextContent(/bring back/i);

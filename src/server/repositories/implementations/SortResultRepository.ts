@@ -9,9 +9,6 @@ import { isUniqueViolation } from "../pg-conflict";
 export class SortResultRepository {
   constructor(private db: Database) {}
 
-  // Single INSERT with a caller-supplied number; NO recompute, NO retry. The
-  // number race is handled by callers (create's wrapper, or the service's
-  // whole-transaction retry) so the two retry sites share one predicate.
   async insertWithNumber(data: {
     id?: string;
     collectionId: string;
@@ -44,10 +41,6 @@ export class SortResultRepository {
     name: string;
     status: "draft" | "finalized";
   }): Promise<SortResult> {
-    // Auto-allocate MAX+1, recomputing the number EACH attempt, retrying only
-    // on the UNIQUE(collection_id, number) race. postgres-js autocommits each
-    // statement here, so a conflicting INSERT can be retried in place. Any
-    // other unique violation surfaces, not retried.
     return allocateWithRetry(async () => {
       const number = await this.getNextResultNumber(data.collectionId);
       return this.insertWithNumber({ ...data, number });
@@ -62,10 +55,6 @@ export class SortResultRepository {
     return result ? this.mapToResult(result) : null;
   }
 
-  // Read + row-lock (SELECT ... FOR UPDATE) so a concurrent finalize and a
-  // re-rank/reset serialize on the sort_results row. MUST be called inside a
-  // transaction (the lock is held until commit); use to re-assert draft status
-  // in the same tx as the manual-overlay write (finalized-immutability TOCTOU).
   async findByIdForUpdate(id: string): Promise<SortResult | null> {
     const [result] = await this.db
       .select()
@@ -79,7 +68,6 @@ export class SortResultRepository {
     collectionId: string,
     number: number,
   ): Promise<SortResult | null> {
-    // sort_results has no deletedAt — filter only by collectionId + number
     const [result] = await this.db
       .select()
       .from(sortResultsTable)
@@ -124,9 +112,6 @@ export class SortResultRepository {
     return result ? this.mapToResult(result) : null;
   }
 
-  // The curator's open draft for the collection, row-locked. Callers hold the
-  // (collection, curator) advisory lock, so this is the only draft writer at a time.
-  // Newest first, so the pick is deterministic.
   async findDraftForUpdate(collectionId: string, curatorId: string): Promise<SortResult | null> {
     const [row] = await this.db
       .select()
@@ -166,7 +151,6 @@ export class SortResultRepository {
     return row ? this.mapToResult(row) : null;
   }
 
-  // Save-and-share's finalize: name, status, timestamp and the idempotency key in one write.
   async markSaved(id: string, name: string, saveKey: string): Promise<SortResult> {
     const now = new Date();
     const [row] = await this.db
@@ -194,9 +178,6 @@ export class SortResultRepository {
     await this.db.delete(sortResultsTable).where(eq(sortResultsTable.collectionId, collectionId));
   }
 
-  // Delete every sort_result belonging to the given curator (across all collections).
-  // Caller must have already deleted child sort_result_shares and sort_result_items.
-  // Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(sortResultsTable).where(eq(sortResultsTable.curatorId, curatorId));
   }
@@ -217,7 +198,5 @@ export class SortResultRepository {
 }
 
 export function isResultNumberConflict(error: unknown): boolean {
-  // Retry ONLY the UNIQUE(collection_id, number) race — any other unique
-  // violation is a real condition and must surface.
   return isUniqueViolation(error, "sort_results_collection_number_unique");
 }

@@ -47,8 +47,8 @@ describe("SortResultRepository.create number allocation", () => {
       .mockResolvedValueOnce([row(4)]);
     const r = await new SortResultRepository(db).create({ collectionId: "c1", curatorId: "u1", name: "R", status: "draft" });
     expect(r.number).toBe(4);
-    expect((valuesSpy.mock.calls as any[][])[0]![0].number).toBe(3); // first attempt tried 3
-    expect((valuesSpy.mock.calls as any[][])[1]![0].number).toBe(4); // retry recomputed to 4
+    expect((valuesSpy.mock.calls as any[][])[0]![0].number).toBe(3);
+    expect((valuesSpy.mock.calls as any[][])[1]![0].number).toBe(4);
     expect(selectWhere).toHaveBeenCalledTimes(2);
   });
 
@@ -77,7 +77,6 @@ describe("SortResultRepository.insertWithNumber", () => {
         number: 7,
       }),
     ).rejects.toMatchObject({ code: "23505" });
-    // One INSERT attempt, no recompute, no retry.
     expect(valuesSpy).toHaveBeenCalledTimes(1);
     expect((valuesSpy.mock.calls as any[][])[0]![0].number).toBe(7);
     expect(selectWhere).not.toHaveBeenCalled();

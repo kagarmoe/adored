@@ -65,13 +65,11 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
   const current = entries.find((e) => !handled.has(e.item.id));
   const round = useOptimisticRound({ curatorId, sessionId, collectionId });
   const { key, revisit } = round;
-  // Mounted empty so the region exists before its text changes (SC 4.1.3).
   const [announcement, setAnnouncement] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const backControl = useRef<HTMLButtonElement>(null);
   const focusAfterUndo = useRef(false);
 
-  // Bring back (provider's undo cleared) returns the piece to this phase.
   const lastUndoRef = useRef(undoCtx?.undo ?? null);
   const undoNow = undoCtx?.undo ?? null;
   useEffect(() => {
@@ -85,14 +83,12 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
   const revisitEntry = revisit === null ? undefined : entries.find((e) => e.item.id === revisit.itemId);
   const shown = revisitEntry ?? current;
 
-  // Undo of the only queued answer takes its control away; land on the question.
   useEffect(() => {
     if (!focusAfterUndo.current) return;
     focusAfterUndo.current = false;
     if (!backControl.current) heading.current?.focus();
   });
 
-  // Every piece has passed through: land the answers, then on to pairs (once).
   const handedOff = useRef(false);
   useEffect(() => {
     if (shown !== undefined || handedOff.current) return;
@@ -108,7 +104,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
     return true;
   }
 
-  // The piece changes under the person's focus, so say which one is in front of them.
   function undo() {
     const back = round.goBack();
     if (back === null) return;
@@ -131,7 +126,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
   async function handleNotYet(target: TriageRoundQueueEntry) {
     setEscaped((e) => add(e, target.item.id));
     if (target.deferred) {
-      // Already waited once this visit (or came back waiting): let it rest so the phase can end.
       setHandled((h) => add(h, target.item.id));
       return;
     }
@@ -143,7 +137,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
       enqueuedAt: new Date().toISOString(),
     };
     const persisted = await enqueue(key, entry, () => triggerFlush(key));
-    // best-effort: the piece still waits at the end and returns next visit
     if (persisted === "needs_fallback") await directSubmit({ sessionId, collectionId }, entry);
     setEntries((prev) => [...prev.filter((e) => e.item.id !== target.item.id), { ...target, deferred: true }]);
   }
@@ -154,11 +147,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
     setHandled((h) => add(h, target.id));
   }
 
-  // Placed so far over what this visit can still place: pieces placed before it
-  // (seed), plus this visit's active pieces, plus any piece that came back waiting
-  // and has now been placed (a waiting piece only counts once it is answered, so a
-  // second Not yet never leaves a hole), minus the active pieces that left without a
-  // feeling (Not yet / Not mine) — they are not "to place" any more this visit.
   const done = seed + placed.size;
   const total =
     seed +
@@ -183,7 +171,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
             <h1 ref={heading} tabIndex={-1} className="text-2xl text-ink focus:outline-hidden sm:text-3xl">
               How do you feel about this one?
             </h1>
-            {/* One button that swaps Undo ↔ Keep going, so focus stays put (SC 2.4.3). */}
             {(round.canGoBack || revisit !== null) && (
               <button
                 ref={backControl}
@@ -217,7 +204,6 @@ export function TriageRound({ curatorId, sessionId, collectionId, collectionSlug
               {revisit !== null && (
                 <p className="text-sm text-ink-soft">You placed this with {revisit.label} — change it?</p>
               )}
-              {/* NOT keyed per piece: a re-keyed region is never announced (SC 4.1.3). */}
               <DecisionControls
                 onDecision={(d) => handleTriage(shown.item, d)}
                 decisions={triageDecisions(shown.item.id)}

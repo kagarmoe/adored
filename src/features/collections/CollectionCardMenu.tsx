@@ -15,12 +15,6 @@ interface CollectionCardMenuProps {
   q: string;
 }
 
-// Rendered for the owner only: every action here is collection:manage server-side.
-// Archive is the existing reversible status flip; its Undo waits on the list
-// (ArchivedNotice, keyed by ?removed=). Bring back lands on the same Archived view with
-// a focused "Brought back" line (BroughtBackNotice, keyed by ?restored=) — the card
-// leaves the list, so a bare refresh would drop focus silently. Permanent delete stays
-// on the settings page.
 export function CollectionCardMenu({ collectionId, name, href, archived, q }: CollectionCardMenuProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -29,7 +23,6 @@ export function CollectionCardMenu({ collectionId, name, href, archived, q }: Co
   async function post(action: "archive" | "restore") {
     setBusy(true);
     setFailed(false);
-    // Literal paths (not `/${action}`) so the UI-route connectivity scan can verify both wires.
     const res = await (action === "archive"
       ? fetch(`/api/collections/${collectionId}/archive`, { method: "POST" })
       : fetch(`/api/collections/${collectionId}/restore`, { method: "POST" })
@@ -53,7 +46,6 @@ export function CollectionCardMenu({ collectionId, name, href, archived, q }: Co
 
   return (
     <div className="flex flex-col items-end gap-1">
-      {/* compact: a raised 28px chip over the cover photo, 44px hit area */}
       <OverflowMenu label={`More for ${name}`} items={items} compact />
       {failed && (
         <p role="alert" className="rounded-control bg-surface-raised px-3 py-1 text-sm text-ink shadow-lift">

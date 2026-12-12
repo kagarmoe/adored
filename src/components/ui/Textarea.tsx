@@ -11,7 +11,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id ?? generatedId;
     const inner = React.useRef<HTMLTextAreaElement>(null);
     React.useImperativeHandle(ref, () => inner.current!);
-    // Grow to the content so a filled story never clips mid-line; `rows` is the floor.
     React.useLayoutEffect(() => {
       const el = inner.current;
       if (!el) return;

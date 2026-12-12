@@ -15,9 +15,6 @@ export async function POST(
     const db = getDb();
     const access = await requireApiResultAccess(db, id, user.id);
     if (access instanceof NextResponse) return access;
-    // finalizeResult owns the state guard + the one transaction that both
-    // finalizes the snapshot and completes the curator's open session
-    // (spec §E) — never call the repo directly here.
     const result = await SortResultService.fromDb(db).finalizeResult(id);
     return NextResponse.json(result);
   } catch (error) {

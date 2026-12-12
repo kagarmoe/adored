@@ -8,30 +8,18 @@ import { PoolActionBar, type MoveDestination, type MoveTarget } from "./PoolActi
 
 type PoolPhoto = Pick<Photo, "id" | "filename">;
 
-// A success notice that offers a link to the thing it just created is an
-// offer, not a redirect — it stays up until the person acts on it or moves
-// on (toggle/group/each/move/clear), never auto-dismissed. A notice with no
-// href is a plain confirmation and keeps the old 4s auto-dismiss. When href
-// is set, the WHOLE sentence is the link's accessible name — a repo copy
-// rule against several links sharing one bare accessible name (e.g. "take a
-// look.") on the same page.
 type Notice = { text: string; href?: string };
 
 function alt(filename: string): string {
   return filename.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
 }
 
-// Reads a failed response's `error` field (the errorResponse contract — see
-// src/server/api/http-errors.ts; there is no `message` field) so the UI can
-// surface the server's own warm copy instead of a generic fallback. A body
-// that isn't JSON, or has no string `error`, falls back quietly.
 async function serverErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
     const body: unknown = await res.json();
     const message = (body as { error?: unknown })?.error;
     if (typeof message === "string" && message) return message;
   } catch {
-    // non-JSON or empty body — use the fallback below
   }
   return fallback;
 }
@@ -46,15 +34,11 @@ export function PoolPhotoGrid({
   targets?: MoveTarget[];
 }) {
   const [pool, setPool] = useState<PoolPhoto[]>(photos);
-  const [selected, setSelected] = useState<string[]>([]); // selection order: [0] becomes hero
+  const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // A link-bearing notice is an offer to follow up, not a toast — it stays
-  // until the next selection change or action-bar action clears it (see
-  // toggle/clear/groupPool/moveTo below). A plain notice keeps the old
-  // quiet auto-dismiss so it never lingers.
   useEffect(() => {
     if (!notice || notice.href) return;
     const timer = setTimeout(() => setNotice(null), 4000);
@@ -71,8 +55,6 @@ export function PoolPhotoGrid({
     setSelected([]);
   };
 
-  // `mode: "each"` splits the selection into one item per photo; the default
-  // groups them all into a single item (whose number the success note surfaces).
   const groupPool = async (mode?: "each") => {
     if (selected.length === 0 || busy) return;
     setBusy(true);
@@ -192,8 +174,6 @@ export function PoolPhotoGrid({
                 className="h-full w-full object-cover"
               />
               {isSelected && isCover && (
-                // Unlike the plain ✓, "Cover" carries information aria-pressed
-                // doesn't (WHICH photo becomes the item's hero) — not aria-hidden.
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-spark px-2 py-0.5 text-xs font-medium text-spark-ink shadow-sm">
                   Cover
                 </span>

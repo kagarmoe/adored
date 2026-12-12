@@ -1,17 +1,3 @@
-// Real-DB integration tests for the collection/item lifecycle routes:
-//   GET/POST /api/collections/[id]/members
-//   POST     /api/collections/[id]/archive
-//   POST     /api/collections/[id]/restore
-//   POST     /api/items/[id]/restore
-//
-// Mocks ONLY auth (getSession/requireAuth) and getDb → test DB.
-// No @vercel/blob calls in these routes — not mocked.
-//
-// AUTHZ pv9 (PR4 — all closed; tests below reflect current capability-gated behavior):
-//   purses-55c: GET /members is now members:read (curator) — no longer requireAuth-only.
-//   purses-3al: POST /items/[id]/restore is now requireApiItemCapability (items:write) — IDOR closed.
-//   archive/restore: an absent collection now returns a clean 404 (requireApiCapability
-//               resolves-then-authorizes) — was a 403 from canManageCollection → findById null.
 // @vitest-environment node
 
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,29 +8,19 @@ import { CollectionRepository } from "@/server/repositories/implementations/Coll
 import { ItemRepository } from "@/server/repositories/implementations/ItemRepository";
 import { MembershipRepository } from "@/server/repositories/implementations/MembershipRepository";
 
-// ---------------------------------------------------------------------------
-// Hoisted mocks — must precede any import that transitively loads @/lib/auth
-// ---------------------------------------------------------------------------
 const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn() }));
 
 vi.mock("@/lib/auth", () => mockAuth(mockGetSession));
 
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// Import route handlers AFTER mocks are hoisted
 import { GET as membersGet, POST as membersPost } from "@/app/api/collections/[id]/members/route";
 import { POST as archivePost } from "@/app/api/collections/[id]/archive/route";
 import { POST as collectionRestorePost } from "@/app/api/collections/[id]/restore/route";
 import { POST as itemRestorePost } from "@/app/api/items/[id]/restore/route";
 
-// ---------------------------------------------------------------------------
-// Gate: skip unless RUN_DB_TESTS=1
-// ---------------------------------------------------------------------------
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// ---------------------------------------------------------------------------
-// Request helpers
-// ---------------------------------------------------------------------------
 function req(method: string, body?: unknown) {
   return new Request("http://localhost/", {
     method,
@@ -56,9 +32,6 @@ function req(method: string, body?: unknown) {
 const getReq = () => req("GET");
 const postReq = (body?: unknown) => req("POST", body ?? {});
 
-// ---------------------------------------------------------------------------
-// Suite
-// ---------------------------------------------------------------------------
 describeDb("lifecycle route integration tests — members + archive/restore", () => {
   let ownerId: string;
   let strangerId: string;
@@ -74,9 +47,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
     await closeDb();
   });
 
-  // =========================================================================
-  // GET /api/collections/[id]/members
-  // =========================================================================
   describe("GET /api/collections/[id]/members", () => {
     it("401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -122,9 +92,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
     });
   });
 
-  // =========================================================================
-  // POST /api/collections/[id]/members
-  // =========================================================================
   describe("POST /api/collections/[id]/members", () => {
     it("401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -151,7 +118,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
 
     it("happy path — owner adds a new member; real membership row created", async () => {
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Use a collection with no existing members for a clean count
       const collectionId = await seedBareCollection(ownerId);
       const { db } = getTestDb();
 
@@ -166,7 +132,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const body = await res.json();
       expect(body).toMatchObject({ collectionId, userId: newUserId });
 
-      // Verify real DB row
       const membershipRepo = new MembershipRepository(db);
       const memberships = await membershipRepo.findByCollection(collectionId);
       expect(memberships).toHaveLength(1);
@@ -177,7 +142,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const { collectionId } = await seedFullCollection(ownerId);
 
-      // Send raw Request with invalid JSON
       const badReq = new Request("http://localhost/", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -195,32 +159,24 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
         postReq({ userId: strangerId }),
         { params: Promise.resolve({ id: "col-absent" }) },
       );
-      // requireApiCapability → collection not found → 404
       expect(res.status).toBe(404);
     });
 
     it("owner gets 400 on an invalid body (missing userId) via errorResponse — no member created (purses-pv9)", async () => {
-      // addMember CreateMemberSchema.parse()es the body; a missing userId is a
-      // ZodError, now mapped to 400 by errorResponse (was 500). The 403 manager
-      // guard runs BEFORE addMember, so authz is unchanged.
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const collectionId = await seedBareCollection(ownerId);
       const { db } = getTestDb();
       const before = await new MembershipRepository(db).findByCollection(collectionId);
 
       const res = await membersPost(
-        postReq({}), // no userId
+        postReq({}),
         { params: Promise.resolve({ id: collectionId }) },
       );
       expect(res.status).toBe(400);
-      // No membership row was created.
       expect(await new MembershipRepository(db).findByCollection(collectionId)).toHaveLength(before.length);
     });
   });
 
-  // =========================================================================
-  // POST /api/collections/[id]/archive
-  // =========================================================================
   describe("POST /api/collections/[id]/archive", () => {
     it("401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -240,8 +196,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
 
 
     it("404s an absent collection (resolve-then-authorize)", async () => {
-      // purses-nj7 ride-along: archive resolves the collection first — an absent id is
-      // a clean 404 (was a 403 from canManageCollection → findById null → not-manager).
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
       const res = await archivePost(postReq(), { params: Promise.resolve({ id: "col-absent" }) });
@@ -253,7 +207,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const { db } = getTestDb();
       const { collectionId } = await seedFullCollection(ownerId);
 
-      // Guard: collection is active before archiving
       const before = await new CollectionRepository(db).findById(collectionId);
       expect(before?.status).toBe("active");
 
@@ -263,15 +216,11 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const body = await res.json();
       expect(body).toMatchObject({ id: collectionId, status: "archived" });
 
-      // Verify real DB row
       const after = await new CollectionRepository(db).findById(collectionId);
       expect(after?.status).toBe("archived");
     });
   });
 
-  // =========================================================================
-  // POST /api/collections/[id]/restore
-  // =========================================================================
   describe("POST /api/collections/[id]/restore", () => {
     it("401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -291,8 +240,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
 
 
     it("404s an absent collection (resolve-then-authorize)", async () => {
-      // purses-nj7 ride-along: restore resolves the collection first — an absent id is
-      // a clean 404 (was a 403 from canManageCollection → findById null → not-manager).
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
       const res = await collectionRestorePost(postReq(), { params: Promise.resolve({ id: "col-absent" }) });
@@ -304,7 +251,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const { db } = getTestDb();
       const { collectionId } = await seedFullCollection(ownerId);
 
-      // Archive first
       await new CollectionRepository(db).update(collectionId, { status: "archived" });
       const before = await new CollectionRepository(db).findById(collectionId);
       expect(before?.status).toBe("archived");
@@ -315,7 +261,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const body = await res.json();
       expect(body).toMatchObject({ id: collectionId, status: "active" });
 
-      // Verify real DB row
       const after = await new CollectionRepository(db).findById(collectionId);
       expect(after?.status).toBe("active");
     });
@@ -337,9 +282,6 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
     });
   });
 
-  // =========================================================================
-  // POST /api/items/[id]/restore
-  // =========================================================================
   describe("POST /api/items/[id]/restore", () => {
     it("401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -354,12 +296,10 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const { db } = getTestDb();
       const { collectionId } = await seedFullCollection(ownerId);
 
-      // Create and soft-delete an item
       const itemRepo = new ItemRepository(db);
       const item = await itemRepo.create({ collectionId, name: "Restore Me" });
       await itemRepo.softDelete(item.id);
 
-      // Guard: item is soft-deleted
       const deleted = await itemRepo.findByIdIncludingDeleted(item.id);
       expect(deleted?.deletedAt).not.toBeNull();
 
@@ -370,16 +310,12 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       expect(body).toMatchObject({ id: item.id, collectionId });
       expect(body.deletedAt).toBeNull();
 
-      // Verify real DB row
-      const restored = await itemRepo.findById(item.id); // findById filters deletedAt
+      const restored = await itemRepo.findById(item.id);
       expect(restored).not.toBeNull();
       expect(restored?.deletedAt).toBeNull();
     });
 
     it("403s a stranger restoring a foreign item — and leaves it soft-deleted", async () => {
-      // purses-3al: POST /items/[id]/restore now resolves the item (incl. soft-deleted)
-      // and gates on collection access — a non-member gets 403 and the item stays
-      // soft-deleted.
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
       const { db } = getTestDb();
       const { collectionId } = await seedFullCollection(ownerId);
@@ -391,15 +327,12 @@ describeDb("lifecycle route integration tests — members + archive/restore", ()
       const res = await itemRestorePost(postReq(), { params: Promise.resolve({ id: item.id }) });
       expect(res.status).toBe(403);
 
-      // Still soft-deleted — the stranger's restore did not take effect.
       expect(await itemRepo.findById(item.id)).toBeNull();
       const stillDeleted = await itemRepo.findByIdIncludingDeleted(item.id);
       expect(stillDeleted?.deletedAt).not.toBeNull();
     });
 
     it("404s an absent item id (resolve-then-authorize)", async () => {
-      // purses-3al: the route resolves the item via findByIdIncludingDeleted first;
-      // an absent item is a clean 404 (was a 500 from an UPDATE returning() TypeError).
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
       const res = await itemRestorePost(postReq(), { params: Promise.resolve({ id: "item-absent" }) });

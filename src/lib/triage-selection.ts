@@ -5,9 +5,6 @@ export interface TriageQueueEntry {
   deferred: boolean;
 }
 
-// The whole eligible remainder for the feelings phase — untriaged, not set_aside;
-// active items first, then deferred, each in today's input ordering. NO count
-// parameter: every live piece passes through once (spec §4).
 export function selectTriageQueue(
   items: Item[],
   preferenceItemIds: Set<string>,

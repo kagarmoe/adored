@@ -18,7 +18,6 @@ export async function POST(
     const db = getDb();
     const access = await requireApiResultAccess(db, id, user.id);
     if (access instanceof NextResponse) return access;
-    // Body is optional: no body = "don't discard hand placements". Invalid JSON → 400 via errorResponse.
     const text = await request.text();
     const { discardPins } = SupersedeBody.parse(text ? JSON.parse(text) : {});
     const result = await SortResultService.fromDb(db).supersedeResult(id, { discardPins });
@@ -27,7 +26,6 @@ export async function POST(
     }
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    // errorResponse maps SupersedeStateError / RevisionDiscardsPinsError → 409, ZodError/SyntaxError → 400, Unauthorized → 401.
     return errorResponse(error);
   }
 }

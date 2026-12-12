@@ -24,8 +24,6 @@ function streamedChunks(chunks: string[]): ReadableStream<Uint8Array> {
 describe("readJsonWithLimit", () => {
   it("throws BodyTooLargeError and cancels the stream when a Content-Length-less streamed body exceeds the budget (F17)", async () => {
     const cancelSpy = vi.fn();
-    // Pull-based and never closed: the body is unbounded, exactly the chunked
-    // transfer shape Content-Length cannot describe.
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
         controller.enqueue(encoder.encode("x".repeat(32)));

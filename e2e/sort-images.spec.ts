@@ -1,4 +1,3 @@
-// e2e/sort-images.spec.ts
 import { test, expect } from "@playwright/test";
 import { seedBaseline, seedTriageScenario } from "./fixtures/seed";
 
@@ -12,7 +11,6 @@ test.describe("triage hero image", () => {
   });
 
   test("renders the item's hero photo, requested via the collection ULID", async ({ page }) => {
-    // No blob emulator: fulfill the protected item-photo request with a local fixture.
     await page.route("**/api/photo-files/**", (route) =>
       route.fulfill({ path: "e2e/fixtures/sample-images/labeled/sort-images.webp", contentType: "image/webp" }),
     );
@@ -25,8 +23,8 @@ test.describe("triage hero image", () => {
         !r.url().includes(slug)
       );
     });
-    await page.goto(`/collections/${slug}/sort`); // the seeded session's only piece is in feelings
-    await fileRequest; // the image URL carried collection.id (ULID), not the slug
+    await page.goto(`/collections/${slug}/sort`);
+    await fileRequest;
 
     await expect(page.getByRole("img").first()).toBeVisible();
   });

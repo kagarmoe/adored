@@ -26,8 +26,6 @@ export async function POST(req: NextRequest) {
   const access = await requireApiCollectionAccess(db, body.collectionId, session.user.id);
   if (access instanceof NextResponse) return access;
 
-  // Curator is ALWAYS the session user, never the request body. The service reads
-  // the curator's preferences and materializes one ranked SortResultItem per row.
   const service = SortResultService.fromDb(db);
   const result = await service.createDraftResult(body.collectionId, session.user.id, body.name);
   return NextResponse.json(result, { status: 201 });

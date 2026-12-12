@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 
-// Generic over the decision shape D so a caller's narrowed decision type reaches onDecision.
 interface DecisionControlsProps<D extends Record<string, unknown> = Record<string, unknown>> {
   /** Records the answer. Return false (or a promise of it) when it did not hold, so "saved" is never said too early. */
   onDecision: (decision: D) => void | boolean | Promise<void | boolean>;
@@ -21,13 +20,8 @@ export function DecisionControls<D extends Record<string, unknown> = Record<stri
   decisions,
   priorAnswer,
 }: DecisionControlsProps<D>) {
-  // Mounted (empty) on first render so the region exists BEFORE its text ever
-  // changes — a live region that appears with its content is not announced.
   const [announcement, setAnnouncement] = useState("");
 
-  // The item advances silently under a screen-reader user otherwise (SC 4.1.3).
-  // Triage runs Love, Love, Love — identical text does NOT re-fire a live region,
-  // so nudge the string (a trailing space is not spoken).
   function announce(label: string) {
     const line = `${label} — saved.`;
     setAnnouncement((prev) => (prev === line ? `${line} ` : line));

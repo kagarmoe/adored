@@ -1,7 +1,3 @@
-// navigator.locks when available; else an in-realm promise-chain mutex per
-// name (jsdom + older browsers). The cross-tab guarantee comes from
-// navigator.locks in real browsers; the fallback preserves in-realm
-// exclusivity only — which is exactly the pre-Web-Locks status quo.
 
 type LockCallback = (lock: { name: string }) => Promise<unknown>;
 interface LockManagerLike {
@@ -19,8 +15,6 @@ export function withWebLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
   }
   const prev = chains.get(name) ?? Promise.resolve();
   const run = prev.then(fn);
-  // The chain must survive a rejected holder (swallow), and clean itself up
-  // once no later waiter has been appended.
   const settled = run.then(
     () => undefined,
     () => undefined,

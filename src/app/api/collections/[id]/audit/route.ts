@@ -5,9 +5,6 @@ import { requireApiCollectionOwner } from "@/server/dal/collection-access";
 import { AuditController } from "@/server/api/audit";
 import { errorResponse } from "@/server/api/http-errors";
 
-// Owner-only read of a collection's permanent-purge trail. 404 (absent) is
-// returned BEFORE 403 (not owner) by the gate — the existence-oracle convention
-// (API.md §46). The purge trail is the owner's concern; a member must not read it.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -18,7 +15,7 @@ export async function GET(
     const db = getDb();
 
     const owned = await requireApiCollectionOwner(db, id, user.id);
-    if (owned instanceof NextResponse) return owned; // 404 absent / 403 not owner
+    if (owned instanceof NextResponse) return owned;
 
     const limitParam = request.nextUrl.searchParams.get("limit");
     const entries = await AuditController.fromDb(db).listByCollection(id, {

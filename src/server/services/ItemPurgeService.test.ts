@@ -1,12 +1,3 @@
-// Regression (purses-6eb): item purge used to del ONLY the original blobs and
-// never sweep the resized variants, so EVERY item purge permanently orphaned
-// `variants/{collectionId}/{photoId}/*` — a deterministic leak, no failure
-// required. The sibling paths (CollectionPurgeService, the photo DELETE route)
-// already swept variants; this one forgot.
-//
-// Unit tier on purpose: the gap is "which blob calls does the service make",
-// not a real-DB crossing. The repos/tx are stubbed; the assertion is on the
-// blob-side effects.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Item } from "@/types/domain";
 import type { Database } from "@/lib/db";
@@ -23,7 +14,6 @@ vi.mock("@/lib/photo-variants", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/photo-variants")>()),
   deleteVariants: mockDeleteVariants,
 }));
-// Run the callback inline — no real transaction machinery in a unit test.
 vi.mock("@/lib/transactions", () => ({
   withTransaction: (db: unknown, fn: (tx: unknown) => unknown) => fn(db),
 }));

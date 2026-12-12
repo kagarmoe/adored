@@ -1,22 +1,3 @@
-// Real-DB integration proof for the hardened decisions/dispositions write path:
-//   POST /api/sessions/[id]/decisions          (sxfo boundary validation + duv4 gate/lock)
-//   POST /api/collections/[id]/dispositions     (duv4 re-check under the shared lock)
-//
-// sxfo (boundary validation): malformed JSON and an out-of-contract body are 400
-//   (API.md's contract), rejected BEFORE the transaction — never a 500, never a
-//   persisted junk decision_events row.
-// duv4 (concurrency + status gate): a decision is refused on a terminal session
-//   (409); BOTH write paths take the SAME (collection,curator) advisory lock inside
-//   their transaction, and setDisposition re-checks the preference under that lock.
-//
-// A full concurrent DB race test is NOT feasible here: the test pool is postgres-js
-// with { max: 1 } (a single connection), so two transactions cannot be open at once
-// to actually contend on the advisory lock. The guard is therefore: the lock is
-// PROVEN TAKEN in both paths (spy on lockCollectionCurator), the re-check still
-// throws under the lock, and the status gate rejects terminal sessions.
-//
-// Mocks ONLY the two true boundaries: auth (to drive the curator) and getDb.
-// Un-mocked: route -> controller/repo -> pg.
 // @vitest-environment node
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
@@ -74,7 +55,6 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     await closeDb();
   });
 
-  // ── sxfo: boundary validation ──────────────────────────────────────────────
 
   it("sxfo: malformed JSON body → 400, and NO decision_events row is persisted", async () => {
     const { db } = getTestDb();
@@ -135,15 +115,12 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     expect(await new DecisionEventRepository(db).findBySession(sortSession.id)).toHaveLength(1);
   });
 
-  // ── duv4: status gate ──────────────────────────────────────────────────────
 
   it("duv4: a decision on a COMPLETED (terminal) session → 409 and NO row persisted", async () => {
     const { db } = getTestDb();
     const collectionId = await seedBareCollection(ownerId);
     const item = await new ItemRepository(db).create({ collectionId, name: "Bag" });
     const sortSession = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
-    // Move the session to a terminal state — it still resolves (deletedAt IS NULL),
-    // so the route reaches the status gate rather than 404-ing.
     await db.update(sessionsTable).set({ status: "completed" }).where(eq(sessionsTable.id, sortSession.id));
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
@@ -155,7 +132,6 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     expect(await new DecisionEventRepository(db).findBySession(sortSession.id)).toHaveLength(0);
   });
 
-  // ── duv4: the shared advisory lock is TAKEN in the decisions path ───────────
 
   it("duv4: the decisions path takes the (collection,curator) advisory lock inside its tx", async () => {
     const { db } = getTestDb();
@@ -164,8 +140,6 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     const sortSession = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // Spy WITHOUT replacing the impl — the real lock still runs against pg; we only
-    // assert it was invoked with the (tx, collectionId, curatorId) key.
     const lockSpy = vi.spyOn(txMod, "lockCollectionCurator");
 
     const res = await postDecision(
@@ -176,13 +150,11 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     expect(lockSpy).toHaveBeenCalledWith(expect.anything(), collectionId, ownerId);
   });
 
-  // ── duv4: setDisposition re-checks the preference UNDER the shared lock ──────
 
   it("duv4: setDisposition still throws PreferenceExistsError (409) when a preference exists — re-checked under the lock", async () => {
     const { db } = getTestDb();
     const collectionId = await seedBareCollection(ownerId);
     const item = await new ItemRepository(db).create({ collectionId, name: "Triaged bag" });
-    // A preference exists → the disposed <=> untriaged guard must refuse a disposition.
     await new CollectionPreferenceItemRepository(db).create({
       collectionId,
       curatorId: ownerId,
@@ -199,7 +171,6 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
       { params: Promise.resolve({ id: collectionId }) } as any,
     );
     expect(res.status).toBe(409);
-    // No disposition row written — the item is disposed XOR triaged, never both.
     expect(await new ItemDispositionRepository(db).findByItem(item.id, ownerId)).toBeNull();
   });
 
@@ -217,26 +188,15 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
     );
     expect(res.status).toBe(201);
     expect(lockSpy).toHaveBeenCalledWith(expect.anything(), collectionId, ownerId);
-    // And the row was persisted under the lock.
     expect(await new ItemDispositionRepository(db).findByItem(item.id, ownerId)).not.toBeNull();
   });
 
-  // ── purses-stln: the decision must reference a LIVE item in THIS collection ──
-  //
-  // The single route (unlike the batch route) never validated the referenced
-  // item. A foreign itemId (an item in ANOTHER collection), or a nonexistent /
-  // deleted one, would flow to the insert + recompute — planting a
-  // cross-collection preference row — and triage's bringBack would clear a
-  // disposition unscoped by collection. The route now rejects the whole request
-  // with 400 BEFORE any write, matching the batch route's live-item set check.
 
   it("stln: triage referencing an item in ANOTHER collection → 400, NO event, NO preference planted, disposition NOT cleared", async () => {
     const { db } = getTestDb();
     const ownCollectionId = await seedBareCollection(ownerId);
     const foreignCollectionId = await seedBareCollection(ownerId);
     const foreignItem = await new ItemRepository(db).create({ collectionId: foreignCollectionId, name: "Foreign bag" });
-    // The curator has a disposition on the foreign item — bringBack(foreignItem)
-    // would clear it if the unscoped call ran. It must survive the rejection.
     await new ItemDispositionRepository(db).upsert({
       collectionId: foreignCollectionId,
       curatorId: ownerId,
@@ -251,7 +211,6 @@ describeDb("decisions/dispositions hardening (route -> controller -> repo -> DB)
       { params: Promise.resolve({ id: sortSession.id }) } as any,
     );
     expect(res.status).toBe(400);
-    // No decision_events row, no cross-collection preference row, no cleared disposition.
     expect(await new DecisionEventRepository(db).findBySession(sortSession.id)).toHaveLength(0);
     expect(await new CollectionPreferenceItemRepository(db).findByCollection(ownCollectionId, ownerId)).toHaveLength(0);
     expect(await new ItemDispositionRepository(db).findByItem(foreignItem.id, ownerId)).not.toBeNull();

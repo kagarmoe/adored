@@ -1,15 +1,3 @@
-// The decision queue survives a crash and a page unload, un-mocked, through the
-// real batch route → controller → repo → DB, on the one Sort screen:
-//
-//   1. Crash-reload catch-up — answers persisted to the localStorage queue but
-//      never flushed are drained by PendingDecisionsGate on the next load, in
-//      queue order, BEFORE the screen renders from the server's view.
-//   2. pagehide delivery — the flusher's pagehide handler delivers a still-pending
-//      answer on unload (keepalive drain), and it persists.
-//
-// The crash: a feelings answer advances the moment it is written to localStorage
-// (the ack is not awaited), so aborting the batch POST leaves exactly what a crash
-// between enqueue and flush would leave — written by the app itself, real keys.
 import { test, expect, type Page } from "@playwright/test";
 import { seedBaseline, seedJourneyScenario } from "./fixtures/seed";
 
@@ -40,8 +28,6 @@ test.describe("decision queue — crash and unload recovery", () => {
   });
 
   test("crash-reload: the gate drains queued answers in order before the screen renders", async ({ page }) => {
-    // Three pieces, two answered: the phase never ends, so no hand-off drain fires,
-    // and the idle flush is 4 s out — the answers simply sit queued.
     const { slug } = await seedJourneyScenario(await seedBaseline(), 3);
     await page.goto(`/collections/${slug}/sort`);
     await expect(page.getByRole("heading", QUESTION)).toBeVisible();
@@ -56,8 +42,6 @@ test.describe("decision queue — crash and unload recovery", () => {
     const queued = await pendingItemIds(page);
     expect(queued, "two answers queued, unsent").toHaveLength(2);
 
-    // A small server-side delay keeps the gate's waiting line on screen long enough
-    // to see that the screen is held back; the assertions gate on the real response.
     await page.unroute(BATCH_GLOB);
     await page.route(BATCH_GLOB, async (route) => {
       await new Promise((r) => setTimeout(r, 800));
@@ -73,7 +57,6 @@ test.describe("decision queue — crash and unload recovery", () => {
     expect(sent.map((d) => d.decision.itemId)).toEqual(queued);
     expect(((await resp.json()) as { results: Array<{ status: string }> }).results.map((r) => r.status)).toEqual(["created", "created"]);
 
-    // Only after the drain does the screen mount — on the one piece still unplaced.
     await expect(page.getByRole("heading", QUESTION)).toBeVisible();
     await expect(page.getByText(GATE_WAITING)).toBeHidden();
     expect(await pendingItemIds(page)).toBeNull();
@@ -89,15 +72,11 @@ test.describe("decision queue — crash and unload recovery", () => {
     await expect(piece).not.toHaveText(answered);
     expect(await pendingItemIds(page), "answer queued before unload").toHaveLength(1);
 
-    // Dispatching pagehide runs the same listener a tab close does, with the page
-    // still observable; the keepalive POST hits the real server.
     const delivered = page.waitForResponse(isBatchOk);
     await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
     await delivered;
-    // The queue empties strictly after the response (ack → removeEntries), so poll.
     await expect.poll(() => pendingItemIds(page), { message: "pagehide drain empties the queue" }).toBeNull();
 
-    // Persisted: a reload no longer asks about the answered piece.
     await page.reload();
     await expect(page.getByRole("heading", QUESTION)).toBeVisible();
     await expect(page.locator("main h3").first()).not.toHaveText(answered);

@@ -22,8 +22,6 @@ export class SortResultItemRepository {
     itemId: string;
     computedRank: number;
     computedBucket: "top" | "high" | "medium" | "low";
-    // Epic S: usage standing stamped by the materialization step (deriveUsage's
-    // typed output guards the value). Absent/undefined → NULL ("unknown").
     usage?: "uses" | "not_uses" | null;
   }): Promise<SortResultItem> {
     const id = data.id || generateId("sri");
@@ -45,8 +43,6 @@ export class SortResultItemRepository {
     return this.mapToResultItem(item);
   }
 
-  // One INSERT for a whole materialization (the per-row loop held the curator lock N round trips).
-  // 10 bind params per row against Postgres's 65,535 cap: fine up to ~6,553 rows per call.
   async createMany(rows: NewSortResultItem[]): Promise<void> {
     if (rows.length === 0) return;
     const now = new Date();
@@ -114,8 +110,6 @@ export class SortResultItemRepository {
       .where(eq(sortResultItemsTable.sortResultId, sortResultId));
   }
 
-  // Delete every result-item of this collection's results (result-items have no
-  // collection_id — scope via the parent sort_results). Purge-only.
   async deleteByCollection(collectionId: string): Promise<void> {
     await this.db.delete(sortResultItemsTable).where(
       inArray(
@@ -128,8 +122,6 @@ export class SortResultItemRepository {
     );
   }
 
-  // Delete every result-item whose parent sort_result belongs to the given curator.
-  // Child-first prerequisite for deleteByCurator on sort_results. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(sortResultItemsTable).where(
       inArray(
@@ -142,8 +134,6 @@ export class SortResultItemRepository {
     );
   }
 
-  // True iff ANY sort_result_item references the item (any result, any status).
-  // The purge 409 guard. LIMIT 1 — existence only.
   async existsByItem(itemId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ id: sortResultItemsTable.id })
@@ -153,13 +143,7 @@ export class SortResultItemRepository {
     return row != null;
   }
 
-  // Delete the item's result-items that belong to DRAFT results; returns the
-  // affected-row count (postgres-js rowCount). Owner-only purge-prep — finalized
-  // results are never matched. Mirrors: DELETE ... WHERE item_id=$1 AND
-  // sort_result_id IN (SELECT id FROM sort_results WHERE status='draft').
   async deleteByItemInDraftResults(itemId: string): Promise<number> {
-    // RETURNING ids and counting them is driver-agnostic (postgres-js exposes
-    // affected-row count inconsistently across the drizzle delete result shape).
     const deleted = await this.db
       .delete(sortResultItemsTable)
       .where(
@@ -178,7 +162,6 @@ export class SortResultItemRepository {
     return deleted.length;
   }
 
-  // Count the item's result-items whose parent result is FINALIZED.
   async countByItemInFinalizedResults(itemId: string): Promise<number> {
     const [row] = await this.db
       .select({ n: count() })

@@ -64,12 +64,8 @@ export function getPhotoAssetUrlForPhoto(
   opts?: PhotoUrlOptions
 ): string {
   if (!photo.itemId) {
-    // Pool photos (no item yet) have no item-scoped asset URL. Pool/catalog-number
-    // URLs arrive with the upload-to-pool work (purses-b1k, plans 2–3).
     throw new Error("Photo is not assigned to an item");
   }
-  // Auto-bust the cache on any photo change (rotation bumps updatedAt) so every
-  // item-photo surface refreshes within A's max-age window after a rotate.
   return getPhotoAssetUrl(collectionId, photo.itemId, photo.id, {
     ...opts,
     v: opts?.v ?? photo.updatedAt?.getTime(),

@@ -23,7 +23,6 @@ describe("CardImage", () => {
     render(<CardImage src={A} alt="Bag" fallback={<span data-testid="fb">B</span>} />);
     const first = screen.getByRole("img", { name: "Bag" });
     fireEvent.error(first);
-    // First failure: a fresh request for the same photo (a new <img> element), not the initial.
     const retry = screen.getByRole("img", { name: "Bag" });
     expect(retry).not.toBe(first);
     expect(retry).toHaveAttribute("src", A);
@@ -38,8 +37,6 @@ describe("CardImage", () => {
     expect(screen.getByTestId("fb")).toBeInTheDocument();
   });
 
-  // purses-d87z: the sort reuses one CardImage slot for every piece (compare keys "a"/"b",
-  // one ItemCard in feelings). A failure must belong to its photo, not to the slot.
   it("a failed photo does not blank the next photo shown in the same slot", () => {
     const { rerender } = render(<CardImage src={A} alt="First" fallback={<span data-testid="fb">F</span>} />);
     fireEvent.error(screen.getByRole("img", { name: "First" }));

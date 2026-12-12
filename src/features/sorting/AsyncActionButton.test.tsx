@@ -14,7 +14,6 @@ describe("AsyncActionButton", () => {
   });
 
   it("ignores a rapid double-tap — the action fires once (in-flight guard)", async () => {
-    // Hold the action unresolved so the second click lands before busy renders.
     let resolve!: () => void;
     const action = vi.fn().mockReturnValue(new Promise<void>((r) => { resolve = r; }));
     render(<AsyncActionButton label="Do it" action={action} />);
@@ -47,6 +46,6 @@ describe("AsyncActionButton", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(/give it another try/i),
     );
-    expect(btn).not.toBeDisabled(); // busy rolled back so a retry is possible
+    expect(btn).not.toBeDisabled();
   });
 });

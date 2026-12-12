@@ -2,15 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { wcagContrast } from "culori";
 
-// The AA gate reads src/app/globals.css DIRECTLY — the live stylesheet is the
-// single source of truth. (A hand-maintained TS mirror drifted before and this
-// gate green-lit a stale palette; parsing the real file kills that drift class.)
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
 
 type ThemeTokens = Record<string, string>;
 
-// Extracts flat `--color-<name>: #hex;` declarations from one selector's block
-// and keys them camelCase (--color-ink-soft -> inkSoft).
 function scopeVars(selector: RegExp): ThemeTokens {
   const block = css.match(selector);
   if (!block) throw new Error(`globals.css: scope ${selector} not found`);
@@ -27,7 +22,6 @@ function scopeVars(selector: RegExp): ThemeTokens {
   return vars;
 }
 
-// A missing token must fail loudly, never skip a pair silently.
 function strict(vars: ThemeTokens): ThemeTokens {
   return new Proxy(vars, {
     get(target, prop: string) {
@@ -45,16 +39,8 @@ const lightScope = scopeVars(LIGHT);
 const darkScope = scopeVars(DARK);
 
 const light = strict(lightScope);
-// Dark inherits the way CSS does: a var undeclared in [data-theme="dark"]
-// falls back to its :root value.
 const dark = strict({ ...lightScope, ...darkScope });
 
-// Parser-honesty guard (QA review, purses-9oxh.6): the light→dark spread makes
-// a dark var the PARSER failed to read (nested brace truncating the block, a
-// value the hex regex can't match like oklch()/var(), a second dark block)
-// silently assert its LIGHT value — a false green strict() cannot catch,
-// because the key exists. Today the dark block redeclares every light token,
-// so key-set parity converts all of those failure modes into hard failures.
 it("dark scope redeclares every light token (parser-honesty guard)", () => {
   const lightKeys = Object.keys(lightScope).sort();
   const darkKeys = Object.keys(darkScope).sort();
@@ -66,7 +52,6 @@ const GLASS_COMPOSITES = [
   "glassStrongOnAqua", "glassStrongOnMint", "glassStrongOnBlack", "glassStrongOnWhite",
 ] as const;
 
-// [foreground, background, minRatio, label]
 function pairings(t: ThemeTokens): [string, string, number, string][] {
   return [
     [t.ink, t.ground, 4.5, "ink on ground"],
@@ -77,20 +62,14 @@ function pairings(t: ThemeTokens): [string, string, number, string][] {
     [t.primary, t.ground, 4.5, "primary text/link on ground"],
     [t.primary, t.surface, 3.0, "primary border on surface"],
     [t.primary, t.surface, 4.5, "primary ghost text on surface (notice Undo/Done; revision note ghost button + quiet link)"],
-    // The sort progress line: its track edge must show the bar's extent on ground,
-    // and the fill must read against the track's inside (SC 1.4.11).
     [t.track, t.ground, 3.0, "progress track edge on ground"],
     [t.primary, t.contentSoft, 3.0, "progress fill (primary) on track (content-soft)"],
-    // a:hover recolors live link text to primary-hover (globals.css) — a real
-    // text role that had no guard (QA review, purses-9oxh.6).
     [t.primaryHover, t.ground, 4.5, "primary-hover link text on ground"],
     [t.primaryHover, t.surface, 4.5, "primary-hover link text on surface (incl. revision note quiet link)"],
     [t.sparkInk, t.spark, 4.5, "text on spark"],
     [t.ink, t.contentSoft, 4.5, "ink on content-soft (chips/cards)"],
     [t.primary, t.contentSoft, 4.5, "primary text on content-soft (ghost button hover)"],
     [t.ink, t.contentMid, 4.5, "ink on content-mid (Not yet banner + paused badge)"],
-    // Pending badge uses bg-content-mid + text-ink (was bg-hairline, ~3.9:1 in dark).
-    // Dedicated guard so a future token change can't silently regress the pending chip.
     [t.ink, t.contentMid, 4.5, "ink on content-mid (pending badge)"],
     ["#FFFFFF", t.contentDeeper, 4.5, "white on content-deeper (owner badge)"],
     [t.inkSoft, t.surfaceRaised, 4.5, "ink-soft on surface-raised (active panel error span, dark)"],
@@ -120,21 +99,16 @@ function pairings(t: ThemeTokens): [string, string, number, string][] {
     [t.ink, t.card, 4.5, "ink on card"],
     [t.inkSoft, t.card, 4.5, "ink-soft on card"],
     [t.primary, t.card, 4.5, "primary link on card"],
-    // Danger sections (Card variant="danger"): the error rim must read as an edge on the card fill (SC 1.4.11).
     [t.error, t.card, 3.0, "error rim on card (danger section)"],
     [t.chipInk, t.chip, 4.5, "chip ink on chip (selected pill / chip)"],
     [t.primary, t.chip, 3.0, "selected border (primary) on chip"],
     ...GLASS_COMPOSITES.flatMap((k): [string, string, number, string][] => [
       [t.ink, t[k], 4.5, `ink on ${k}`],
       [t.inkSoft, t[k], 4.5, `ink-soft on ${k}`],
-      // Links on glass panels over the wash (revision note, profile, share rows) are primary
-      // text: 4.5. Over photos (black/white backdrops) glass-strong only backs controls: 3.0.
       k.endsWith("Black") || k.endsWith("White")
         ? [t.primary, t[k], 3.0, `primary control edge on ${k}`]
         : [t.primary, t[k], 4.5, `primary text/link on ${k}`],
-      // Field error messages and required asterisks are error-deep text.
       [t.errorDeep, t[k], 4.5, `error text (error-deep) on ${k}`],
-      // Danger sections are glass cards with an error rim (SC 1.4.11).
       [t.error, t[k], 3.0, `error rim on ${k} (danger section)`],
     ]),
   ];
@@ -153,8 +127,6 @@ describe("design tokens meet WCAG AA", () => {
   }
 });
 
-// Translucent tokens are `rgb(R G B / A)` — the hex parser skips them, so read them here and
-// prove each declared composite really is that token over that backdrop (±1 per channel).
 const RGBA = /--color-(glass(?:-strong)?)\s*:\s*rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)\s*;/g;
 function translucent(selector: RegExp): Record<string, { rgb: number[]; a: number }> {
   const out: Record<string, { rgb: number[]; a: number }> = {};

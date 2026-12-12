@@ -1,26 +1,5 @@
 "use client";
 
-// decisionFlusher — ONE module-level drain engine per realm; the ONLY code
-// that drains queued decisions/dispositions (spec §3.2, F12); `directSubmit`
-// sends one un-queued entry when storage is unavailable (F18).
-//
-// Single-flight is promise-based, not skip-based: a caller that finds a drain
-// in flight for the same queue awaits the SAME promise. A drain resolves only
-// when every entry visible at call time (plus same-key entries enqueued
-// mid-drain — the loop re-reads storage until empty) is acked, quarantined, or
-// the failure taxonomy says stop.
-//
-// Cross-tab exclusion: every drain iteration — the re-read, the request, and
-// the ack-removal/quarantine mutations — runs inside
-// withWebLock('adored.flush.v1.{curatorId}.{sessionId}'), so one tab's
-// ack-removal can never clobber another tab's concurrent enqueue (enqueue
-// stays synchronous and lock-free; removal re-reads under the lock). Backoff
-// waits happen OUTSIDE the lock so a stalled tab never starves the others.
-//
-// Notices are sticky per tab and read as one snapshot (subscribeNoticeSet/getNoticeSet — the only
-// notice API; purses-w7ss.30): the engine keeps the current line per kind per collection, and a
-// surface reads the set whenever it renders. An entry stands until dismissed (dismissNotice) or
-// resolved (a 2xx clears auth_required); a reload clears them all.
 import { useEffect } from "react";
 import { withWebLock } from "@/lib/web-lock";
 import { BatchEntrySchema, type BatchResult } from "@/lib/decision-batch-schema";
@@ -45,16 +24,12 @@ export type AckOutcome =
   | { status: "created" | "duplicate" }
   | { status: "rejected"; reason?: string };
 
-// collectionId: the collection whose queue raised it (the envelope's stamp), so a surface shows only
-// its own collection's lines (purses-w7ss.31); undefined only for a queue that predates stamping.
-// Two kinds are global and carry none: auth_required (signing in is per person) and
-// closed_session_discarded (answers that are gone must never wait for a page the person may not open).
 export type FlushNotice =
   | { kind: "rejected_unknown_item"; count: number; collectionId: string | undefined }
   | { kind: "quarantined"; count: number; collectionId: string | undefined }
-  | { kind: "session_conflict"; sessionId: string; collectionId: string | undefined } // mid-round batch 409; names its sort so it never holds another
-  | { kind: "closed_session_discarded" } // recovery batch 409: a closed sort's waiting answers were let go
-  | { kind: "disposition_superseded"; collectionId: string | undefined } // disposition POST 409 (PreferenceExistsError)
+  | { kind: "session_conflict"; sessionId: string; collectionId: string | undefined }
+  | { kind: "closed_session_discarded" }
+  | { kind: "disposition_superseded"; collectionId: string | undefined }
   | { kind: "auth_required" };
 
 export const BACKOFF_MS = [1_000, 4_000, 15_000, 60_000] as const;
@@ -65,15 +40,8 @@ const BATCH_CHUNK = 50;
 type DecisionEntry = Extract<PendingEntry, { kind: "decision" }>;
 type DispositionEntry = Extract<PendingEntry, { kind: "disposition" }>;
 
-// created/duplicate/rejected all ACK the entry (removed); everything else is
-// the failure taxonomy: continue (mutated, take the next head), backoff
-// (network/5xx — wait outside the lock, then retry), stop (401/403/mid-round
-// 409/unnamed 4xx — preserve the queue and end the drain), done (queue empty
-// or recovery disposal).
 type StepResult = "done" | "continue" | "stop" | "backoff";
 
-// One drain's state. `opts` is the drain's own copy: a recovery caller that joins it upgrades
-// `recovery` (purses-w7ss.32). `collectionId` scopes the notices it raises (purses-w7ss.31).
 interface DrainRun {
   opts: DrainOptions;
   collectionId: string | undefined;
@@ -81,26 +49,20 @@ interface DrainRun {
   quarantined: number;
 }
 
-// ---- module-level engine state (per JS realm) -------------------------------
 const drains = new Map<string, { promise: Promise<void>; run: DrainRun }>();
 const attempts = new Map<string, number>();
 const backoffPreempts = new Map<string, () => void>();
 const keepaliveNext = new Set<string>();
-const currentNotices = new Map<string, FlushNotice>(); // keyed by noticeKey
+const currentNotices = new Map<string, FlushNotice>();
 const ackWaiters = new Map<string, Array<(o: AckOutcome) => void>>();
 const ackOutcomes = new Map<string, AckOutcome>();
 const ACK_OUTCOME_BUFFER = 200;
-// Entries currently inside an active request (sent, not yet classified) — the
-// undo-as-revisit introspection seam (F19): queued = in storage AND not here.
 const inFlightEntries = new Set<string>();
 
 function lockName(key: QueueKey): string {
   return `adored.flush.v1.${key.curatorId}.${key.sessionId}`;
 }
 
-// Global kinds key by kind alone (one line everywhere); a conflict keys by its sort too, so a later
-// conflict from another sort in the same collection never replaces it (and never silently releases
-// CompareChoice's hold); the rest key by kind + collection (purses-w7ss.31).
 export function noticeKey(n: FlushNotice): string {
   switch (n.kind) {
     case "auth_required":
@@ -113,8 +75,6 @@ export function noticeKey(n: FlushNotice): string {
   }
 }
 
-// The current set as an immutable snapshot (useSyncExternalStore), so adds AND clears reach a
-// mounted surface.
 let noticeSet: readonly FlushNotice[] = [];
 const noticeSetListeners = new Set<() => void>();
 
@@ -153,8 +113,6 @@ function resolveAck(storageKey: string, clientKey: string, outcome: AckOutcome):
     for (const waiter of waiters) waiter(outcome);
     return;
   }
-  // Nobody waiting yet — buffer so an awaitAck issued just after the ack (the
-  // compare surface enqueues, triggers, then awaits) still resolves.
   ackOutcomes.set(id, outcome);
   if (ackOutcomes.size > ACK_OUTCOME_BUFFER) {
     const oldest = ackOutcomes.keys().next().value;
@@ -180,10 +138,9 @@ export function awaitAck(key: QueueKey, clientKey: string): Promise<AckOutcome> 
   });
 }
 
-// ---- drain ------------------------------------------------------------------
 
 export function drain(keys: QueueKey[], opts: DrainOptions = {}): Promise<void> {
-  if (keys.length === 1) return drainKey(keys[0], opts); // preserve promise identity for single-flight callers
+  if (keys.length === 1) return drainKey(keys[0], opts);
   return Promise.all(keys.map((key) => drainKey(key, opts))).then(() => undefined);
 }
 
@@ -195,8 +152,6 @@ function drainKey(key: QueueKey, opts: DrainOptions): Promise<void> {
   const storageKey = pendingStorageKey(key);
   const inFlight = drains.get(storageKey);
   if (inFlight !== undefined) {
-    // A recovery caller joining a live drain makes it a recovery drain (one-way): a 409 then means a
-    // closed sort's answers to let go, not a mid-round conflict to hold (purses-w7ss.32).
     if (opts.recovery) inFlight.run.opts.recovery = true;
     return inFlight.promise;
   }
@@ -220,11 +175,9 @@ async function runDrain(key: QueueKey, run: DrainRun): Promise<void> {
         await backoffWait(storageKey, BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]);
         continue;
       }
-      return; // "done" | "stop"
+      return;
     }
   } finally {
-    // One notice per kind per drain (F9) — a set of rejections/quarantines
-    // collapses to a single quiet line.
     const { collectionId } = run;
     if (run.rejected > 0) emitNotice({ kind: "rejected_unknown_item", count: run.rejected, collectionId });
     if (run.quarantined > 0) emitNotice({ kind: "quarantined", count: run.quarantined, collectionId });
@@ -232,7 +185,7 @@ async function runDrain(key: QueueKey, run: DrainRun): Promise<void> {
 }
 
 async function performStep(key: QueueKey, drainRun: DrainRun): Promise<StepResult> {
-  const entries = readQueue(key); // re-read from storage under the lock, every iteration
+  const entries = readQueue(key);
   if (entries.length === 0) return "done";
   const head = entries[0];
   if (head.kind === "decision") return flushDecisionRun(key, entries, drainRun);
@@ -263,8 +216,6 @@ async function flushDecisionRun(
   drainRun: DrainRun,
 ): Promise<StepResult> {
   const storageKey = pendingStorageKey(key);
-  // Longest contiguous run of decision entries from the head, chunked ≤50,
-  // order kept — a disposition entry flushes alone between runs.
   const run: DecisionEntry[] = [];
   for (const entry of entries) {
     if (entry.kind !== "decision") break;
@@ -272,8 +223,6 @@ async function flushDecisionRun(
     if (run.length === BATCH_CHUNK) break;
   }
 
-  // Pre-flush validation with the SHARED schema (spec §3.1): stale-shape
-  // entries (a deploy mid-session) are quarantined, never sent, never retried.
   const valid: DecisionEntry[] = [];
   const offenders: PendingEntry[] = [];
   for (const entry of run) {
@@ -302,12 +251,12 @@ async function flushDecisionRun(
         }),
       });
     } catch {
-      return "backoff"; // network — queue intact (and back to merely queued), retry on the pinned schedule
+      return "backoff";
     }
 
     if (res.ok) {
-      attempts.set(storageKey, 0); // success resets the backoff schedule
-      dismissNotice({ kind: "auth_required" }); // signed in again
+      attempts.set(storageKey, 0);
+      dismissNotice({ kind: "auth_required" });
       let results: BatchResult[] = [];
       try {
         results = ((await res.json()) as { results?: BatchResult[] }).results ?? [];
@@ -318,9 +267,6 @@ async function flushDecisionRun(
       const ackedKeys: string[] = [];
       for (const entry of valid) {
         const result = byClientKey.get(entry.clientKey);
-        // An entry the server didn't echo is treated as duplicate: the partial
-        // unique index makes a replay harmless, while re-queueing it forever
-        // would wedge the drain.
         let outcome: AckOutcome;
         if (result?.status === "rejected") {
           outcome = { status: "rejected", reason: result.reason };
@@ -331,7 +277,7 @@ async function flushDecisionRun(
         ackedKeys.push(entry.clientKey);
         resolveAck(storageKey, entry.clientKey, outcome);
       }
-      removeEntries(key, ackedKeys); // exactly the acked keys — re-read + filter under the lock
+      removeEntries(key, ackedKeys);
       return "continue";
     }
 
@@ -348,27 +294,18 @@ function handleBatchFailure(
   drainRun: DrainRun,
 ): StepResult {
   if (status === 400) {
-    // Whole-batch shape rejection. Everything sent already passed the shared
-    // schema locally in this same lock iteration (safeParse is deterministic),
-    // so re-validating here can find no offender — this is client/server
-    // skew, and retrying would hot-loop. Quarantine the whole chunk;
-    // resurfacing is the reconciliation (spec §3.1).
     quarantine(key, sent, drainRun);
     return "continue";
   }
   if (status === 401) {
     emitNotice({ kind: "auth_required" });
-    return "stop"; // preserve until re-auth
+    return "stop";
   }
   if (status === 403) {
-    return "stop"; // preserve for this queue; retained until GC, never deleted live
+    return "stop";
   }
   if (status === 409) {
     if (drainRun.opts.recovery) {
-      // Terminal-session disposal: surface once, then discard. Its own kind, not a conflict, and
-      // global: no surface is that closed sort's, so every surface must say it. A comparison still
-      // awaiting one of these answers learns it never landed, so no "it's safe" outlives it
-      // (purses-w7ss.35).
       const storageKey = pendingStorageKey(key);
       for (const entry of readQueue(key)) {
         resolveAck(storageKey, entry.clientKey, { status: "rejected", reason: "closed" });
@@ -378,10 +315,9 @@ function handleBatchFailure(
       return "done";
     }
     emitNotice({ kind: "session_conflict", sessionId: key.sessionId, collectionId: drainRun.collectionId });
-    return "stop"; // mid-round: stop gently, preserve
+    return "stop";
   }
   if (status >= 500) return "backoff";
-  // Unnamed 4xx (e.g. 404 — session gone): preserve and stop; GC owns cleanup.
   return "stop";
 }
 
@@ -393,7 +329,6 @@ async function flushDisposition(
   const storageKey = pendingStorageKey(key);
   const collectionId = readQueueCollectionId(key);
   if (collectionId === undefined) {
-    // Unroutable without a collection — same terminal shelf as a stale shape.
     quarantine(key, [entry], drainRun);
     return "continue";
   }
@@ -423,21 +358,17 @@ async function flushDisposition(
 
   if (res.ok) {
     attempts.set(storageKey, 0);
-    dismissNotice({ kind: "auth_required" }); // signed in again
+    dismissNotice({ kind: "auth_required" });
     removeEntries(key, [entry.clientKey]);
     return "continue";
   }
   if (res.status === 409) {
-    // PreferenceExistsError: the item was triaged before this disposition
-    // flushed — permanent, per-entry (disposed ⇔ untriaged). Remove it, one
-    // gentle notice, and the drain CONTINUES: recovery of [set_aside X (409),
-    // triage Y] never discards Y (F4).
     removeEntries(key, [entry.clientKey]);
     emitNotice({ kind: "disposition_superseded", collectionId: drainRun.collectionId });
     return "continue";
   }
   if (res.status === 404) {
-    removeEntries(key, [entry.clientKey]); // item gone — drop silently, continue
+    removeEntries(key, [entry.clientKey]);
     return "continue";
   }
   if (res.status === 400) {
@@ -453,7 +384,6 @@ async function flushDisposition(
   return "stop";
 }
 
-// ---- backoff (preemptible by pagehide) ---------------------------------------
 
 function backoffWait(storageKey: string, ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -471,15 +401,11 @@ function backoffWait(storageKey: string, ms: number): Promise<void> {
 
 function preemptBackoff(key: QueueKey): void {
   const storageKey = pendingStorageKey(key);
-  keepaliveNext.add(storageKey); // the preempted iteration's request must survive the unload
+  keepaliveNext.add(storageKey);
   backoffPreempts.get(storageKey)?.();
 }
 
-// ---- triggers hook ------------------------------------------------------------
 
-// Triggers ONLY (spec §3.2): ≥5 pending · 4 s after the oldest pending entry ·
-// pagehide/visibilitychange:hidden → keepalive drain that preempts an active
-// backoff wait. Round-end / compare / pause callers use triggerFlush directly.
 export function useDecisionFlusher(key: QueueKey): void {
   const { curatorId, sessionId, collectionId } = key;
   useEffect(() => {
@@ -522,7 +448,7 @@ export function useDecisionFlusher(key: QueueKey): void {
     window.addEventListener(PENDING_CHANGED_EVENT, onPendingChanged);
     window.addEventListener("pagehide", flushForUnload);
     document.addEventListener("visibilitychange", onVisibilityChange);
-    schedule(); // pick up anything already queued at mount (e.g. a reload)
+    schedule();
     return () => {
       clearTimer();
       window.removeEventListener(PENDING_CHANGED_EVENT, onPendingChanged);

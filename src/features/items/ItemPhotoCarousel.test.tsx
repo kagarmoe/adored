@@ -23,7 +23,6 @@ const mk = (n: number) =>
 
 const props = { collectionId: "c1", itemId: "i1", itemName: "Bag" };
 
-// The stage image is the only one with a non-empty alt (thumbnails are decorative).
 function currentImgSrc() {
   return within(screen.getByTestId("carousel-stage")).getByRole("img").getAttribute("src") ?? "";
 }
@@ -77,7 +76,7 @@ describe("ItemPhotoCarousel", () => {
     const { container } = render(<ItemPhotoCarousel photos={mk(3)} {...props} />);
     const group = screen.getByRole("group");
     group.focus();
-    expect(group).toHaveFocus(); // tabIndex=0 → the carousel region is a real keyboard target
+    expect(group).toHaveFocus();
     expect(within(container).getByRole("status")).toHaveTextContent("Photo 1 of 3");
     fireEvent.keyDown(group, { key: "ArrowRight" });
     expect(within(container).getByRole("status")).toHaveTextContent("Photo 2 of 3");
@@ -179,7 +178,7 @@ describe("ItemPhotoCarousel", () => {
   it("Make cover calls set-hero and moves that photo first", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true }) as unknown as typeof fetch;
     render(<ItemPhotoCarousel photos={mk(3)} {...props} />);
-    expect(screen.queryAllByRole("menuitem", { name: "Make cover" })).toHaveLength(0); // menus closed
+    expect(screen.queryAllByRole("menuitem", { name: "Make cover" })).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "More for photo 2" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Make cover" }));
     expect(global.fetch).toHaveBeenCalledWith("/api/collections/c1/items/i1/photos/p2/set-hero", { method: "POST" });

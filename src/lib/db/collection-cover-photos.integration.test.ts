@@ -7,10 +7,6 @@ import { PhotoRepository } from "@/server/repositories/implementations/PhotoRepo
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam test: real PhotoRepository -> the local test DB. Exercises the
-// batched collection-cover lookup (a collection's representative assigned photo:
-// hero wins, else earliest; pooled and soft-deleted excluded) end to end with no
-// mocks between the repo and Postgres.
 describeDb("collection-cover lookup (repo -> DB)", () => {
   let userId: string;
 
@@ -33,9 +29,6 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
     return id;
   }
 
-  // createdAt ordering is the tie-breaker for "earliest assigned", so each photo
-  // must get a distinct, monotonically-increasing createdAt. We stamp createdAt
-  // explicitly via an UPDATE after create.
   let clock = 0;
   async function seedPhoto(
     collectionId: string,
@@ -75,8 +68,8 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
   it("hero item photo wins over an earlier non-hero photo in the same collection", async () => {
     const collectionId = await seedCollection("col_hero");
     const item = await itemRepo().create({ collectionId });
-    const a1 = await seedPhoto(collectionId, item.id, "a1", false); // earlier, non-hero
-    const a2 = await seedPhoto(collectionId, item.id, "a2", true); // later, hero
+    const a1 = await seedPhoto(collectionId, item.id, "a1", false);
+    const a2 = await seedPhoto(collectionId, item.id, "a2", true);
 
     const covers = await photoRepo().findCoverPhotosByCollectionIds([collectionId]);
     expect(covers.get(collectionId)?.id).toBe(a2.id);
@@ -86,7 +79,7 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
   it("falls back to the earliest assigned photo when there is no hero", async () => {
     const collectionId = await seedCollection("col_earliest");
     const item = await itemRepo().create({ collectionId });
-    const b1 = await seedPhoto(collectionId, item.id, "b1", false); // earliest
+    const b1 = await seedPhoto(collectionId, item.id, "b1", false);
     await seedPhoto(collectionId, item.id, "b2", false);
 
     const covers = await photoRepo().findCoverPhotosByCollectionIds([collectionId]);
@@ -100,7 +93,6 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
     const p2 = await seedPhoto(collectionId, item.id, "tie-2", false);
     const { db } = getTestDb();
     await db.execute(sql`UPDATE photos SET created_at = '2026-01-01T00:00:00Z'::timestamptz WHERE id IN (${p1.id}, ${p2.id})`);
-    // SECOND-inserted photo gets the lower id so insert order and id order disagree.
     const lowId = "photo_00000000000000000000000000";
     await db.execute(sql`UPDATE photos SET id = ${lowId} WHERE id = ${p2.id}`);
     const covers = await photoRepo().findCoverPhotosByCollectionIds([collectionId]);
@@ -109,7 +101,7 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
 
   it("excludes pooled photos: a collection whose only photo is pooled has no cover", async () => {
     const collectionId = await seedCollection("col_pooled");
-    await seedPhoto(collectionId, null, "pooled", false); // item_id IS NULL
+    await seedPhoto(collectionId, null, "pooled", false);
 
     const covers = await photoRepo().findCoverPhotosByCollectionIds([collectionId]);
     expect(covers.has(collectionId)).toBe(false);
@@ -118,8 +110,8 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
   it("excludes soft-deleted photos (a deleted hero is ignored)", async () => {
     const collectionId = await seedCollection("col_deleted");
     const item = await itemRepo().create({ collectionId });
-    const c1 = await seedPhoto(collectionId, item.id, "c1", true); // hero, then deleted
-    const c2 = await seedPhoto(collectionId, item.id, "c2", false); // remains
+    const c1 = await seedPhoto(collectionId, item.id, "c1", true);
+    const c2 = await seedPhoto(collectionId, item.id, "c2", false);
     await photoRepo().softDelete(c1.id);
 
     const covers = await photoRepo().findCoverPhotosByCollectionIds([collectionId]);
@@ -135,8 +127,8 @@ describeDb("collection-cover lookup (repo -> DB)", () => {
     const itemB = await itemRepo().create({ collectionId: colB });
 
     const a1 = await seedPhoto(colA, itemA.id, "ca1", false);
-    const a2 = await seedPhoto(colA, itemA.id, "ca2", true); // hero wins for A
-    const b1 = await seedPhoto(colB, itemB.id, "cb1", false); // earliest wins for B
+    const a2 = await seedPhoto(colA, itemA.id, "ca2", true);
+    const b1 = await seedPhoto(colB, itemB.id, "cb1", false);
     await seedPhoto(colB, itemB.id, "cb2", false);
 
     const covers = await photoRepo().findCoverPhotosByCollectionIds([

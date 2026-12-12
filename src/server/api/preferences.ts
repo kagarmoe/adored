@@ -14,8 +14,6 @@ export class PreferenceController {
   ) {}
 
   static fromDb(db: Database): PreferenceController {
-    // All repos share the SAME db/tx handle so the whole recompute stays inside
-    // the caller's transaction (the decisions route wraps this in withTransaction).
     const prefRepo = new CollectionPreferenceItemRepository(db);
     const sessionRepo = new SessionRepository(db);
     const decisionRepo = new DecisionEventRepository(db);
@@ -39,7 +37,6 @@ export class PreferenceController {
   }
 
   async getItemPreference(): Promise<CollectionPreferenceItem | null> {
-    // TODO: Implement when preferenceRepo.findByItem available
     return null;
   }
 

@@ -26,7 +26,6 @@ export default async function PoolPage({ params }: PoolPageProps) {
   const collection = await requireCollectionAccess(db, id, session.user.id);
   const pool = await PhotoController.fromDb(db).findPoolByCollection(collection.id);
 
-  // Existing items feed the pool's "Move to…" chooser destination list.
   const items = await ItemController.fromDb(db).listItems(collection.id);
   const targets = items.map((i) => ({ id: i.id, number: i.number, name: i.name }));
 
@@ -40,8 +39,6 @@ export default async function PoolPage({ params }: PoolPageProps) {
           </p>
         </div>
 
-        {/* Section index page: the active Build chip links to the workspace root,
-            not this page, so aria-current is "true" (section), not "page". */}
         <WorkspaceModeChips
           base={`/collections/${collection.slug ?? collection.id}`}
           activeMode="build"

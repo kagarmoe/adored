@@ -16,12 +16,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
         const error = await response.json();
         errorMessage = error.error || errorMessage;
       } catch {
-        // If response is not JSON, use status message
       }
       throw new ApiError(response.status, errorMessage);
     }
 
-    // Handle 204 No Content
     if (response.status === 204) {
       return undefined as T;
     }

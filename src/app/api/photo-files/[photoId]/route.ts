@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { serveItemPhotoFile } from "@/server/api/item-photo-file";
 
-// sharp (used by servePhotoFile) is a native addon — pin the Node runtime.
 export const runtime = "nodejs";
 
 export async function GET(

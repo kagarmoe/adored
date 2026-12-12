@@ -62,13 +62,9 @@ export class ItemPurgeService {
     const photos = await withTransaction(this.db, async (tx) => {
       await lockCollectionCurators(tx, item.collectionId);
       const preferencesDeleted = await new CollectionPreferenceItemRepository(tx).deleteByItem(item.id);
-      // The item_dispositions FK has no ON DELETE CASCADE, so a leftover
-      // disposition would block the item hard-delete with a 23503.
       await new ItemDispositionRepository(tx).deleteByItem(item.id);
       const keys = await new PhotoRepository(tx).hardDeleteByItem(item.id);
       await new ItemRepository(tx).hardDelete(item.id);
-      // Tx-bound by construction — a committed purge always has exactly one audit
-      // row; if this insert throws, the whole purge rolls back.
       await new AuditLogRepository(tx).record({
         actorId,
         action: "item.purge",
@@ -80,9 +76,6 @@ export class ItemPurgeService {
       return keys;
     });
 
-    // Best-effort, post-commit. Only http(s) blob keys are real blob URLs
-    // (matches the photo DELETE route's guard); a `del` rejection is logged, not
-    // fatal — the DB delete already committed.
     const results = await Promise.allSettled(
       photos.filter((p) => p.blobKey.startsWith("http")).map((p) => del(p.blobKey)),
     );
@@ -92,8 +85,6 @@ export class ItemPurgeService {
       }
     }
 
-    // Best-effort: sweep each photo's persisted resized variants. Without this
-    // every purge leaks its variants forever (deleteVariants never throws).
     await Promise.all(photos.map((p) => deleteVariants(variantPrefix(item.collectionId, p.id))));
   }
 }

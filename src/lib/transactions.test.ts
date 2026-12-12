@@ -1,10 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-// withTransaction is the single seam every hot-path transaction flows through.
-// It times db.transaction() and, when the elapsed time exceeds
-// SLOW_OP_THRESHOLD_MS, emits a slow-op telemetry event (logDbSlow) — WITHOUT
-// ever throwing, without altering the transaction's result or its errors, and
-// WITHOUT double-emitting on the error path (logDbError stays owned by catch).
 
 const { mockLogDbSlow } = vi.hoisted(() => ({ mockLogDbSlow: vi.fn() }));
 const { mockLogDbError } = vi.hoisted(() => ({ mockLogDbError: vi.fn() }));
@@ -21,9 +16,6 @@ vi.mock("./db-error-log", async (importOriginal) => {
 import { withTransaction } from "./transactions";
 import type { Database } from "@/lib/db";
 
-// A fake db whose .transaction(cb) runs the callback with a fake tx, so the
-// body executes. The clock is driven by a mocked performance.now sequence, so
-// the "elapsed" is exactly nowValues[1] - nowValues[0] regardless of real time.
 function fakeDb(): Database {
   return {
     transaction: (cb: (tx: unknown) => unknown) => cb({}),
@@ -47,7 +39,7 @@ afterEach(() => {
 
 describe("withTransaction — slow-op emit at the threshold boundary", () => {
   it("emits logDbSlow with op + ids ctx when elapsed EXCEEDS the threshold", async () => {
-    driveClock([0, 1500]); // 1500ms elapsed > 1000ms threshold
+    driveClock([0, 1500]);
     const ctx = { collectionId: "col_1", curatorId: "usr_1", sessionId: "ses_1" };
 
     const out = await withTransaction(fakeDb(), async () => "ok", {
@@ -64,7 +56,7 @@ describe("withTransaction — slow-op emit at the threshold boundary", () => {
   });
 
   it("emits NOTHING when elapsed is UNDER the threshold", async () => {
-    driveClock([0, 42]); // 42ms — fast, no emit
+    driveClock([0, 42]);
     const out = await withTransaction(fakeDb(), async () => "fast", {
       op: "record_decision",
       ctx: { curatorId: "usr_1" },
@@ -75,7 +67,7 @@ describe("withTransaction — slow-op emit at the threshold boundary", () => {
   });
 
   it("does not emit exactly AT the threshold (strictly greater triggers)", async () => {
-    driveClock([0, 1000]); // exactly 1000ms — not > 1000
+    driveClock([0, 1000]);
     await withTransaction(fakeDb(), async () => "edge", { op: "record_decision" });
     expect(mockLogDbSlow).not.toHaveBeenCalled();
   });
@@ -86,7 +78,7 @@ describe("withTransaction — the success return value passes through untouched"
     driveClock([0, 5]);
     const payload = { event: { id: "evt_1" }, isNew: true };
     const out = await withTransaction(fakeDb(), async () => payload);
-    expect(out).toBe(payload); // same reference, unmodified
+    expect(out).toBe(payload);
   });
 });
 
@@ -100,7 +92,7 @@ describe("withTransaction — a throwing transaction", () => {
   }
 
   it("propagates the error unchanged AND runs logDbError once", async () => {
-    driveClock([0, 3000]); // even though slow, the error path owns the emit
+    driveClock([0, 3000]);
     const boom = new Error("rolled back");
 
     await expect(
@@ -123,7 +115,6 @@ describe("withTransaction — a throwing transaction", () => {
       withTransaction(throwingDb(new Error("x")), async () => "never", { op: "record_decision" }),
     ).rejects.toThrow();
 
-    // The error path is logDbError's job; logDbSlow must NOT fire on failure.
     expect(mockLogDbSlow).not.toHaveBeenCalled();
   });
 });

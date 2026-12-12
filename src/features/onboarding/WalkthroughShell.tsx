@@ -18,9 +18,6 @@ import { WelcomeHandoff } from "./WelcomeHandoff";
 
 type Beat = "purpose" | "feelings" | "pairs" | "standing" | "handoff";
 
-// The walkthrough is client-only state (decision 25): a beat cursor plus the typed
-// outcomes the person taps. It teaches the real sort's two phases (spec §4):
-// feelings for every piece, then pairs over Love + Like, then the ranking.
 export function WalkthroughShell() {
   const [beat, setBeat] = useState<Beat>("purpose");
   const [triageIndex, setTriageIndex] = useState(0);
@@ -28,7 +25,6 @@ export function WalkthroughShell() {
   const [compareIndex, setCompareIndex] = useState(0);
   const [compareResults, setCompareResults] = useState<CompareRoundResult[]>([]);
 
-  // Focus the beat wrapper on every advance so a screen reader re-announces the beat.
   const wrapperRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     wrapperRef.current?.focus();
@@ -49,7 +45,6 @@ export function WalkthroughShell() {
       setTriageIndex((i) => i + 1);
       return;
     }
-    // Every piece has passed through: pairs if two are loved, else straight to the ranking.
     goTo(comparePairsFor(buildTriageStanding(next)).length > 0 ? "pairs" : "standing");
   };
 
@@ -69,8 +64,6 @@ export function WalkthroughShell() {
 
   const exit = () => {
     dismissWelcome();
-    // Full-document nav, NOT router.push: the server must re-run the /collections →
-    // /welcome gate with the fresh dismissal cookie (purses-etv0).
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full navigation so the server re-runs the /welcome gate (purses-etv0)
     window.location.assign("/collections");
   };
@@ -89,7 +82,6 @@ export function WalkthroughShell() {
         {beat === "handoff" && <WelcomeHandoff onExplore={exit} />}
       </div>
 
-      {/* Quiet, persistent escape on every beat but the last. */}
       {beat !== "handoff" && (
         <button
           type="button"

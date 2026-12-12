@@ -123,8 +123,6 @@ describe("api-client error handling on !ok", () => {
   });
 
   it("re-throws an ApiError unchanged (does not re-wrap as 500)", async () => {
-    // The !ok branch throws ApiError(404); the outer catch must pass it through
-    // untouched rather than collapsing it to a generic 500.
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(404, { error: "Not found" }));
     vi.stubGlobal("fetch", fetchMock);
 

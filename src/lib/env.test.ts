@@ -1,9 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-// env.ts validates process.env lazily through a Proxy and caches the result in
-// a module-level variable. To exercise different environments we must stub
-// process.env, vi.resetModules() to clear the cached config, then dynamically
-// import a fresh copy of the module.
 
 const ORIGINAL_ENV = process.env;
 
@@ -16,8 +12,6 @@ const VALID_ENV: Record<string, string> = {
 
 beforeEach(() => {
   vi.resetModules();
-  // Start each test from a clean, minimal env so unrelated host vars
-  // (NEXTAUTH_URL, VERCEL, etc.) don't leak across cases.
   process.env = { ...VALID_ENV };
 });
 
@@ -41,14 +35,12 @@ describe("env validation — happy path", () => {
 
     expect(env.EMAIL_FROM).toBe("noreply@kimberlygarmoe.com");
     expect(env.EMAIL_SERVER_HOST).toBe("localhost");
-    expect(env.EMAIL_SERVER_PORT).toBe(1025); // z.coerce.number default
+    expect(env.EMAIL_SERVER_PORT).toBe(1025);
   });
 
   it("parses cleanly with the better-auth optional vars absent (app boots pre-Google)", async () => {
     const { env } = await import("./env");
 
-    // Touch a required prop to force validateEnv(); optional vars are undefined,
-    // not a validation error.
     void env.DATABASE_URL;
     expect(env.BETTER_AUTH_SECRET).toBeUndefined();
     expect(env.BETTER_AUTH_URL).toBeUndefined();
@@ -83,7 +75,6 @@ describe("env validation — failure", () => {
     delete process.env.AUTH_SECRET;
     const { env } = await import("./env");
 
-    // Lazy Proxy: the throw happens on first property access, not on import.
     expect(() => env.DATABASE_URL).toThrow(/Environment validation failed/);
     expect(() => env.DATABASE_URL).toThrow(/AUTH_SECRET/);
   });
@@ -154,7 +145,6 @@ describe("previewTrustedOrigins", () => {
   });
 
   it("returns [] in production even when the Vercel host vars are present", async () => {
-    // THE SECURITY LINE: production's trusted set must stay exactly origin(AUTH_URL).
     process.env.VERCEL_ENV = "production";
     process.env.VERCEL_URL = "adored-abc123-team.vercel.app";
     process.env.VERCEL_BRANCH_URL = "adored-git-main-team.vercel.app";
@@ -176,8 +166,6 @@ describe("previewTrustedOrigins", () => {
   });
 
   it("rejects wildcard hosts — a '*.vercel.app' pattern would trust every Vercel deploy on the internet", async () => {
-    // better-auth's matchesOriginPattern treats * and ? as wildcards, so a host
-    // carrying them would widen the trusted set to an attacker's own project.
     process.env.VERCEL_ENV = "preview";
     process.env.VERCEL_URL = "*.vercel.app";
     process.env.VERCEL_BRANCH_URL = "adored-git-?-team.vercel.app";

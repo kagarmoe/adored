@@ -18,9 +18,7 @@ interface SaveAndShareProps {
 }
 
 const STUMBLE = "That didn't save just now — nothing was lost. Try again whenever you like.";
-// 409 save_key_conflict: this save's link was turned off since. Retrying the same key can never succeed.
 const LINK_GONE = "The link from that save is no longer active — save again for a fresh one.";
-// 409 nothing_to_save: nothing is ranked yet; the key was never used, so it stays.
 const NOTHING_YET = "Nothing to save yet — sort a few first, then come back.";
 
 /**
@@ -41,7 +39,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
   const [copied, setCopied] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
-  // Each step replaces the last one's controls; move focus with it (SC 2.4.3).
   const [returnFocus, setReturnFocus] = useState(false);
   useEffect(() => {
     if (saved) savedHeading.current?.focus();
@@ -75,7 +72,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
       if (!res.ok) throw new Error("save");
       const body = (await res.json()) as { resultNumber: number; shareToken: string };
       setSaved({ url: `${window.location.origin}/shared-results/${body.shareToken}`, resultNumber: body.resultNumber });
-      // The save carried the pins into a fresh draft; let the Ranking read it again.
       router.refresh();
     } catch {
       setError(STUMBLE);
@@ -89,7 +85,7 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
       await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
-      setCopied(false); // the field stays selectable; copying by hand still works
+      setCopied(false);
     }
   }
 
@@ -125,7 +121,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
       {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to name it */}
       <Input label="Name" autoFocus value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
       <div className="flex flex-wrap gap-3">
-        {/* aria-disabled while saving, not disabled: disabling the focused button drops focus to <body>. */}
         <Button type="submit" disabled={name.trim() === ""} aria-disabled={busy || undefined}>
           {busy ? "Saving…" : "Save"}
         </Button>
@@ -140,7 +135,6 @@ export function SaveAndShare({ collectionId, collectionSlug, curatorId, defaultN
           Not now
         </Button>
       </div>
-      {/* Always mounted (empty when idle) so the text is announced when it lands. */}
       <p role="status" className="text-sm text-ink-soft">
         {error}
       </p>

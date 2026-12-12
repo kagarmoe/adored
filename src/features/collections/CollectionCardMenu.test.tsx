@@ -34,7 +34,7 @@ describe("CollectionCardMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Bring back" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/collections?status=archived&restored=col_1"));
     expect(fetch).toHaveBeenCalledWith("/api/collections/col_1/restore", { method: "POST" });
-    expect(refresh).not.toHaveBeenCalled(); // a bare refresh dropped focus with no feedback
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a failed archive stays put and says so", async () => {

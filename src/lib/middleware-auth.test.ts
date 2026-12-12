@@ -7,16 +7,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// The matcher's negative-lookahead is the actual mechanism that makes a path
-// "public": paths it excludes never invoke withAuth, so they are never
-// redirected to /login. Build the same regex Next.js applies to a pathname.
 const matcherToRegExp = (pattern: string) =>
   new RegExp("^" + pattern + "$");
 
 describe("middleware authorization predicate", () => {
   it("allows the Blob upload-completion callback through without a session", () => {
-    // Vercel Blob's onUploadCompleted is a server-to-server POST with no
-    // user session; the route verifies the Blob-signed payload itself.
     expect(
       isRequestAuthorized("/api/collections/col_123/pool/upload", false),
     ).toBe(true);
@@ -25,7 +20,6 @@ describe("middleware authorization predicate", () => {
   it("still requires a session for other protected routes", () => {
     expect(isRequestAuthorized("/api/collections/col_123/items", false)).toBe(false);
     expect(isRequestAuthorized("/collections/col_123/pool", false)).toBe(false);
-    // The pool photo FILE route is browser-loaded (has cookies) — stays protected.
     expect(
       isRequestAuthorized("/api/collections/col_123/pool/photos/photo_1/file", false),
     ).toBe(false);
@@ -60,9 +54,6 @@ describe("dev auth bypass", () => {
 describe("public-path matcher (which routes invoke the auth middleware)", () => {
   const pattern = config.matcher[0];
   const re = matcherToRegExp(pattern);
-  // Next.js runs middleware only on paths the matcher matches. A path the
-  // matcher EXCLUDES is public — it can be opened without a session and is
-  // never redirected to /login.
   const isPublic = (pathname: string) => !re.test(pathname);
 
   it("treats the legacy /tutorial redirect as public (no login redirect)", () => {
@@ -95,8 +86,6 @@ describe("public-path matcher (which routes invoke the auth middleware)", () => 
   });
 
   it("does not open other protected app routes", () => {
-    // The security-relevant claim: normal app routes still run the middleware
-    // (and would redirect an unauthenticated visitor to /login).
     expect(isPublic("/collections")).toBe(false);
     expect(isPublic("/collections/col_123/pool")).toBe(false);
     expect(isPublic("/profile")).toBe(false);
@@ -104,11 +93,8 @@ describe("public-path matcher (which routes invoke the auth middleware)", () => 
     expect(isPublic("/tutorial-ish")).toBe(false);
     expect(isPublic("/onboarding-assets")).toBe(false);
     expect(isPublic("/shared-resultsish")).toBe(false);
-    // No /shared/* route exists; the old exclusion was dead and is gone.
     expect(isPublic("/shared/abc")).toBe(false);
-    // Lookalike path — must not accidentally match the invitations exclusion.
     expect(isPublic("/invitationsish")).toBe(false);
-    // Lookalike path — must not accidentally match the api/shared-results exclusion.
     expect(isPublic("/api/shared-resultsish")).toBe(false);
   });
 
@@ -120,8 +106,6 @@ describe("public-path matcher (which routes invoke the auth middleware)", () => 
 
 describe("login redirect", () => {
   it("carries the original path as callbackUrl so sign-in returns there", () => {
-    // /invitations/* is now public (see above) so it no longer redirects; a
-    // still-protected route exercises the same callbackUrl mechanism instead.
     const response = proxy(new NextRequest("http://localhost/collections/col_1"));
     expect(response.status).toBe(307);
     const location = new URL(response.headers.get("location")!);

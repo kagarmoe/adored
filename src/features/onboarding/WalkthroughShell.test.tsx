@@ -10,7 +10,6 @@ import { WalkthroughShell } from "./WalkthroughShell";
 import { TRIAGE_ITEMS } from "./sampleData";
 import { DISMISS_KEY, isWelcomeDismissed } from "./dismissal";
 
-// The exit is a full-document navigation (purses-etv0); jsdom can't navigate, so spy on assign.
 const assign = vi.fn();
 beforeEach(() => {
   assign.mockClear();

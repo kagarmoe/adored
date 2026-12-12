@@ -24,7 +24,6 @@ export function latestOutcome(comparisons: ComparisonEvent[], x: string, y: stri
   if (latest === null) return "unknown";
   if (latest.result === "tie") return "tie";
   if (latest.result === "skip") return "skip";
-  // result is item_a or item_b, expressed in stored (aId,bId) direction; orient to x.
   const winnerId = latest.result === "item_a" ? latest.aId : latest.bId;
   return winnerId === x ? "x_more" : "y_more";
 }
@@ -44,9 +43,8 @@ export function placeItem(x: string, ordered: string[], comparisons: ComparisonE
     if (o === "unknown") return { status: "pending", pivotId: pivot };
     if (o === "skip") return { status: "skipped" };
     if (o === "x_more") {
-      hi = mid; // x is more loved => earlier slot
+      hi = mid;
     } else {
-      // y_more or tie => x sits at/after the pivot
       lo = mid + 1;
     }
   }
@@ -58,18 +56,12 @@ export interface RankItem {
   createdAt: Date;
 }
 
-// A pairwise decision's payload. The event's `decision` may be this or a triage
-// payload; only pairwise events (type === "pairwise_compare") carry this shape.
 interface PairwisePayload {
   itemAId: string;
   itemBId: string;
   result: "item_a" | "item_b" | "tie" | "skip";
 }
 
-// Shape of a persisted decision event, as both the live selector and the recompute
-// path see it. Kept structural (not tied to @/types) so this pure module has no domain
-// dependency. `decision` is unknown here because the event union carries triage OR
-// pairwise payloads; toComparisonEvents narrows to pairwise after filtering by type.
 export interface DecisionEventLike {
   id: string;
   type: string;
@@ -120,8 +112,6 @@ export function deriveOrder(rankable: RankItem[], comparisons: ComparisonEvent[]
     } else if (p.status === "skipped") {
       unplaced.push(item.id);
     } else {
-      // pending: this is the first unanswered question; record it and stop placing further
-      // items (their positions depend on this one). They resurface on the next recompute.
       unplaced.push(item.id);
       if (nextPair === null) nextPair = [item.id, p.pivotId];
     }

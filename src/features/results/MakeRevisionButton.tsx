@@ -6,10 +6,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { quietLink } from "@/lib/design/quiet-link";
 
-// Spec §4.4: a saved ranking stays as it is; "Make a revision" opens a copy (pinned
-// to the saved order) on the Ranking, where saving it issues its own link.
-// When the Ranking holds hand placements the copy would move, the server
-// answers 409 with the count and the person chooses (purses-w7ss.5).
 type Phase = { kind: "idle" } | { kind: "busy" } | { kind: "asking"; pinCount: number };
 
 function revisionNote(pinCount: number): string {
@@ -61,7 +57,6 @@ export function MakeRevisionButton({ resultId, rankingHref }: { resultId: string
       if (!res.ok) throw new Error("supersede");
       router.push(rankingHref);
     } catch {
-      // A failed confirm unmounts the note; send focus back to the trigger, not <body>.
       if (discardPins) returnFocus.current = true;
       setError("That didn't open just now — nothing was lost. Try again whenever you like.");
       setPhase({ kind: "idle" });
@@ -79,7 +74,6 @@ export function MakeRevisionButton({ resultId, rankingHref }: { resultId: string
           {revisionNote(phase.pinCount)}
         </p>
         <div className="flex flex-wrap gap-2">
-          {/* secondary, not primary: the page's one primary is SharePanel's "Create link". */}
           <Button type="button" variant="secondary" onClick={() => revise(true)}>
             Start the revision
           </Button>

@@ -23,7 +23,7 @@ describe("TierBadge", () => {
   it("keeps an accessible name when showLabel is false (the glyph alone is aria-hidden)", () => {
     const { container } = render(<TierBadge tier="love" showLabel={false} />);
     expect(screen.getByRole("img", { name: "Love" })).toBeInTheDocument();
-    expect(screen.queryByText("Love")).not.toBeInTheDocument(); // no visible label (TONE)
+    expect(screen.queryByText("Love")).not.toBeInTheDocument();
     expect(container.textContent).toContain("●");
   });
 

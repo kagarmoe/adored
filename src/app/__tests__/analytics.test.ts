@@ -3,7 +3,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 
-// Google Analytics through Tag Manager: the same container (GTM-WMQCM997) as kimberlygarmoe.com.
 const source = fs.readFileSync(
   path.join(process.cwd(), "src/components/analytics/google-analytics.tsx"),
   "utf8",
@@ -29,7 +28,6 @@ describe("Google Analytics & Tag Manager", () => {
     expect(GoogleAnalytics()).not.toBeNull();
   });
 
-  // Dev servers, preview deploys and e2e runs must not count as GA traffic.
   it.each([["preview"], ["development"], [""]])(
     "renders nothing when VERCEL_ENV is %j",
     (env) => {

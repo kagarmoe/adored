@@ -45,7 +45,6 @@ export function RunOutcomes({ since = "14d" }: { since?: string }) {
     .nice()
     .range([HEIGHT - MARGIN.bottom, MARGIN.top]);
 
-  // a lone bucket would otherwise fill the chart
   const barWidth = x.bandwidth() < MAX_BAR_WIDTH ? x.bandwidth() : MAX_BAR_WIDTH;
 
   return (

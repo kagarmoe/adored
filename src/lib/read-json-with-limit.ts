@@ -1,12 +1,8 @@
 export class BodyTooLargeError extends Error {}
 
-// Reads req.body with a byte budget (App Router has no bodyParser.sizeLimit;
-// Content-Length is absent under chunked transfer — spec F17). Cancels the
-// stream the moment the budget is exceeded, then parses the buffered bytes.
-// Throws BodyTooLargeError (caller → 413) or SyntaxError (caller → 400).
 export async function readJsonWithLimit(req: Request, maxBytes: number): Promise<unknown> {
   if (req.body === null) {
-    return JSON.parse(""); // throws SyntaxError, same as any empty body
+    return JSON.parse("");
   }
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];

@@ -13,9 +13,6 @@ import {
 } from "./decisionQueue";
 import type { AckOutcome } from "./decisionFlusher";
 
-// The engine holds module-level state (drain promises, backoff attempts, ack
-// resolvers), so every test loads a FRESH instance. react and other
-// node_modules are externalized, so React stays a singleton across resets.
 type Engine = typeof import("./decisionFlusher");
 async function loadEngine(): Promise<Engine> {
   vi.resetModules();
@@ -26,8 +23,6 @@ const keyA: QueueKey = { curatorId: "user_a", sessionId: "sess_1", collectionId:
 const BATCH_URL = "/api/sessions/sess_1/decisions/batch";
 const DISPOSITIONS_URL = "/api/collections/col_1/dispositions";
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see round-preference.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -161,21 +156,17 @@ describe("drain — ordering", () => {
     await engine.drain([keyA]);
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    // First contiguous decision run: usage + triage batched together, order kept.
     expect(fetchMock.mock.calls[0][0]).toBe(BATCH_URL);
     expect(batchBodyKeys(fetchMock.mock.calls[0][1])).toEqual([u1.clientKey, t.clientKey]);
     const firstBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as {
       decisions: Array<{ type: string }>;
     };
-    // The usage type flows verbatim into the batch body — no rewrite, no coercion.
     expect(firstBody.decisions.map((d) => d.type)).toEqual(["usage", "triage"]);
-    // The disposition breaks the run and flushes alone.
     expect(fetchMock.mock.calls[1][0]).toBe(DISPOSITIONS_URL);
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
       itemId: (s as { itemId: string }).itemId,
       disposition: "set_aside",
     });
-    // Second run: the trailing usage entry alone.
     expect(fetchMock.mock.calls[2][0]).toBe(BATCH_URL);
     expect(batchBodyKeys(fetchMock.mock.calls[2][1])).toEqual([u2.clientKey]);
     expect(readQueue(keyA)).toEqual([]);
@@ -215,7 +206,6 @@ describe("drain — ordering", () => {
     pendingFetches[0].resolve(respondCreated(pendingFetches[0].init));
 
     await vi.waitFor(() => expect(pendingFetches).toHaveLength(2));
-    // Exactly the first 50 were removed — nothing more, nothing less.
     expect(readQueue(keyA).map((e) => e.clientKey)).toEqual(keys.slice(50));
     expect(batchBodyKeys(pendingFetches[1].init)).toEqual(keys.slice(50, 100));
     pendingFetches[1].resolve(respondCreated(pendingFetches[1].init));
@@ -268,7 +258,7 @@ describe("drain — single-flight (F12)", () => {
     const fetchMock = global.fetch as unknown as FetchMock;
 
     renderHook(() => engine.useDecisionFlusher(keyA));
-    await enqueue(keyA, triage()); // schedules the 4 s timer via the change event
+    await enqueue(keyA, triage());
 
     const p1 = engine.drain([keyA]);
     const p2 = engine.drain([keyA]);
@@ -279,13 +269,12 @@ describe("drain — single-flight (F12)", () => {
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // The 4 s trigger fires mid-flight — must NOT start a second flush.
     await vi.advanceTimersByTimeAsync(4000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     resolveFetch(respondCreated(capturedInit));
     await p1;
-    expect(fetchMock).toHaveBeenCalledTimes(1); // one POST total for one pending entry
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(readQueue(keyA)).toEqual([]);
   });
 });
@@ -304,38 +293,36 @@ describe("drain — backoff (F15)", () => {
 
     await vi.advanceTimersByTimeAsync(999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1); // t = 1 s
+    await vi.advanceTimersByTimeAsync(1);
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     await vi.advanceTimersByTimeAsync(3999);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(1); // + 4 s
+    await vi.advanceTimersByTimeAsync(1);
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(3);
 
-    await vi.advanceTimersByTimeAsync(15000); // + 15 s
+    await vi.advanceTimersByTimeAsync(15000);
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(4);
 
-    await vi.advanceTimersByTimeAsync(60000); // + 60 s (cap)
+    await vi.advanceTimersByTimeAsync(60000);
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(5);
 
-    await vi.advanceTimersByTimeAsync(60000); // cap repeats
+    await vi.advanceTimersByTimeAsync(60000);
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(6);
 
-    expect(readQueue(keyA)).toHaveLength(1); // queue intact through every failure
+    expect(readQueue(keyA)).toHaveLength(1);
 
-    // A success resets the schedule and lets the drain settle.
     fetchMock.mockImplementation(async (_url: string, init: RequestInit = {}) => respondCreated(init));
     await vi.advanceTimersByTimeAsync(60000);
     await microtasks();
     await done;
     expect(readQueue(keyA)).toEqual([]);
 
-    // Fresh failure (network throw) starts back at 1 s — the schedule was reset.
     fetchMock.mockImplementation(async () => {
       throw new TypeError("network down");
     });
@@ -364,7 +351,6 @@ describe("drain — backoff (F15)", () => {
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // In the 1 s backoff wait now. No timer advance — pagehide must preempt.
     window.dispatchEvent(new Event("pagehide"));
     await microtasks();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -401,7 +387,7 @@ describe("drain — cross-tab exclusion via Web Locks (F11)", () => {
     Object.defineProperty(window.navigator, "locks", { value: locks, configurable: true });
 
     const m1 = await loadEngine();
-    const m2 = await loadEngine(); // second realm: fresh module state, shared storage + locks
+    const m2 = await loadEngine();
 
     const pendingFetches: Array<{ init: RequestInit; resolve: (r: Response) => void }> = [];
     global.fetch = vi.fn(
@@ -416,10 +402,8 @@ describe("drain — cross-tab exclusion via Web Locks (F11)", () => {
     const p2 = m2.drain([keyA]);
 
     await vi.waitFor(() => expect(pendingFetches).toHaveLength(1));
-    // Realm 1 holds the lock mid-request; realm 2 must be blocked, not fetching.
     expect(pendingFetches).toHaveLength(1);
 
-    // Interleaved enqueue BEFORE realm 1's ack-removal runs: must not be lost.
     const e2 = triage();
     await enqueue(keyA, e2);
 
@@ -432,7 +416,6 @@ describe("drain — cross-tab exclusion via Web Locks (F11)", () => {
     await Promise.all([p1, p2]);
     expect(readQueue(keyA)).toEqual([]);
 
-    // Grant log proves mutual exclusion: never two grants without a release between.
     let depth = 0;
     for (const evt of locks.log) {
       depth += evt === "grant" ? 1 : -1;
@@ -462,7 +445,7 @@ describe("drain — failure taxonomy", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][0]).toBe(BATCH_URL);
     expect(batchBodyKeys(fetchMock.mock.calls[1][1])).toEqual([y.clientKey]);
-    expect(readQueue(keyA)).toEqual([]); // X removed, Y acked — never discarded
+    expect(readQueue(keyA)).toEqual([]);
   });
 
   it("disposition 404: silent drop, drain continues", async () => {
@@ -496,7 +479,7 @@ describe("drain — failure taxonomy", () => {
     await engine.drain([keyA]);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(batchBodyKeys(fetchMock.mock.calls[0][1])).toEqual([valid.clientKey]); // offender never sent
+    expect(batchBodyKeys(fetchMock.mock.calls[0][1])).toEqual([valid.clientKey]);
     expect(readQuarantine(keyA).map((e) => e.clientKey)).toEqual([stale.clientKey]);
     expect(readQueue(keyA)).toEqual([]);
     expect(engine.getNoticeSet()).toEqual([{ kind: "quarantined", count: 1, collectionId: "col_1" }]);
@@ -526,7 +509,7 @@ describe("drain — failure taxonomy", () => {
 
     const e1 = triage();
     await enqueue(keyA, e1);
-    await engine.drain([keyA]); // resolves: the taxonomy said stop
+    await engine.drain([keyA]);
 
     expect(readQueue(keyA).map((e) => e.clientKey)).toEqual([e1.clientKey]);
     expect(engine.getNoticeSet()).toEqual([{ kind: "auth_required" }]);
@@ -601,10 +584,10 @@ describe("notices are sticky (a surface that mounts later still reads them)", ()
     engine.dismissNotice({ kind: "auth_required" });
     expect(engine.getNoticeSet()).toEqual([]);
 
-    await engine.drain([keyA]); // still signed out: raised again
+    await engine.drain([keyA]);
     expect(engine.getNoticeSet()).toEqual([{ kind: "auth_required" }]);
     global.fetch = vi.fn(async (_url: string, init: RequestInit = {}) => respondCreated(init)) as unknown as typeof fetch;
-    await engine.drain([keyA]); // signed back in: the 2xx resolves it
+    await engine.drain([keyA]);
     expect(engine.getNoticeSet()).toEqual([]);
     expect(readQueue(keyA)).toEqual([]);
   });
@@ -617,14 +600,14 @@ describe("notices are sticky (a surface that mounts later still reads them)", ()
     await enqueue(keyB, stale());
     await engine.drain([keyA, keyB]);
 
-    expect(engine.getNoticeSet()).toHaveLength(2); // parallel drains: order not pinned
+    expect(engine.getNoticeSet()).toHaveLength(2);
     expect(engine.getNoticeSet()).toEqual(
       expect.arrayContaining([
         { kind: "quarantined", count: 1, collectionId: "col_1" },
         { kind: "quarantined", count: 1, collectionId: "col_2" },
       ]),
     );
-    engine.dismissNotice({ kind: "quarantined", count: 1, collectionId: "col_1" }); // keyed by kind + collection
+    engine.dismissNotice({ kind: "quarantined", count: 1, collectionId: "col_1" });
     expect(engine.getNoticeSet()).toEqual([{ kind: "quarantined", count: 1, collectionId: "col_2" }]);
   });
 });
@@ -638,10 +621,10 @@ describe("drain — a recovery caller joining a live drain (purses-w7ss.32)", ()
     ) as unknown as typeof fetch;
     await enqueue(keyA, triage());
 
-    const live = engine.triggerFlush(keyA); // a mid-round drain, request in flight
+    const live = engine.triggerFlush(keyA);
     await vi.waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
     const recovery = engine.drain([keyA], { recovery: true });
-    expect(recovery).toBe(live); // still one drain (F12)
+    expect(recovery).toBe(live);
 
     respond?.(jsonRes(409));
     await recovery;
@@ -665,7 +648,6 @@ describe("drain — a recovery 409 tells waiting answers they never landed (purs
 
     await engine.drain([keyA], { recovery: true });
 
-    // Pre-fix the queue is deleted and the waiter is never resolved.
     await vi.waitFor(() => expect(outcome).toEqual({ status: "rejected", reason: "closed" }));
     expect(window.localStorage.getItem(pendingStorageKey(keyA))).toBeNull();
   });
@@ -678,9 +660,9 @@ describe("notice keys (purses-w7ss.31)", () => {
     global.fetch = vi.fn(async () => jsonRes(409)) as unknown as typeof fetch;
     await enqueue(keyA, triage());
     await enqueue(keyC, triage());
-    await engine.drain([keyA, keyC]); // mid-round: two conflicts, one collection
+    await engine.drain([keyA, keyC]);
 
-    expect(engine.getNoticeSet()).toHaveLength(2); // parallel drains: order not pinned
+    expect(engine.getNoticeSet()).toHaveLength(2);
     expect(engine.getNoticeSet()).toEqual(
       expect.arrayContaining([
         { kind: "session_conflict", sessionId: "sess_1", collectionId: "col_1" },
@@ -767,7 +749,7 @@ describe("awaitAck", () => {
     installAutoFetch();
     const e = triage();
     await enqueue(keyA, e);
-    await engine.triggerFlush(keyA); // ack already landed
+    await engine.triggerFlush(keyA);
     await expect(engine.awaitAck(keyA, e.clientKey)).resolves.toEqual({ status: "created" });
   });
 });
@@ -777,7 +759,7 @@ describe("isInFlight (undo-as-revisit introspection, F19)", () => {
     const engine = await loadEngine();
     const e = triage();
     await enqueue(keyA, e);
-    expect(engine.isInFlight(keyA, e.clientKey)).toBe(false); // queued, not sent
+    expect(engine.isInFlight(keyA, e.clientKey)).toBe(false);
 
     let release!: () => void;
     global.fetch = vi.fn(
@@ -806,11 +788,11 @@ describe("isInFlight (undo-as-revisit introspection, F19)", () => {
 
     const drainP = engine.drain([keyA]);
     await microtasks();
-    expect(engine.isInFlight(keyA, e.clientKey)).toBe(false); // preserved, awaiting retry
+    expect(engine.isInFlight(keyA, e.clientKey)).toBe(false);
     expect(readQueue(keyA)).toHaveLength(1);
 
     installAutoFetch();
-    await vi.advanceTimersByTimeAsync(1_000); // first backoff step
+    await vi.advanceTimersByTimeAsync(1_000);
     await drainP;
     expect(readQueue(keyA)).toEqual([]);
   });

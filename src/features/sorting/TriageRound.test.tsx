@@ -15,9 +15,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/collections/bags/sort",
 }));
 
-// The flusher is mocked (call counts / ordering); the queue module stays REAL so
-// persist-before-advance is asserted against actual localStorage writes.
-const NO_NOTICES: readonly never[] = []; // stable snapshot for useSyncExternalStore
+const NO_NOTICES: readonly never[] = [];
 const flusher = vi.hoisted(() => ({
   triggerFlush: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   drain: vi.fn(() => Promise.resolve()),
@@ -91,7 +89,6 @@ describe("feelings phase: answers advance optimistically", () => {
   it("announces the saved tier in the live region that existed before the tap (SC 4.1.3)", async () => {
     const user = userEvent.setup();
     renderRound();
-    // The answer announcer, not the round's (always-mounted, empty) notice region.
     const announcer = () => screen.getAllByRole("status").find((el) => el.classList.contains("sr-only"));
     const region = announcer();
     await user.click(screen.getByRole("button", { name: "Love", exact: true }));
@@ -254,7 +251,6 @@ describe("feelings phase: numberless progress", () => {
     await user.click(screen.getByRole("button", { name: /^not yet/i }));
     expect(await screen.findByText("2 of 2 placed")).toBeInTheDocument();
     expect(screen.queryByText(/decided so far/)).not.toBeInTheDocument();
-    // One voice per tap: the answer is announced, the count is read on demand.
     expect(screen.getByText("2 of 2 placed")).not.toHaveAttribute("aria-live");
   });
 
@@ -308,7 +304,6 @@ describe("feelings phase: storage fallback (F18)", () => {
     await user.click(screen.getByRole("button", { name: "Love", exact: true }));
     expect(await screen.findByText(/give it another try in a moment/i)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Bag A" })).toBeInTheDocument();
-    // Announced only once the answer is safe — this one is not.
     expect(screen.queryByText("Love — saved.")).not.toBeInTheDocument();
   });
 });

@@ -13,7 +13,6 @@ async function assertPhotosWrite(collectionId: string): Promise<string> {
     throw new HttpError("Unauthorized", 401);
   }
   const db = getDb();
-  // photos:write = curator — any curator may upload pool photos (full-curator model).
   const access = await requireApiCapability(db, collectionId, session.user.id, "photos:write");
   if (access instanceof NextResponse) {
     throw new HttpError(access.status === 404 ? "Not found" : "Forbidden", access.status);
@@ -32,7 +31,6 @@ export async function POST(
       body,
       request: req,
       onBeforeGenerateToken: async () => {
-        // User request: cookies present → authorize and capture the uploader.
         const uploadedBy = await assertPhotosWrite(id);
         return {
           allowedContentTypes: [...POOL_ALLOWED_CONTENT_TYPES],
@@ -42,7 +40,6 @@ export async function POST(
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
-        // Blob callback: NO session. Trust only the signed tokenPayload.
         if (!tokenPayload) {
           throw new Error("Missing token payload");
         }

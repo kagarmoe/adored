@@ -1,7 +1,5 @@
 import type { RankBucket } from "@/types/domain";
 
-// Single source of truth for partitioning ranked results into "loved" vs "onward".
-// Reuses the domain RankBucket union so the results page and the data layer agree.
 export type Bucket = RankBucket;
 
 export const LOVED_BUCKETS = ["top", "high", "medium"] as const;

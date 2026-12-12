@@ -158,7 +158,6 @@ describe("ItemService.createItemsFromPoolEach", () => {
       name: "PoolGroupError",
       code: "conflict",
     });
-    // both items (the committed first + the raced second) are softDeleted
     expect(itemRepo.softDelete).toHaveBeenCalledWith("item_A");
     expect(itemRepo.softDelete).toHaveBeenCalledWith("item_B");
   });
@@ -185,7 +184,7 @@ describe("ItemService.reassignPhotos", () => {
     const { itemRepo, photoRepo } = makeRepos();
     photoRepo.findByIds.mockResolvedValue([photo("p1", "itemA")]);
     itemRepo.findById.mockResolvedValue({ id: "itemB", collectionId: "c1", number: 4 });
-    photoRepo.findByItem.mockResolvedValue([]); // sources/target reconciled to nothing notable
+    photoRepo.findByItem.mockResolvedValue([]);
     const service = new ItemService(itemRepo, photoRepo);
 
     const result = await service.reassignPhotos("c1", ["p1"], { type: "item", itemId: "itemB" });
@@ -209,7 +208,7 @@ describe("ItemService.reassignPhotos", () => {
 
   it('conflict when findByIds returns fewer than requested', async () => {
     const { itemRepo, photoRepo } = makeRepos();
-    photoRepo.findByIds.mockResolvedValue([photo("p1", "itemA")]); // only 1 of 2
+    photoRepo.findByIds.mockResolvedValue([photo("p1", "itemA")]);
     const service = new ItemService(itemRepo, photoRepo);
 
     await expect(service.reassignPhotos("c1", ["p1", "p2"], { type: "new" })).rejects.toMatchObject({
@@ -234,7 +233,6 @@ describe("ItemService.reassignPhotos", () => {
 
   it('reconciles a source whose hero moved away by promoting its first remaining photo', async () => {
     const { itemRepo, photoRepo } = makeRepos();
-    // Move p1 (itemA's hero) to the pool; itemA keeps p2 (no hero) afterward.
     photoRepo.findByIds.mockResolvedValue([photo("p1", "itemA", true)]);
     photoRepo.findByItem.mockResolvedValue([photo("p2", "itemA", false)]);
     const service = new ItemService(itemRepo, photoRepo);
@@ -248,7 +246,7 @@ describe("ItemService.reassignPhotos", () => {
   it('does not promote a hero when a source still has one', async () => {
     const { itemRepo, photoRepo } = makeRepos();
     photoRepo.findByIds.mockResolvedValue([photo("p1", "itemA")]);
-    photoRepo.findByItem.mockResolvedValue([photo("p2", "itemA", true)]); // still has a hero
+    photoRepo.findByItem.mockResolvedValue([photo("p2", "itemA", true)]);
     const service = new ItemService(itemRepo, photoRepo);
 
     await service.reassignPhotos("c1", ["p1"], { type: "pool" });

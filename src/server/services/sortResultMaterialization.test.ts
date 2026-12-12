@@ -115,7 +115,6 @@ describe("cloneItemsFrom", () => {
       { itemId: "a", computedRank: 0, computedBucket: "top" },
       { itemId: "b", computedRank: 1, computedBucket: "low" },
     ]);
-    // The create-input shape carries no manual fields (repo hard-codes them null).
     for (const c of cloned) {
       expect(c).not.toHaveProperty("manualRank");
       expect(c).not.toHaveProperty("manualBucket");
@@ -155,13 +154,11 @@ describe("applyPins (spec §4: a pinned piece does not move with later pair answ
 });
 
 describe("placePin (spec §4: a hand move is the splice the list shows)", () => {
-  // The server's pins after a move, laid out the way the Ranking reads them.
   const afterMove = (derived: string[], pins: Pin[], itemId: string, position: number) => {
     const moved = placePin(derived, pins, itemId, position);
     const kept = pins.filter((p) => !moved.has(p.itemId));
     return lay(derived, [...kept, ...[...moved].map(([id, pos]) => pin(id, pos, 1))]);
   };
-  // Every loved piece pinned in place — what Make a revision leaves behind.
   const dense = ["A", "B", "C", "D", "E"].map((id, i) => pin(id, i + 1));
 
   it("moves a piece down one in a fully pinned list without wrapping", () => {

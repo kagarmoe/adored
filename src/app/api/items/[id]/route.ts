@@ -14,7 +14,6 @@ export async function GET(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // items:read = curator. Default resolution (no includeDeleted) — soft-deleted → 404.
     const item = await requireApiItemCapability(db, id, user.id, "items:read");
     if (item instanceof NextResponse) return item;
     return NextResponse.json(item);
@@ -31,7 +30,6 @@ export async function PATCH(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // items:write = curator. Default resolution — soft-deleted → 404.
     const item = await requireApiItemCapability(db, id, user.id, "items:write");
     if (item instanceof NextResponse) return item;
 
@@ -51,12 +49,9 @@ export async function DELETE(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // items:write = curator. Default resolution — soft-deleted → 404.
     const item = await requireApiItemCapability(db, id, user.id, "items:write");
     if (item instanceof NextResponse) return item;
 
-    // Soft-delete + audit in ONE transaction via ItemSoftDeleteService: a
-    // committed delete always has exactly one audit row (purses-wfgj).
     const deleted = await ItemSoftDeleteService.fromDb(db).softDeleteWithAudit(item, user.id);
 
     return NextResponse.json({ message: "Item deleted", item: deleted });

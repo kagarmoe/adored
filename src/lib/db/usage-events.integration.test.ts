@@ -1,16 +1,3 @@
-// Real-DB integration proof for the ONE definition of "the curator's decision
-// log" (Epic R PR 1, spec §2.6):
-//   loadCuratorDecisionEvents(sessionRepo, decisionRepo, collection, curator)
-//   DecisionController.listForCurator(collection, curator)  → same helper
-//
-// Usage is a per-curator, WHOLE-LOG fact (D3 latest-wins, D7 multi-device): an
-// item answered in session 1 must never be re-asked by session 2's queue. These
-// cases pin: per-curator isolation, cross-session accumulation, and that the
-// controller read and the recompute's read resolve to the SAME event set.
-//
-// Seeds directly via SessionRepository/ItemRepository/DecisionEventRepository
-// (no route import needed — this is a controller/helper-level seam). getDb is
-// mocked to the test pool so any transitive @/lib/db import is inert.
 // @vitest-environment node
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
@@ -52,7 +39,6 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
     await closeDb();
   });
 
-  // ── seeding helpers ───────────────────────────────────────────────────────
   function repos() {
     const { db } = getTestDb();
     return {
@@ -72,9 +58,6 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
   }
 
   async function completeSession(sessionId: string) {
-    // Free the (collection, curator) partial-index slot so the SAME curator can
-    // open a second session in the SAME collection — completed rows are still
-    // read by findByCollectionAndCurator (deletedAt IS NULL).
     const { db } = getTestDb();
     await db.update(sessionsTable).set({ status: "completed" }).where(eq(sessionsTable.id, sessionId));
   }
@@ -97,7 +80,6 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
 
   const idSet = (events: { id: string }[]) => new Set(events.map((e) => e.id));
 
-  // ── Per-curator isolation ─────────────────────────────────────────────────
   it("listForCurator returns ONLY the queried curator's events; deriveUsage never leaks the other curator's items", async () => {
     const { db } = repos();
     const collectionId = await seedBareCollection(curatorA);
@@ -118,14 +100,12 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
     expect(idSet(forA)).toEqual(new Set([evtA.id]));
     expect(idSet(forB)).toEqual(new Set([evtB.id]));
 
-    // deriveUsage over A's log knows A's item, never B's.
     const liveIds = new Set([itemA.id, itemB.id]);
     const usageA = deriveUsage(forA, liveIds);
     expect(usageA.has(itemA.id)).toBe(true);
     expect(usageA.has(itemB.id)).toBe(false);
   });
 
-  // ── Cross-session accumulation ────────────────────────────────────────────
   it("a usage answer in session 1 is visible in listForCurator after session 2 opens; deriveUsage marks it known", async () => {
     const { db } = repos();
     const collectionId = await seedBareCollection(curatorA);
@@ -133,7 +113,6 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
 
     const session1 = await seedSession(collectionId, curatorA);
     const usageEvt = await seedUsage(session1.id, item.id, "uses");
-    // Session 1 must be terminal before session 2 can open in the same slot.
     await completeSession(session1.id);
     const session2 = await seedSession(collectionId, curatorA);
     expect(session2.id).not.toBe(session1.id);
@@ -141,21 +120,16 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
     const log = await DecisionController.fromDb(db).listForCurator(collectionId, curatorA);
     expect(idSet(log)).toContain(usageEvt.id);
 
-    // The item is usage-known from the cross-session log — a session-2 queue
-    // that filters on this would exclude it (composition proven in Task 12).
     const usage = deriveUsage(log, new Set([item.id]));
     expect(usage.get(item.id)).toBe("uses");
   });
 
-  // ── Same log as the recompute (behavioral id-set comparison) ──────────────
   it("listForCurator resolves to exactly the event set loadCuratorDecisionEvents loads for the recompute", async () => {
     const { db, sessionRepo, decisionRepo } = repos();
     const collectionId = await seedBareCollection(curatorA);
     const item1 = await seedItem(collectionId, "Bag 1");
     const item2 = await seedItem(collectionId, "Bag 2");
 
-    // Two sessions (session 1 completed, session 2 active) — the helper must
-    // flatten across both; a session-scoped read would miss one.
     const session1 = await seedSession(collectionId, curatorA);
     const e1 = await seedTriage(session1.id, item1.id, "top");
     await completeSession(session1.id);
@@ -164,10 +138,7 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
 
     const expected = new Set([e1.id, e2.id]);
 
-    // The controller (round page) read.
     const viaController = await DecisionController.fromDb(db).listForCurator(collectionId, curatorA);
-    // The SAME helper PreferenceStateService.loadDecisionEvents now delegates to
-    // (the recompute's read) — identical entry point, proven behaviorally.
     const viaHelper = await loadCuratorDecisionEvents(sessionRepo, decisionRepo, collectionId, curatorA);
 
     expect(idSet(viaController)).toEqual(expected);
@@ -176,13 +147,6 @@ describeDb("the curator's decision log (loadCuratorDecisionEvents / listForCurat
   });
 });
 
-// Real-DB integration proof that the SINGLE decisions route accepts `usage`
-// (spec §2.3): the event persists on the shipped pipeline (gate ladder, advisory
-// lock, clientKey idempotency) but usage NEVER recomputes preferences and NEVER
-// clears a disposition — the two invariants that separate usage from triage.
-//
-// Mocks ONLY the true boundaries: auth (drive the curator) and getDb (test
-// pool). Un-mocked: route -> controller/repo -> pg.
 describeDb("single decisions route accepts usage (route -> controller -> repo -> DB)", () => {
   let ownerId: string;
 
@@ -208,7 +172,6 @@ describeDb("single decisions route accepts usage (route -> controller -> repo ->
     });
   }
 
-  // Seed a collection + one item + an active session owned by ownerId.
   async function seedActiveSession(name = "The bag") {
     const { db } = getTestDb();
     const collectionId = await seedBareCollection(ownerId);
@@ -217,10 +180,6 @@ describeDb("single decisions route accepts usage (route -> controller -> repo ->
     return { db, collectionId, item, sortSession };
   }
 
-  // The recompute observable (borrowed from decision-batch.integration.test.ts):
-  // every recompute clears every orderRank + bulk-upserts the whole set, both
-  // stamping updatedAt — so a byte-identical snapshot proves ZERO recomputes ran.
-  // This is the row observable, never a mock spy.
   async function prefsSnapshot(db: unknown, collectionId: string, curatorId: string) {
     const rows = await new CollectionPreferenceItemRepository(db as never).findByCollection(
       collectionId,
@@ -255,19 +214,14 @@ describeDb("single decisions route accepts usage (route -> controller -> repo ->
     const { db, collectionId, item, sortSession } = await seedActiveSession();
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // Seed one triage first so preference rows exist to snapshot.
     const triageRes = await postDecision(
       usageReq(sortSession.id, { type: "triage", decision: { itemId: item.id, result: "top" } }) as never,
       { params: Promise.resolve({ id: sortSession.id }) } as never,
     );
     expect(triageRes.status).toBe(201);
     const snapshot = await prefsSnapshot(db, collectionId, ownerId);
-    // Guard against a vacuous pass: the snapshot must be NON-EMPTY, else a
-    // vanished seed would make byte-identity trivially true.
     expect(snapshot).not.toBe("[]");
 
-    // Sleep so a spurious recompute's JS-clock updatedAt could not collide with
-    // the triage's millisecond.
     await sleep(5);
     const usageRes = await postDecision(
       usageReq(sortSession.id, { type: "usage", decision: { itemId: item.id, result: "not_uses" } }) as never,
@@ -275,13 +229,11 @@ describeDb("single decisions route accepts usage (route -> controller -> repo ->
     );
     expect(usageRes.status).toBe(201);
 
-    // Byte-identical preference rows: zero recomputes ran for the usage POST.
     expect(await prefsSnapshot(db, collectionId, ownerId)).toBe(snapshot);
   });
 
   it("no disposition cleared: a usage POST on a set_aside item → 201 and the disposition row survives", async () => {
     const { db, collectionId, item, sortSession } = await seedActiveSession();
-    // The disposed-then-usage-answered pin: usage must NOT run the triage bringBack.
     await new ItemDispositionRepository(db).upsert({
       collectionId,
       curatorId: ownerId,

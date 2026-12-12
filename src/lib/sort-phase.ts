@@ -39,8 +39,6 @@ export function chooseSortPhase(input: SortPhaseInput): SortPhase {
     return { kind: "feelings", queue, progress: { done: placed.size, total: placed.size + active } };
   }
 
-  // The same insertion engine and comparable set (Love + Like) the recompute
-  // runs, so the screen asks the question the stored order is waiting on.
   const comparable = selectComparableItems(items, preferences);
   const byId = new Map(comparable.map((i) => [i.id, i]));
   const { order, nextPair } = deriveOrder(

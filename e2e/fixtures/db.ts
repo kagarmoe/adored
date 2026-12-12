@@ -4,18 +4,10 @@ import { sql, getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@/lib/db/schema";
 
-// Single source of truth for the ephemeral test DB connection. Shared with
-// playwright.config.ts so the app-under-test and the truncate/seed fixtures
-// can never target different databases.
 export const TEST_DATABASE_URL =
   process.env.DATABASE_URL_TEST ??
   "postgresql://postgres:test@localhost:5433/app_test";
 
-// Safety guard, fail-CLOSED: e2e may ONLY talk to a local ephemeral Postgres.
-// An allowlist (host must be localhost/127.0.0.1) is correct-by-construction —
-// any real database (Neon prod/dev, staging, a recreated branch with a new
-// host) is refused, not just three known hostnames. This protects against
-// resetDb()'s TRUNCATE ever hitting a real DB.
 const ALLOWED_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 function testConnectionString(): string {
@@ -38,9 +30,6 @@ function testConnectionString(): string {
   return url;
 }
 
-// Truncate every table the drizzle schema defines — derived from the schema
-// object so it never drifts when a table is added. CASCADE handles FK order;
-// identifiers are quoted to survive reserved words ("user").
 function schemaTableNames(): string[] {
   return (Object.values(schema) as unknown[])
     .filter((v): v is PgTable => is(v, PgTable))

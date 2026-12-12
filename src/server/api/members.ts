@@ -30,7 +30,6 @@ export class MemberController {
 
   async addMember(collectionId: string, data: unknown): Promise<CollectionMembership> {
     const parsed = CreateMemberSchema.parse(data);
-    // New members always start as curator; flags use DB column defaults.
     return this.membershipRepo.create({
       collectionId,
       userId: parsed.userId,
@@ -46,8 +45,6 @@ export class MemberController {
     return membership;
   }
 
-  // updateMember removed (purses-2wzz): PATCH /members/[mid] had no UI caller and
-  // members have no editable fields under the role model.
 
   async removeMember(membershipId: string): Promise<void> {
     const membership = await this.membershipRepo.findById(membershipId);

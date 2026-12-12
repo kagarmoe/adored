@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { classifyDbError, logDbError } from "./db-error-log";
 
-// logDbError is the production DB failure sink. It must classify pg error
-// codes, emit one structured greppable console.error with ids only, and never
-// throw. External analytics sinks are intentionally absent.
 
 function pgError(code: string, wrapped = false): Error {
   const err = new Error("boom");

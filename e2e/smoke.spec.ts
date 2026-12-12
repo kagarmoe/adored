@@ -5,15 +5,10 @@ import {
   hasHorizontalOverflow,
 } from "./fixtures/ui";
 
-// Unauthenticated routing/redirect smoke. Runs WITHOUT the shared storageState
-// so the user is logged out. Behavioral assertions only — they must hold on
-// every viewport (tablet/phone/desktop), so no fixed-layout checks here.
 test.use({ storageState: LOGGED_OUT });
 
 test("/ redirects to /login when logged out", async ({ page }) => {
   await page.goto("/");
-  // withAuth redirects protected routes to the signIn page (with a callbackUrl
-  // query param), so match /login as a prefix, not exact equality.
   await expect(page).toHaveURL(ROUTE.login);
 });
 
@@ -36,8 +31,6 @@ test("/login renders the Google-only auth surface without overflow", async ({
   await expect(page.getByPlaceholder("you@example.com")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /create an account/i })).toHaveCount(0);
 
-  // Nothing overflows the viewport horizontally (behavioral responsiveness
-  // check that holds on all three viewports).
   expect(await hasHorizontalOverflow(page), "page overflows horizontally").toBe(
     false,
   );

@@ -6,7 +6,6 @@ import { Input } from "./Input";
 describe("Input", () => {
   it("associates the visible label with the input (queryable by label text)", () => {
     render(<Input label="Display name" value="" onChange={() => {}} />);
-    // Fails today: no htmlFor/id, so getByLabelText finds nothing.
     expect(screen.getByLabelText("Display name")).toBeInstanceOf(HTMLInputElement);
   });
 

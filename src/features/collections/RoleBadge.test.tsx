@@ -6,7 +6,6 @@ import { RoleBadge } from "./RoleBadge";
 it("renders an Owner badge on the role token, not a tier token", () => {
   const { container } = render(<RoleBadge role="owner" />);
   expect(screen.getByText("Owner")).toBeInTheDocument();
-  // identity, not the value-ramp: must use the role variant, never tier-* tokens
   expect(container.querySelector(".bg-content-deeper")).not.toBeNull();
   expect(
     container.querySelector(".bg-tier-love, .bg-tier-like, .bg-tier-maybe, .bg-tier-onward"),
@@ -16,7 +15,6 @@ it("renders an Owner badge on the role token, not a tier token", () => {
 it("treats any non-owner role as Curator", () => {
   const { container } = render(<RoleBadge role="curator" />);
   expect(screen.getByText("Curator")).toBeInTheDocument();
-  // identity, not the value-ramp: must use the role variant, never tier-* tokens
   expect(container.querySelector(".bg-content-soft")).not.toBeNull();
   expect(
     container.querySelector(".bg-tier-love, .bg-tier-like, .bg-tier-maybe, .bg-tier-onward"),

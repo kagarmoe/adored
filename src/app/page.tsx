@@ -5,8 +5,6 @@ import Link from "next/link";
 export default async function Home() {
   const session = await getSession();
 
-  // Authenticated visitors skip the marketing landing and go straight to their
-  // collections.
   if (session?.user) {
     redirect("/collections");
   }

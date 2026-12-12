@@ -94,24 +94,20 @@ describeDb("bespoke curator-private guards — consistency (purses-j9qf Task 3)"
       status: "draft",
     });
 
-    // absent resource → 404 (resolves before any authz).
     const absent = await requireApiResultAccess(db, "res_does_not_exist", ownerId);
     expect(absent).toBeInstanceOf(NextResponse);
     expect(statusOf(absent)).toBe(404);
 
-    // authenticated stranger (no membership) → 403 or 404, never 500/200.
     const strangerId = await seedUserRow("bespoke-stranger");
     const stranger = await requireApiResultAccess(db, result.id, strangerId);
     expect(stranger).toBeInstanceOf(NextResponse);
     expect([403, 404]).toContain(statusOf(stranger));
 
-    // member of the collection but NOT the result's curator → 403 (curator-scope).
     const memberId = await addCurator(collectionId);
     const member = await requireApiResultAccess(db, result.id, memberId);
     expect(member).toBeInstanceOf(NextResponse);
     expect(statusOf(member)).toBe(403);
 
-    // Positive control: the owning curator resolves the result (guard returns it, not a Response).
     const ok = await requireApiResultAccess(db, result.id, ownerId);
     expect(ok).not.toBeInstanceOf(NextResponse);
     expect((ok as { id: string }).id).toBe(result.id);
@@ -128,18 +124,14 @@ describeDb("bespoke curator-private guards — consistency (purses-j9qf Task 3)"
       return getSessionRoute(req, { params: Promise.resolve({ id: sessionId }) });
     };
 
-    // absent session → 404.
     expect((await call(ownerId, "ses_does_not_exist")).status).toBe(404);
 
-    // authenticated stranger (non-member) → 403 or 404, never 500/200.
     const strangerId = await seedUserRow("bespoke-stranger");
     expect([403, 404]).toContain((await call(strangerId, session.id)).status);
 
-    // member of the collection but NOT the session's curator → 403 (curator-scope).
     const memberId = await addCurator(collectionId);
     expect((await call(memberId, session.id)).status).toBe(403);
 
-    // Positive control: the owning curator gets 200.
     expect((await call(ownerId, session.id)).status).toBe(200);
   });
 });

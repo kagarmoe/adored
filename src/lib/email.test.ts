@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// email.ts constructs a Resend client lazily from RESEND_API_KEY and caches the
-// module-level singleton. To exercise the key-set vs key-unset paths we stub
-// process.env, vi.resetModules() to clear caches, and dynamically import a fresh
-// copy per test. The `resend` package is mocked so no network I/O ever happens.
 
 const ORIGINAL_ENV = process.env;
 const sendMock = vi.fn();

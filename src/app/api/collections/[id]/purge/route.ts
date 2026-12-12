@@ -8,11 +8,6 @@ import { errorResponse } from "@/server/api/http-errors";
 
 const ConfirmSchema = z.object({ confirm: z.string() });
 
-// Permanent owner-only cascade purge. Order matters for security: authenticate,
-// resolve the collection INCLUDING soft-deleted (the canonical path is
-// DELETE -> purge), gate as the OWNER, and ONLY THEN parse the confirm body —
-// which must echo the exact collection name. A non-owner with any body gets
-// 403/404, never a 400 that leaks the collection's existence or name.
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

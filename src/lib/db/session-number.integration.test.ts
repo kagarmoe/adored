@@ -39,13 +39,11 @@ describeDb("session number allocation (repo -> DB)", () => {
     const collection = await newCollection("u_a");
     const repo = new SessionRepository(db);
 
-    // sessions_active_unique caps one session per (collection, curator), so vary curators.
     const s1 = await repo.create({ collectionId: collection.id, curatorId: "u_a" });
     const s2 = await repo.create({ collectionId: collection.id, curatorId: "u_b" });
     expect(s1.number).toBe(1);
     expect(s2.number).toBe(2);
 
-    // A second collection numbers independently.
     const other = await newCollection("u_a");
     const s3 = await repo.create({ collectionId: other.id, curatorId: "u_a" });
     expect(s3.number).toBe(1);
@@ -73,11 +71,11 @@ describeDb("session number allocation (repo -> DB)", () => {
     const c2 = await newCollection("u_a");
     const repo = new SessionRepository(db);
     const a1 = await repo.create({ collectionId: c1.id, curatorId: "u_a" });
-    await repo.create({ collectionId: c1.id, curatorId: "u_b" }); // other curator, same collection
-    await repo.create({ collectionId: c2.id, curatorId: "u_a" }); // same curator, other collection
+    await repo.create({ collectionId: c1.id, curatorId: "u_b" });
+    await repo.create({ collectionId: c2.id, curatorId: "u_a" });
 
     const mine = await repo.findByCollectionAndCurator(c1.id, "u_a");
-    expect(mine.map((s) => s.id)).toEqual([a1.id]); // only u_a's session in c1
+    expect(mine.map((s) => s.id)).toEqual([a1.id]);
 
     await repo.softDelete(a1.id);
     expect(await repo.findByCollectionAndCurator(c1.id, "u_a")).toHaveLength(0);

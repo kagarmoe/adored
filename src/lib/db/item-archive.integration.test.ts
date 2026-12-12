@@ -1,6 +1,4 @@
 // @vitest-environment node
-// Archive = soft delete. One real-DB crossing: the live read drops the item, the
-// Archived read returns it, a saved ranking keeps its row, restore undoes it.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";

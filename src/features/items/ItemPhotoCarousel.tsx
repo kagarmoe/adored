@@ -21,7 +21,6 @@ interface ItemPhotoCarouselProps {
   itemName: string;
 }
 
-// What a server refresh can change about the list; a change re-seeds local state.
 const signature = (ps: CarouselPhoto[]) =>
   ps.map((p) => `${p.id}:${p.isHero ? 1 : 0}:${String(p.updatedAt)}`).join();
 
@@ -37,9 +36,6 @@ export function ItemPhotoCarousel({
 }: ItemPhotoCarouselProps) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  // Local copy so Make cover / Delete respond instantly. A refresh that brings a
-  // different list (new uploads, a server-promoted cover) re-seeds it in place —
-  // never a remount, so an open uploader keeps its per-file status.
   const [photos, setPhotos] = useState(incoming);
   const [seen, setSeen] = useState(() => signature(incoming));
   if (signature(incoming) !== seen) {
@@ -51,7 +47,6 @@ export function ItemPhotoCarousel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  // A swipe must not also count as the tap that opens the viewer.
   const swiped = useRef(false);
   const [viewing, setViewing] = useState(false);
   const viewButtonRef = useRef<HTMLButtonElement>(null);
@@ -65,7 +60,6 @@ export function ItemPhotoCarousel({
   const current = Math.min(index, Math.max(0, photos.length - 1));
   const go = (i: number) => setIndex(Math.min(photos.length - 1, Math.max(0, i)));
 
-  // The strip's last button is always "+ Add photos", so there is always a focus home.
   const focusStrip = (i: number) =>
     requestAnimationFrame(() => {
       const buttons = stripRef.current?.querySelectorAll<HTMLElement>("[data-strip-focus]");
@@ -74,7 +68,7 @@ export function ItemPhotoCarousel({
 
   const inFlight = useRef(false);
   async function send(request: () => Promise<Response>, done: () => void) {
-    if (inFlight.current) return; // a double tap before `busy` renders is a no-op
+    if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -115,7 +109,6 @@ export function ItemPhotoCarousel({
         }),
       () => {
         setPhotos((prev) => prev.filter((q) => q.id !== p.id));
-        // An earlier photo going shouldn't change which one is in view.
         if (i < current) setIndex(current - 1);
         setConfirmingId(null);
         focusStrip(i);
@@ -262,7 +255,6 @@ export function ItemPhotoCarousel({
         tabIndex={0}
         className="rounded-card outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         onKeyDown={(e) => {
-          // React bubbles keys from the portalled zoom viewer through here.
           if (!e.currentTarget.contains(e.target as Node)) return;
           if (e.key === "ArrowLeft") {
             e.preventDefault();
@@ -277,8 +269,6 @@ export function ItemPhotoCarousel({
           data-testid="carousel-stage"
           className="relative aspect-4/3 touch-pan-y overflow-hidden rounded-card bg-glass"
           onTouchStart={(e) => {
-            // React bubbles touches from the portalled zoom viewer through here; only
-            // a touch that is really on the stage counts as a swipe.
             const t = e.changedTouches[0];
             swiped.current = false;
             touchStart.current = e.currentTarget.contains(e.target as Node)
@@ -292,11 +282,8 @@ export function ItemPhotoCarousel({
             const t = e.changedTouches[0];
             const dx = t.clientX - start.x;
             const dy = (t.clientY ?? 0) - start.y;
-            // A mostly-vertical flick is a page scroll, not a swipe.
             if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
               swiped.current = true;
-              // The synthetic click a swipe can produce lands in this same task; a
-              // real swipe produces none, so clear the flag before the next input.
               setTimeout(() => {
                 swiped.current = false;
               }, 0);

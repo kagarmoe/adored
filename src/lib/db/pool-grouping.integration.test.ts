@@ -8,9 +8,6 @@ import { ItemService, PoolGroupError } from "@/server/services/ItemService";
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam test: real ItemService -> real ItemRepository/PhotoRepository
-// -> the local test DB. Exercises the create -> assign -> count-guard flow end
-// to end with no mocks between the service and Postgres.
 describeDb("pool grouping seam (service -> repo -> DB)", () => {
   let userId: string;
   let collectionId: string;

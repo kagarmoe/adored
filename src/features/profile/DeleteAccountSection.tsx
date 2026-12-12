@@ -9,11 +9,6 @@ interface DeleteAccountSectionProps {
   email: string;
 }
 
-// Self-scoped permanent account delete. DELETE /api/users/me takes no body and
-// acts on session.user.id (no IDOR). Owned collections are total-erase — they're
-// deleted for every co-curator too, so the confirm copy must say so. Strong guard:
-// the user retypes their own email (shown on this screen) before the final button
-// enables. On success the JWT session is dead, so we signOut() rather than push.
 export function DeleteAccountSection({ email }: DeleteAccountSectionProps) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -25,8 +20,6 @@ export function DeleteAccountSection({ email }: DeleteAccountSectionProps) {
 
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
 
-  // When the confirm step appears, move focus into the email field so a keyboard
-  // user isn't dropped and a screen reader announces the new step.
   useEffect(() => {
     if (confirming) inputRef.current?.focus();
   }, [confirming]);
@@ -39,7 +32,6 @@ export function DeleteAccountSection({ email }: DeleteAccountSectionProps) {
     try {
       const res = await fetch("/api/users/me", { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
-      // The account is gone — end the (now-dead) session and land on login.
       await signOut();
       router.push("/login");
     } catch {

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 
-// Fresh module per test: the fallback mutex chain is module-level state.
 async function loadWithWebLock() {
   vi.resetModules();
   const mod = await import("./web-lock");
@@ -28,7 +27,7 @@ describe("withWebLock (in-realm fallback — jsdom has no navigator.locks)", () 
     });
     await Promise.resolve();
     await Promise.resolve();
-    expect(log).toEqual(["1-in"]); // 2 must not enter while 1 holds the lock
+    expect(log).toEqual(["1-in"]);
     release();
     await Promise.all([p1, p2]);
     expect(log).toEqual(["1-in", "1-out", "2-in"]);
@@ -47,7 +46,7 @@ describe("withWebLock (in-realm fallback — jsdom has no navigator.locks)", () 
       log.push("b-in");
     });
     await p2;
-    expect(log).toEqual(["a-in", "b-in"]); // b ran while a still held its own lock
+    expect(log).toEqual(["a-in", "b-in"]);
     release();
     await p1;
   });

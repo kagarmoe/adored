@@ -7,7 +7,6 @@ import {
   isWelcomeDismissed,
 } from "./dismissal";
 
-// jsdom exposes a writable document.cookie; clear it between tests.
 afterEach(() => {
   document.cookie = `${DISMISS_KEY}=; path=/; max-age=0`;
 });

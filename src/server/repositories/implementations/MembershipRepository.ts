@@ -26,10 +26,6 @@ export class MembershipRepository {
     userId: string;
     role?: "owner" | "curator";
   }): Promise<CollectionMembership | null> {
-    // onConflictDoNothing on the (collection_id, user_id) unique index: a
-    // duplicate insert is a no-op that raises NO error, so this is safe to call
-    // inside a transaction (postgres-js would otherwise latch a 23505 error and
-    // roll back the whole tx at scope end). Returns null when nothing was inserted.
     const [mem] = await this.db
       .insert(membershipsTable)
       .values(this.toInsertValues(data))
@@ -78,11 +74,6 @@ export class MembershipRepository {
   }
 
   async findByCollection(collectionId: string): Promise<CollectionMembership[]> {
-    // LEFT JOIN the user table so each accepted member carries the person-side
-    // name + email the Members screen renders (avatar initial + email line).
-    // The base memberships table holds only user_id; without this join those
-    // optional fields stay undefined. LEFT (not INNER) so a membership whose
-    // user row somehow went missing still lists, just without name/email.
     const rows = await this.db
       .select({
         membership: membershipsTable,
@@ -100,9 +91,6 @@ export class MembershipRepository {
   }
 
   async update(id: string, _data: Partial<CollectionMembership>): Promise<CollectionMembership> {
-    // Allow-list: no caller-supplied fields are permitted through membership update.
-    // Role, flags, collectionId, and userId are immutable after creation.
-    // Only updatedAt is written to mark the row touched.
     const [mem] = await this.db
       .update(membershipsTable)
       .set({ updatedAt: new Date() })
@@ -119,9 +107,6 @@ export class MembershipRepository {
     await this.db.delete(membershipsTable).where(eq(membershipsTable.collectionId, collectionId));
   }
 
-  // Delete every membership for the given user across all collections.
-  // Used during account deletion to remove the user's curator memberships in
-  // borrowed collections (after child rows have been removed). Account-deletion only.
   async deleteByUser(userId: string): Promise<void> {
     await this.db.delete(membershipsTable).where(eq(membershipsTable.userId, userId));
   }

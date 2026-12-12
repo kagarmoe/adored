@@ -65,8 +65,6 @@ export class InvitationRepository {
   }
 
   async update(id: string, data: Partial<Invitation>): Promise<Invitation> {
-    // Allow-list: only status and acceptedAt may be updated by callers.
-    // Flags, email, collectionId, and token are immutable after creation.
     const [inv] = await this.db
       .update(invitationsTable)
       .set({
@@ -87,11 +85,6 @@ export class InvitationRepository {
     await this.db.delete(invitationsTable).where(eq(invitationsTable.collectionId, collectionId));
   }
 
-  // Scrub the email (NOT delete the row). Used during account deletion for an
-  // invitation the user accepted in ANOTHER owner's collection: the invitation
-  // belongs to that owner's collection (survives), but its email must no longer
-  // identify the deleted user. Matches by the user's OLD email. Returns the
-  // affected-row count.
   async scrubEmail(oldEmail: string, tombstone: string): Promise<number> {
     const rows = await this.db
       .update(invitationsTable)

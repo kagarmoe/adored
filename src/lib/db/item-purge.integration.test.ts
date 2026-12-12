@@ -1,12 +1,3 @@
-// Un-mocked purge proof: real POST /api/items/[id]/purge route -> ItemPurgeService
-// -> real repos -> ephemeral Postgres. Mocks ONLY the external boundaries: auth
-// (so we can drive owner / member / non-member) and @vercel/blob's `del` (so the
-// blob store isn't actually hit — we assert it WAS called with the right keys).
-//
-// The load-bearing HARD-delete proof is `findByIdIncludingDeleted` returning null
-// after purge: `findById` filters deletedAt, so a null from it is non-distinguishing
-// (a mere soft-delete also makes it null). Only the including-deleted lookup proves
-// the row is physically gone.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -24,7 +15,6 @@ const { mockGetSession, mockBlobDel } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
   mockBlobDel: vi.fn(),
 }));
-// Flat-replace BOTH auth exports from one spy (spread form pulls in nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -88,7 +78,7 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
       itemId: item.id, collectionId, blobKey: HTTP_KEY_B, filename: "b.jpg",
       mimeType: "image/jpeg", fileSize: 1, uploadedBy: ownerId, isHero: false,
     });
-    await photoRepo.softDelete(soft.id); // soft-deleted but its blob must STILL be purged
+    await photoRepo.softDelete(soft.id);
     await new CollectionPreferenceItemRepository(db).create({
       collectionId, curatorId: ownerId, itemId: item.id,
       score: 0.5, confidence: 1, rankBucket: "medium", comparisonCount: 0,
@@ -143,22 +133,16 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
     const res = await purge(purgeReq({ confirm: "PURGE" }) as any, { params: Promise.resolve({ id: itemId }) });
     expect(res.status).toBe(200);
 
-    // HARD-delete proof: gone even when NOT filtering deletedAt.
     expect(await new ItemRepository(db).findByIdIncludingDeleted(itemId)).toBeNull();
     expect(await photoRowCount(itemId)).toBe(0);
     expect(await prefRowCount(itemId)).toBe(0);
 
-    // Only the two http keys are del'd (the non-http one is skipped); the
-    // soft-deleted photo's blob IS included.
     const delledKeys = mockBlobDel.mock.calls.map((c) => c[0]).sort();
     expect(delledKeys).toEqual([HTTP_KEY_A, HTTP_KEY_B].sort());
     expect(delledKeys).not.toContain(NON_HTTP_KEY);
   });
 
   it("(a2) owner purge also removes the item's disposition row (no FK 23503 violation)", async () => {
-    // The item_dispositions FK has NO ON DELETE CASCADE, so a leftover disposition
-    // would block the item hard-delete with a 23503. Seed one (set_aside) for the
-    // owner, then prove the route purge succeeds and the row is gone.
     const { db } = getTestDb();
     const itemId = await seedItemWithChildren();
     await new ItemDispositionRepository(db).upsert({
@@ -167,7 +151,7 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
       itemId,
       disposition: "set_aside",
     });
-    expect(await dispositionRowCount(itemId)).toBe(1); // non-vacuous BEFORE
+    expect(await dispositionRowCount(itemId)).toBe(1);
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
     const res = await purge(purgeReq({ confirm: "PURGE" }) as any, { params: Promise.resolve({ id: itemId }) });
@@ -192,7 +176,6 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
     const res = await purge(purgeReq({ confirm: "PURGE" }) as any, { params: Promise.resolve({ id: itemId }) });
     expect(res.status).toBe(409);
 
-    // Everything survives.
     expect(await new ItemRepository(db).findByIdIncludingDeleted(itemId)).not.toBeNull();
     expect(await photoRowCount(itemId)).toBe(3);
     expect(await prefRowCount(itemId)).toBe(1);
@@ -223,7 +206,6 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
     const memberId = await addMember();
     mockGetSession.mockResolvedValue({ user: { id: memberId } });
 
-    // Malformed JSON body — a non-owner must still get 403, never a 400 oracle.
     const badReq = new Request("http://localhost/api/items/x/purge", {
       method: "POST", headers: { "content-type": "application/json" }, body: "{ not json",
     });
@@ -246,10 +228,6 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
   });
 
   it("(g) a blob `del` failure does NOT fail the purge — DB rows still gone, 200 (best-effort)", async () => {
-    // The blob store is an external best-effort boundary: the DB delete already
-    // committed, so a `del` rejection must be swallowed (Promise.allSettled), not
-    // propagated. A rejected del that 500'd the route would leave the item
-    // un-purgeable forever — the exact failure this regression pins.
     const { db } = getTestDb();
     const itemId = await seedItemWithChildren();
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
@@ -258,12 +236,10 @@ describeDb("POST /api/items/[id]/purge (route -> service -> DB) — purses-u3p",
     const res = await purge(purgeReq({ confirm: "PURGE" }) as any, { params: Promise.resolve({ id: itemId }) });
     expect(res.status).toBe(200);
 
-    // The destructive DB work committed despite the blob failure.
     expect(await new ItemRepository(db).findByIdIncludingDeleted(itemId)).toBeNull();
     expect(await photoRowCount(itemId)).toBe(0);
     expect(await prefRowCount(itemId)).toBe(0);
 
-    // del WAS attempted for both http keys (the failure is on the store side).
     const delledKeys = mockBlobDel.mock.calls.map((c) => c[0]).sort();
     expect(delledKeys).toEqual([HTTP_KEY_A, HTTP_KEY_B].sort());
   });

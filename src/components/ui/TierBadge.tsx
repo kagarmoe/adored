@@ -17,10 +17,10 @@ const tierBadgeVariants = cva(
 );
 
 const TIER_META = {
-  love: { glyph: "●", label: "Love" }, // ●
-  like: { glyph: "◕", label: "Like" }, // ◕
-  maybe: { glyph: "◑", label: "Maybe" }, // ◑
-  onward: { glyph: "○", label: "Onward" }, // ○
+  love: { glyph: "●", label: "Love" },
+  like: { glyph: "◕", label: "Like" },
+  maybe: { glyph: "◑", label: "Maybe" },
+  onward: { glyph: "○", label: "Onward" },
 } as const;
 
 type Tier = keyof typeof TIER_META;
@@ -37,8 +37,6 @@ interface TierBadgeProps
 const TierBadge = React.forwardRef<HTMLSpanElement, TierBadgeProps>(
   ({ tier = "love", showLabel = true, className = "", ...props }, ref) => {
     const meta = TIER_META[tier as Tier];
-    // Glyph-only badges carry the tier in their accessible name — a visible text
-    // label would break the loved ranking's deliberately label-free surface.
     return (
       <span
         ref={ref}

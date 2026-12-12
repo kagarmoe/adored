@@ -9,10 +9,6 @@ interface Props {
   searchParams?: Promise<Record<string, Param>>;
 }
 
-// The collection home is the items grid now (spec §5). Old links keep their view,
-// query and undo notice; anything else is dropped. Only allow-listed values are
-// copied (removed only when id-shaped), never interpolated raw. The guard runs
-// first, inside redirectRetired.
 export default async function ItemsListRedirect({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = (await searchParams) ?? {};

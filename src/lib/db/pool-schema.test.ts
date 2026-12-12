@@ -132,7 +132,6 @@ describeDb("pool-ready schema", () => {
     await db.execute(
       sql`INSERT INTO items (id, collection_id, number, created_at, updated_at) VALUES ('item_nx_1', ${collectionId}, 3, now(), now())`,
     );
-    // soft-deleted item still occupies its number in the unique index
     await db.execute(
       sql`INSERT INTO items (id, collection_id, number, deleted_at, created_at, updated_at) VALUES ('item_nx_2', ${collectionId}, 9, now(), now(), now())`,
     );
@@ -146,11 +145,9 @@ describeDb("pool-ready schema", () => {
     );
     const repo = new PhotoRepository(db);
 
-    // an item to attach one photo to (so it is NOT pooled)
     await db.execute(
       sql`INSERT INTO items (id, collection_id, number, created_at, updated_at) VALUES ('item_p1', ${collectionId}, 1, now(), now())`,
     );
-    // pooled (item_id NULL)
     await repo.create({
       itemId: null,
       collectionId,
@@ -161,7 +158,6 @@ describeDb("pool-ready schema", () => {
       uploadedBy: userId,
       isHero: false,
     });
-    // assigned (NOT pooled)
     await repo.create({
       itemId: "item_p1",
       collectionId,
@@ -172,7 +168,6 @@ describeDb("pool-ready schema", () => {
       uploadedBy: userId,
       isHero: false,
     });
-    // pooled but soft-deleted (excluded)
     const deleted = await repo.create({
       itemId: null,
       collectionId,
@@ -185,7 +180,6 @@ describeDb("pool-ready schema", () => {
     });
     await repo.softDelete(deleted.id);
 
-    // a pooled photo in a DIFFERENT collection (must be excluded)
     await db.execute(
       sql`INSERT INTO collections (id, owner_id, name, status, created_at, updated_at) VALUES ('col_other_pool', ${userId}, 'Other', 'active', now(), now())`,
     );
@@ -316,7 +310,6 @@ describeDb("pool-ready schema", () => {
     await db.execute(
       sql`INSERT INTO items (id, collection_id, number, created_at, updated_at) VALUES ('item_g5', ${collectionId}, 1, now(), now())`,
     );
-    // p1 is pooled but already carries is_hero=true; the assign must flip it off.
     const p1 = await repo.create({ itemId: null, collectionId, blobKey: "h1", filename: "h1.jpg", mimeType: "image/jpeg", fileSize: 1, uploadedBy: userId, isHero: false });
     const p2 = await repo.create({ itemId: null, collectionId, blobKey: "h2", filename: "h2.jpg", mimeType: "image/jpeg", fileSize: 1, uploadedBy: userId, isHero: false });
     await repo.update(p1.id, { isHero: true });
@@ -342,7 +335,6 @@ describeDb("pool-ready schema", () => {
     const del = await repo.create({ itemId: null, collectionId, blobKey: "cd", filename: "d.jpg", mimeType: "image/jpeg", fileSize: 1, uploadedBy: userId, isHero: false });
     await repo.softDelete(del.id);
 
-    // all five ids submitted; only the two genuinely-available ones count
     const n = await repo.countAvailablePooled(collectionId, [a.id, b.id, foreign.id, assigned.id, del.id]);
     expect(n).toBe(2);
   });

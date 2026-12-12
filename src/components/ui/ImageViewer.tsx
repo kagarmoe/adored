@@ -28,7 +28,7 @@ export function ImageViewer({ photo, onClose }: { photo: ViewerPhoto; onClose: (
   const panelRef = useRef<HTMLDivElement>(null);
   const [rotation, setRotation] = useState(photo.rotation);
   const [version, setVersion] = useState(() => new Date(photo.updatedAt).getTime());
-  const [optimisticDeg, setOptimisticDeg] = useState(0); // CSS turn until the rotated bytes load
+  const [optimisticDeg, setOptimisticDeg] = useState(0);
   const [scale, setScale] = useState(MIN_SCALE);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -67,10 +67,9 @@ export function ImageViewer({ photo, onClose }: { photo: ViewerPhoto; onClose: (
   const zoomTo = (next: number) => {
     const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
     setScale(clamped);
-    if (clamped <= MIN_SCALE) setPan({ x: 0, y: 0 }); // panning only matters while zoomed
+    if (clamped <= MIN_SCALE) setPan({ x: 0, y: 0 });
   };
 
-  // Drag-to-pan (pointer events → mouse + touch). Only meaningful while zoomed in.
   const onPointerDown = (e: React.PointerEvent) => {
     if (scale <= MIN_SCALE) return;
     dragOrigin.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
@@ -87,7 +86,7 @@ export function ImageViewer({ photo, onClose }: { photo: ViewerPhoto; onClose: (
   const rotate = async () => {
     if (busy) return;
     const next = (rotation + 90) % 360;
-    setOptimisticDeg((d) => d + 90); // instant visual feedback
+    setOptimisticDeg((d) => d + 90);
     setBusy(true);
     try {
       const res = await fetch(patchUrl, {
@@ -98,11 +97,11 @@ export function ImageViewer({ photo, onClose }: { photo: ViewerPhoto; onClose: (
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { rotation: number; updatedAt: string };
       setRotation(data.rotation);
-      setVersion(new Date(data.updatedAt).getTime()); // new src → the rotated bytes load (onLoad clears the CSS turn)
+      setVersion(new Date(data.updatedAt).getTime());
       setStatus(`Rotated to ${data.rotation} degrees`);
       router.refresh();
     } catch {
-      setOptimisticDeg((d) => d - 90); // revert the optimistic turn
+      setOptimisticDeg((d) => d - 90);
       setStatus("We couldn't rotate that photo. Please try again.");
     } finally {
       setBusy(false);

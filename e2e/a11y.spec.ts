@@ -1,16 +1,3 @@
-// Automated accessibility scan (purses-sea). axe-core over the core screens in
-// BOTH themes, asserting no serious/critical WCAG 2.x A/AA violations. This is
-// the integration backstop the token-pairing unit test (src/lib/design/
-// contrast.test.ts) can't be: it scans the *rendered* DOM (real computed colours,
-// labels, roles, ARIA), so a bad combination can't pass by being omitted from a
-// hand-curated list.
-//
-// Scope/limits: axe reliably covers text contrast (1.4.3), names, roles, labels.
-// It does NOT reliably automate 1.4.11 non-text contrast — keep contrast.test.ts
-// + the screenshot pass for those. We fail CI on serious|critical and merely
-// report moderate|minor (the bead's "baseline-allow known minors"). Runs only on
-// the tablet project: contrast/labels/roles are viewport-independent, so one pass
-// is enough and keeps the gate fast.
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -22,8 +9,6 @@ import {
 
 const FIXTURE = "e2e/fixtures/sample-images/labeled/a11y.webp";
 const THEMES = ["light", "dark"] as const;
-// WCAG 2.0 + 2.1, levels A and AA — the conformance target in PRODUCT.md.
-// (Best-practice rules are excluded so the gate fails only on real AA gaps.)
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 let slug = "";
@@ -47,14 +32,8 @@ interface Finding {
   targets: string;
 }
 
-// Returns ALL violations (every impact). The caller fails on serious|critical and
-// logs a by-impact summary — so the scan is provably live (not a silent no-op) and
-// the moderate|minor backlog is visible without blocking CI.
 async function scan(page: Page, theme: string, screen: string): Promise<Finding[]> {
   const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  // Liveness + audit trail: a nonzero `passes` count proves axe analyzed the real
-  // rendered DOM here, so this gate can never be a silent no-op that passes by
-  // scanning nothing. (Investigated: every core screen reports ~21-24 passes.)
   // eslint-disable-next-line no-console
   console.log(`[a11y] ${screen}/${theme}: ${passes.length} checks passed, ${violations.length} violation(s)`);
   return violations.map((v) => ({
@@ -79,12 +58,10 @@ function report(findings: Finding[]): string {
 }
 
 async function setTheme(page: Page, theme: string): Promise<void> {
-  // theme-script.tsx reads localStorage 'pi-theme' before paint — set it first.
   await page.addInitScript((t) => {
     try {
       localStorage.setItem("pi-theme", t);
     } catch {
-      /* storage blocked — falls back to light, fine */
     }
   }, theme);
 }
@@ -92,13 +69,8 @@ async function setTheme(page: Page, theme: string): Promise<void> {
 for (const theme of THEMES) {
   test(`a11y: core authed screens — no serious/critical violations (${theme})`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "tablet", "a11y is viewport-independent; scanned once on tablet");
-    // Scans 10 screens × an axe pass each. CI is slower than local (the Google
-    // Fonts CDN is unreachable in the e2e box, so page loads drag) — give generous
-    // headroom rather than risk the 30s default timeout.
     test.setTimeout(120_000);
     await setTheme(page, theme);
-    // Real photo bytes so image-bearing screens render (no blob emulator locally):
-    // item photos via /api/photo-files, unassigned pool photos via the pool /file route.
     for (const pattern of ["**/api/photo-files/**", "**/pool/photos/**/file*"]) {
       await page.route(pattern, (route) => route.fulfill({ path: FIXTURE, contentType: "image/webp" }));
     }
@@ -118,10 +90,6 @@ for (const theme of THEMES) {
 
     const findings: Finding[] = [];
     for (const [name, url] of screens) {
-      // axe needs the rendered DOM, not painted images — so don't wait on an
-      // <img> (imageless screens like /profile would burn a 10s timeout each,
-      // which is what pushed this past 30s in CI). domcontentloaded + a short
-      // settle for hydration/theme is enough.
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await expect(page, `${name} landed`).toHaveURL((u) => u.pathname === url.split("?")[0]);
       await page.waitForTimeout(400);
@@ -135,8 +103,6 @@ for (const theme of THEMES) {
 for (const theme of THEMES) {
   test(`a11y: unauthenticated login — no serious/critical violations (${theme})`, async ({ page, context }, testInfo) => {
     test.skip(testInfo.project.name !== "tablet", "a11y is viewport-independent; scanned once on tablet");
-    // Log out (the project's storageState is signed in) so /login renders the
-    // form rather than redirecting to /collections.
     await context.clearCookies();
     await setTheme(page, theme);
 

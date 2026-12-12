@@ -40,7 +40,6 @@ export function ItemForm({ collectionId }: { collectionId: string }) {
       const validated = itemSchema.parse(formData);
 
       const result = await apiPost<Item>(`/api/collections/${collectionId}/items`, validated);
-      // The server assigns a catalog number; the page URL uses that human-readable number.
       router.push(`/collections/${collectionId}/items/${result.number}`);
     } catch (err: any) {
       if (err instanceof z.ZodError) {

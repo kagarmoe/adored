@@ -59,14 +59,6 @@ export class CollectionRepository {
     return collections.map((c) => this.mapToCollection(c));
   }
 
-  // Collections the user can see in their list: owned ∪ those where a membership
-  // row exists for the user (a row is created ONLY on invitation-accept, so
-  // "row exists" == "accepted member"). Deliberately does NOT read invitations:
-  // a PENDING invite must not surface a collection the user never joined
-  // (IDOR-by-list). One query via an EXISTS-membership OR ownerId predicate;
-  // the (collection_id, user_id) unique index means each collection matches at
-  // most once, but the caller may still own AND have a row for the same id, so
-  // dedupe by id (the Map keeps the query order). Excludes soft-deleted, matching findByOwner.
   async findByOwnerOrMember(userId: string): Promise<Collection[]> {
     const rows = await this.db
       .select()
@@ -90,7 +82,6 @@ export class CollectionRepository {
           ),
         ),
       )
-      // Newest first; id breaks a created_at tie so the grid never reshuffles.
       .orderBy(desc(collectionsTable.createdAt), asc(collectionsTable.id));
     const byId = new Map<string, Collection>();
     for (const row of rows) {
@@ -99,9 +90,6 @@ export class CollectionRepository {
     return [...byId.values()];
   }
 
-  // Resolve EVERY collection owned by the user WITHOUT the deletedAt filter —
-  // account deletion must purge a user's soft-deleted (archived) collections too,
-  // which findByOwner (active-only) would skip. Mirrors findByIdIncludingDeleted.
   async findByOwnerIncludingDeleted(ownerId: string): Promise<Collection[]> {
     const collections = await this.db
       .select()
@@ -114,9 +102,6 @@ export class CollectionRepository {
     id: string,
     data: Partial<Omit<Collection, "id" | "createdAt" | "slug">>,
   ): Promise<Collection> {
-    // Regenerate the slug when the name changes (excluding this row from dedupe).
-    // On a lost slug race the closure recomputes against the now-current set;
-    // a non-renaming update has no slug to recompute, so it is never retried.
     const renaming = data.name !== undefined;
     return allocateWithRetry(
       async () => {
@@ -145,8 +130,6 @@ export class CollectionRepository {
     return this.mapToCollection(collection);
   }
 
-  // Resolve a collection WITHOUT the deletedAt filter — purge must find a
-  // soft-deleted collection too (findById can't, so it can't be reused here).
   async findByIdIncludingDeleted(id: string): Promise<Collection | null> {
     const [collection] = await this.db
       .select()
@@ -155,8 +138,6 @@ export class CollectionRepository {
     return collection ? this.mapToCollection(collection) : null;
   }
 
-  // Permanent DELETE (purge). Caller has already removed every FK-referencing
-  // child (items, photos, sessions, results, memberships, invitations, …).
   async hardDelete(id: string): Promise<void> {
     await this.db.delete(collectionsTable).where(eq(collectionsTable.id, id));
   }
@@ -209,7 +190,5 @@ function randomSlug(): string {
 }
 
 function isSlugConflict(error: unknown): boolean {
-  // Retry ONLY the UNIQUE(slug) race — any other unique violation is a real bug
-  // and must surface. Constraint name matches the Drizzle-generated index.
   return isUniqueViolation(error, "collections_slug_unique");
 }

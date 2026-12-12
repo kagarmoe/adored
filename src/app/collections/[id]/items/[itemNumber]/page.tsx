@@ -28,7 +28,6 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
   }
 
   const db = getDb();
-  // Admits only owner or member — and every member may write (items:write / photos:write).
   const collection = await requireCollectionAccess(db, id, session.user.id);
 
   const number = Number(itemNumber);
@@ -43,13 +42,11 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
 
   const [photos, curatorEvents, curatorSessions] = await Promise.all([
     PhotoController.fromDb(db).findByItem(item.id),
-    // Server-only: only the folded answer for this one item reaches the client.
     DecisionController.fromDb(db).listForCurator(collection.id, session.user.id),
     SessionController.fromDb(db).listByCollectionAndCurator(collection.id, session.user.id),
   ]);
   const usage = deriveUsage(curatorEvents, new Set([item.id])).get(item.id);
   const openSession = curatorSessions.find((s) => s.status === "active" || s.status === "paused");
-  // findByItem has no ORDER BY: cover first, then upload order (spec §6).
   const orderedPhotos = [...photos]
     .sort(
       (a, b) =>

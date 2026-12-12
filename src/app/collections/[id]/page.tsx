@@ -41,16 +41,12 @@ export default async function CollectionPage({ params, searchParams: searchParam
   }
 
   const db = getDb();
-  // Access is enforced BEFORE any read — a thrown redirect here means nothing below runs.
   const collection = await requireCollectionAccess(db, id, session.user.id);
 
   const view: ItemsView =
     searchParams?.status === "archived" ? "archived" : searchParams?.unnamed === "1" ? "unnamed" : "all";
   const q = queryFrom(searchParams?.q);
   const itemController = ItemController.fromDb(db);
-  // One round-trip. A failed read PROPAGATES (never caught into [] and shown as empty).
-  // Archived items are always read (this collection's only): they verify ?removed= and
-  // tell "nothing yet" from "everything archived".
   const [pool, liveItems, archivedItems, sessions, preferences] = await Promise.all([
     PhotoController.fromDb(db).findPoolByCollection(collection.id, 6),
     itemController.listItems(collection.id, { orderBy: "number" }),
@@ -72,14 +68,10 @@ export default async function CollectionPage({ params, searchParams: searchParam
 
   const base = `/collections/${collection.slug ?? collection.id}`;
   const poolHref = `${base}/pool`;
-  // purses-t9l: each user sorts independently. A paused sort is still the current one.
   const currentSession = sessions.find((s) => s.status === "active" || s.status === "paused");
-  // Something to see on the Ranking: a placed piece, or a sort finished before.
   const hasEverSorted = preferences.length > 0 || sessions.some((s) => s.status === "completed");
   const canSort = liveItems.length > 0 || currentSession !== undefined;
   const showPool = pool.length > 0 && view === "all" && !q;
-  // The archive undo (purses-v7gv): only for an id-shaped value that IS an archived item
-  // of THIS collection — a stale, foreign or hostile ?removed= renders nothing.
   const removed = searchParams?.removed;
   const justArchived =
     view !== "archived" && isIdShaped(removed) && archivedItems.some((i) => i.id === removed) ? removed : null;
@@ -88,13 +80,10 @@ export default async function CollectionPage({ params, searchParams: searchParam
 
   return (
     <AppLayout breadcrumbs={trail.collection(collection)} reserveActionBar>
-      {/* Tighter on phone so a card row shows above the fold at 390×664. */}
       <div className="space-y-4 md:space-y-8">
-        {/* The header group: title, ··· and (tablet) See your ranking held together; the action row breaks after it. */}
         <div className="space-y-2">
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0 max-w-3xl">
-              {/* tabIndex -1: ArchivedNotice hands focus here as it unmounts. */}
               <h1 tabIndex={-1} className="text-2xl text-ink outline-hidden sm:text-3xl">{collection.name}</h1>
               {collection.description && <p className="mt-2 text-ink-soft">{collection.description}</p>}
             </div>
@@ -109,8 +98,6 @@ export default async function CollectionPage({ params, searchParams: searchParam
           )}
         </div>
 
-        {/* Spec §5: the one primary action, Add photos beside it. Start sorting needs
-            something to sort; before that the primary is the way to items. */}
         <ActionBar label="Next step">
           {canSort ? (
             <KeepSortingButton
@@ -147,14 +134,12 @@ export default async function CollectionPage({ params, searchParams: searchParam
           />
         )}
 
-        {/* Nothing to search or filter until an item exists, live or archived. */}
         {liveItems.length + archivedItems.length > 0 && (
           <div className="space-y-4">
             <form role="search" action={base} className="flex items-end gap-2">
               {view === "archived" && <input type="hidden" name="status" value="archived" />}
               {view === "unnamed" && <input type="hidden" name="unnamed" value="1" />}
               <div className="w-full">
-                {/* Visually hidden below md (above-the-fold room); the accessible name stays. */}
                 <label htmlFor="home-search" className="mb-2 block text-sm font-medium text-ink max-md:sr-only">
                   Search your items
                 </label>

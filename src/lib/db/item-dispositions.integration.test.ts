@@ -1,7 +1,3 @@
-// Un-mocked DB-integration proof for ItemDispositionRepository: real repo ->
-// ephemeral Postgres (migration 0008's item_dispositions table). Mocks ONLY the
-// getDb boundary -> the test db. Proves upsert read-back, the UNIQUE(item,curator)
-// switch-in-place, and idempotent delete.
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -90,7 +86,6 @@ describeDb("DispositionController", () => {
 
   it("setDisposition rejects an item that already has a preference (disposed<=>untriaged)", async () => {
     const { db, curatorId, collectionId, itemId } = await seedItem();
-    // create a preference row for the item (simulate it was triaged)
     await new CollectionPreferenceItemRepository(db).create({
       collectionId,
       curatorId,
@@ -104,7 +99,6 @@ describeDb("DispositionController", () => {
     await expect(
       ctrl.setDisposition(collectionId, curatorId, { itemId, disposition: "deferred" }),
     ).rejects.toBeInstanceOf(PreferenceExistsError);
-    // invariant held: no disposition row was written
     const all = await new ItemDispositionRepository(db).findByCollectionAndCurator(
       collectionId,
       curatorId,

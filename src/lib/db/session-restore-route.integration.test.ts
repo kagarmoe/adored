@@ -1,20 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the restore route: real POST
-// /api/sessions/[id]/restore handler -> SessionController -> SessionRepository ->
-// ephemeral Postgres. Mocks ONLY the two true boundaries: auth (so we can drive
-// curator A / co-member B / stranger) and getDb -> the test db. Restore touches no
-// blob store, so no @vercel/blob mock.
-//
-// SECURITY (purses-t9l, the heart of this route): restore resolves the session
-// INCLUDING soft-deleted (the active GET/PATCH/DELETE 404 on soft-deleted rows, so
-// restore needs its own resolver). The authz order mirrors authorizeSession:
-//   401 no auth -> 404 truly absent -> collection gate (404/403) -> curator gate (403)
-//   -> restore.
-// The IDOR that this route closes: a DIFFERENT curator who IS a member of A's shared
-// collection must NOT be able to restore A's set-aside session. The collection gate
-// passes B (B is a member), so ONLY the curatorId !== userId check stops B (403). Every
-// "stays deleted" assertion is paired with findById, which filters soft-deleted rows:
-// null after a denied restore proves the row was NOT reactivated.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -27,7 +11,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -88,11 +71,9 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
   async function softDelete(sessionId: string) {
     const { db } = getTestDb();
     await new SessionRepository(db).softDelete(sessionId);
-    // Present-before -> gone-after pairing: findById filters soft-deleted rows.
     expect(await new SessionRepository(db).findById(sessionId)).toBeNull();
   }
 
-  // (a) Happy path: the curator restores their own set-aside session.
   it("200s for the curator and re-activates the session (deletedAt cleared, findById finds it)", async () => {
     const { db } = getTestDb();
     const { sessionId } = await seedSession(ownerId);
@@ -107,15 +88,11 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
     expect(body.id).toBe(sessionId);
     expect(body.deletedAt ?? null).toBeNull();
 
-    // Active again: findById (which filters soft-deleted rows) now finds it.
     const restored = await new SessionRepository(db).findById(sessionId);
     expect(restored).not.toBeNull();
     expect(restored!.deletedAt ?? null).toBeNull();
   });
 
-  // (b) IDOR — the critical case. A co-curator-member of the SAME shared collection
-  // passes the collection gate but MUST be stopped by the curator gate (403), and the
-  // session must STAY soft-deleted.
   it("403s a co-member curator (NOT the session's curator) — and the session STAYS set aside", async () => {
     const { db } = getTestDb();
     const { collectionId, sessionId } = await seedSession(ownerId);
@@ -128,14 +105,10 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
     } as any);
     expect(res.status).toBe(403);
 
-    // STILL soft-deleted: a denied restore must not reactivate the row.
     expect(await new SessionRepository(db).findById(sessionId)).toBeNull();
-    // And it really still exists as a soft-deleted row (not vacuously absent).
     expect(await new SessionRepository(db).findByIdIncludingDeleted(sessionId)).not.toBeNull();
   });
 
-  // (c) A stranger (non-member of the collection) — the collection gate denies them
-  // (403 or 404, whichever requireApiCollectionAccess yields), and no restore happens.
   it("denies a non-member (collection gate) — and does NOT restore", async () => {
     const { db } = getTestDb();
     const { sessionId } = await seedSession(ownerId);
@@ -148,12 +121,10 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
     } as any);
     expect([403, 404]).toContain(res.status);
 
-    // STILL soft-deleted.
     expect(await new SessionRepository(db).findById(sessionId)).toBeNull();
     expect(await new SessionRepository(db).findByIdIncludingDeleted(sessionId)).not.toBeNull();
   });
 
-  // (d) A truly absent session id -> 404 (distinct from a DB error, which propagates).
   it("404s an absent session id", async () => {
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
     const res = await restoreSessionRoute(jsonReq("POST") as any, {
@@ -162,7 +133,6 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
     expect(res.status).toBe(404);
   });
 
-  // (e) No auth -> 401, before any lookup.
   it("401s an unauthenticated caller — and does NOT restore", async () => {
     const { db } = getTestDb();
     const { sessionId } = await seedSession(ownerId);
@@ -174,7 +144,6 @@ describeDb("POST /api/sessions/[id]/restore (route -> repo -> DB) — purses-t9l
     } as any);
     expect(res.status).toBe(401);
 
-    // STILL soft-deleted.
     expect(await new SessionRepository(db).findById(sessionId)).toBeNull();
     expect(await new SessionRepository(db).findByIdIncludingDeleted(sessionId)).not.toBeNull();
   });

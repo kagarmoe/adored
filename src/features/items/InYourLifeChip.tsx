@@ -10,15 +10,11 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 interface Props { collectionId: string; itemId: string; sessionId: string | null; initial?: UsageAnswer }
 
-// Unset until tapped (untouched means no decision); once set it toggles between the two
-// answers. Writes a `usage` event through the decision route, which needs the curator's
-// in-progress session — with none open, the first tap starts one.
 export function InYourLifeChip({ collectionId, itemId, sessionId, initial }: Props) {
   const labelId = useId();
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [sid, setSid] = useState(sessionId);
-  // A refresh that brings a different open session re-seeds the local id.
   const [seenSessionId, setSeenSessionId] = useState(sessionId);
   if (sessionId !== seenSessionId) {
     setSeenSessionId(sessionId);
@@ -36,7 +32,6 @@ export function InYourLifeChip({ collectionId, itemId, sessionId, initial }: Pro
       let id = sid;
       if (!id) {
         const res = await fetch("/api/sessions", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ collectionId }) });
-        // 409: a session opened elsewhere holds the slot — re-read it so the next tap uses it.
         if (res.status === 409) router.refresh();
         if (!res.ok) throw new Error("session");
         id = ((await res.json()) as { id: string }).id;
@@ -47,7 +42,6 @@ export function InYourLifeChip({ collectionId, itemId, sessionId, initial }: Pro
         headers: JSON_HEADERS,
         body: JSON.stringify({ type: "usage", decision: { itemId, result: next } }),
       });
-      // 409: that session finished elsewhere — forget it so the next tap starts a fresh one.
       if (res.status === 409) setSid(null);
       if (!res.ok) throw new Error("decision");
     } catch {

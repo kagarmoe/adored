@@ -11,8 +11,6 @@ const deep = [
   { label: "Red Clutch" },
 ];
 
-// jsdom applies no media queries, so both the tablet arrow and the phone back
-// link are in the DOM; we assert each one's semantics directly.
 describe("Breadcrumbs back arrow", () => {
   it("renders the tablet arrow as pointer-only, targeting the parent crumb", () => {
     const { container } = render(<Breadcrumbs items={deep} />);
@@ -24,7 +22,6 @@ describe("Breadcrumbs back arrow", () => {
   it("names the breadcrumb landmark and keeps the scroll region off the nav", () => {
     render(<Breadcrumbs items={deep} />);
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    // overflow on the nav itself would clip the 44px back-arrow hit area
     expect(nav.className).not.toMatch(/overflow/);
   });
 

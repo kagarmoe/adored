@@ -20,12 +20,6 @@ interface WelcomeStandingProps {
 
 const HEADING_ID = "welcome-standing-heading";
 
-// Beat 4 — the payoff, mirroring the real results page (RankedResults): the
-// beat is titled "Your ranking so far", the most-loved item leads under the
-// "What you love most" eyebrow, then the ranking, then the onward / set-aside /
-// deferred groups in subordinate styling, closing on the affirmation. The
-// ranking is built from the user's own taps (buildStanding), so the top feels
-// earned — the anti-marketplace weight: from things you own.
 export function WelcomeStanding({ comparisons, triage, onNext }: WelcomeStandingProps) {
   const standing = buildStanding(comparisons, triage);
   const loved = standing.ranked.filter((row) => row.tier !== "onward");
@@ -90,7 +84,6 @@ export function WelcomeStanding({ comparisons, triage, onNext }: WelcomeStanding
         </StandingGroup>
       )}
 
-      {/* A Not yet piece rests in Still deciding, as on the real Ranking. */}
       {standing.deferred.length > 0 && (
         <StandingGroup label="Still deciding">
           {standing.deferred.map((item) => (
@@ -99,8 +92,6 @@ export function WelcomeStanding({ comparisons, triage, onNext }: WelcomeStanding
         </StandingGroup>
       )}
 
-      {/* Affirmation is always the last content beat (mirrors RankedResults):
-         re-anchor to the loved top, never the letting-go groups above it. */}
       {hero && <p className="font-display text-xl text-ink">What you love most is at the top.</p>}
 
       <Button size="lg" onClick={onNext}>
@@ -110,9 +101,6 @@ export function WelcomeStanding({ comparisons, triage, onNext }: WelcomeStanding
   );
 }
 
-// A quiet, subordinate group (onward / set-aside / deferred): a text-xl
-// ink-soft eyebrow heading over its rows, mirroring RankedResults' Onward
-// section, so these read as secondary to the loved ranking above.
 function StandingGroup({
   label,
   caption,
@@ -131,8 +119,6 @@ function StandingGroup({
   );
 }
 
-// One standing row: image + name, with a tier badge only when the row carries a
-// tier (loved/onward rows do; set-aside and deferred items don't).
 function StandingRowItem({
   item,
   tier,

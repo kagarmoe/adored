@@ -53,7 +53,6 @@ export class SortResultShareRepository {
     return shares.map((s) => this.mapToShare(s));
   }
 
-  // null when the row is gone (removed after the caller's check).
   async update(id: string, data: Partial<SortResultShare>): Promise<SortResultShare | null> {
     const [share] = await this.db
       .update(sortResultSharesTable)
@@ -70,8 +69,6 @@ export class SortResultShareRepository {
     await this.db.delete(sortResultSharesTable).where(eq(sortResultSharesTable.sortResultId, sortResultId));
   }
 
-  // Delete every share of this collection's results (shares have no collection_id —
-  // scope via the parent sort_results). Purge-only.
   async deleteByCollection(collectionId: string): Promise<void> {
     await this.db.delete(sortResultSharesTable).where(
       inArray(
@@ -84,8 +81,6 @@ export class SortResultShareRepository {
     );
   }
 
-  // Delete every share whose parent sort_result belongs to the given curator.
-  // Child-first prerequisite for deleteByCurator on sort_results. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(sortResultSharesTable).where(
       inArray(

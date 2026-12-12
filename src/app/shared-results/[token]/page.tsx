@@ -34,9 +34,6 @@ export default async function SharedResultPage({ params }: SharedResultPageProps
   const itemById = new Map(items.map((item) => [item.id, item]));
   const sortedResultItems = [...resultItems].sort((a, b) => (a.manualRank ?? a.computedRank) - (b.manualRank ?? b.computedRank));
 
-  // Anonymous viewer: photo bytes must come from the token-scoped route, never
-  // the session-gated /api/photo-files one (purses-21x5.1) — a signed-out
-  // caller would 401 on every image.
   const covers = await PhotoController.fromDb(db).findCoverPhotosByItemIds(
     sortedResultItems.map((ri) => ri.itemId),
   );

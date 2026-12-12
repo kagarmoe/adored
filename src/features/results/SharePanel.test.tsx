@@ -30,9 +30,6 @@ describe("SharePanel", () => {
     expect(preview.querySelector("button")).toBeNull();
   });
 
-  // findByResult returns EVERY share for the result, revoked ones included. A revoked
-  // share's link is dead (viewSharedResult rejects a non-active status), so rendering it
-  // with Copy/Preview hands the person a link that silently 404s whoever they sent it to.
   it("does not render a revoked share as if it were live", () => {
     render(<SharePanel resultId="result_1" initialShares={[revoked]} />);
 
@@ -40,9 +37,6 @@ describe("SharePanel", () => {
     expect(screen.getByText(/nothing shared yet/i)).toBeInTheDocument();
   });
 
-  // Stopping a share is reversible: revokeShare only flips status to "revoked", so
-  // PATCH status:"active" restores THE SAME token — the link already sent still works.
-  // That is what makes an undo honest here rather than a new-link lie.
   it("stops sharing without a confirm dialog, and Undo restores the same link", async () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, "confirm");
@@ -67,7 +61,6 @@ describe("SharePanel", () => {
     expect(url).toBe("/api/sort-results/result_1/shares/share_1");
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body)).toEqual({ status: "active" });
-    // The SAME token — the link the person already sent is live again.
     expect(screen.getByDisplayValue(/tok_1/)).toBeInTheDocument();
   });
 

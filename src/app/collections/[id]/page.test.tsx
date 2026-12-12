@@ -31,7 +31,6 @@ import CollectionPage from "./page";
 
 const COLLECTION_ID = "coll_01ABC";
 
-// Mock returns are shaped by the real domain types so the contract can't drift.
 function makeCollection(overrides: Partial<Collection> = {}): Collection {
   return {
     id: COLLECTION_ID,
@@ -106,10 +105,6 @@ function makeSession(number: number): Session {
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetSession.mockResolvedValue({ user: { id: "u1" } });
-  // Arg-sensitive on purpose: the page must pass the AWAITED route param to the
-  // guard. A sync-params regression (reading .id off the Promise) feeds this
-  // mock `undefined` and reds the whole file — the unit tier's only non-vacuous
-  // async-params oracle (Next's own .next/types validator collapses to `any`).
   mockRequireAccess.mockImplementation((_db, id) => {
     if (id !== "summer-bags") {
       throw new Error(`requireCollectionAccess received ${String(id)} — expected the awaited route param`);
@@ -142,10 +137,8 @@ describe("the home is the items grid", () => {
     expect(screen.getByRole("link", { name: "Tote" })).toHaveAttribute("href", "/collections/summer-bags/items/1");
     expect(screen.getByRole("link", { name: "Clutch" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Love" })).toBeInTheDocument();
-    // Every live item, in number order — the repository only sorts when asked; no preview bound.
     expect(itemRepo.findByCollection).toHaveBeenCalledWith(COLLECTION_ID, { orderBy: "number" });
     expect(screen.queryByRole("link", { name: "View all items" })).not.toBeInTheDocument();
-    // TONE: the home never counts.
     expect(screen.queryByText(/\d+ items?\b/)).not.toBeInTheDocument();
   });
 
@@ -194,7 +187,6 @@ describe("the home is the items grid", () => {
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Archived" })).not.toBeInTheDocument();
     document.body.innerHTML = "";
-    // Photos waiting but no items yet: still nothing to search.
     photoRepo.findPoolByCollection.mockResolvedValue([makePoolPhoto("ph_1")]);
     await renderPage();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
@@ -207,11 +199,11 @@ describe("the home is the items grid", () => {
     const { container } = await renderPage({ removed: "item_9" });
     expect(screen.getByRole("status")).toHaveTextContent(/^Archived\./);
     expect(container.querySelectorAll(".bg-primary")).toHaveLength(1);
-    expect(itemRepo.findArchivedByCollection).toHaveBeenCalledWith(COLLECTION_ID); // scoped to THIS collection
+    expect(itemRepo.findArchivedByCollection).toHaveBeenCalledWith(COLLECTION_ID);
     for (const removed of [
-      "item_1" /* still live: a stale link */,
-      "item_77" /* not an archived item of this collection */,
-      "../collections/x/archive#" /* not id-shaped */,
+      "item_1",
+      "item_77",
+      "../collections/x/archive#",
     ]) {
       document.body.innerHTML = "";
       await renderPage({ removed });
@@ -232,7 +224,6 @@ describe("one primary action, in the Next step bar", () => {
     const { container } = await renderPage();
     const start = within(bar()).getByRole("button", { name: "Start sorting" });
     expect(start.className).toContain("bg-primary");
-    // The bar is fixed below md, so the primary must fill it up to md (not stop at sm).
     expect(start.className).toContain("md:w-auto");
     expect(within(bar()).getByRole("link", { name: "Add photos" })).toHaveAttribute("href", "/collections/summer-bags/pool");
     expect(container.querySelectorAll(".bg-primary")).toHaveLength(1);
@@ -256,7 +247,6 @@ describe("one primary action, in the Next step bar", () => {
     expect(within(bar()).getByRole("link", { name: "Make items" })).toHaveAttribute("href", "/collections/summer-bags/pool");
     expect(screen.getAllByRole("link", { name: "Make items" })).toHaveLength(1);
     const strip = screen.getByRole("region", { name: "Photos waiting" });
-    // The thumbnails are one link to the pool, named by the heading (Make items text stays once).
     expect(within(strip).getByRole("link", { name: "Photos waiting" })).toHaveAttribute("href", "/collections/summer-bags/pool");
     expect(screen.queryByRole("button", { name: /sorting/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "No items yet" })).not.toBeInTheDocument();
@@ -271,7 +261,6 @@ describe("one primary action, in the Next step bar", () => {
     const strip = screen.getByRole("region", { name: "Photos waiting" });
     expect(within(strip).getByRole("link", { name: "Make items" }).className).not.toContain("bg-primary");
     expect(within(strip).queryByRole("link", { name: "Photos waiting" })).not.toBeInTheDocument();
-    // Decorative thumbnails: the link carries the meaning.
     expect(within(strip).queryAllByRole("img")).toHaveLength(0);
   });
 
@@ -302,7 +291,6 @@ describe("header: See your ranking and the ··· menu", () => {
     await renderPage();
     expect(screen.queryByRole("link", { name: "See your ranking" })).not.toBeInTheDocument();
     document.body.innerHTML = "";
-    // A finished sort that placed nothing still has a ranking to look at.
     sessionRepo.findByCollectionAndCurator.mockResolvedValue([{ ...makeSession(5), status: "completed" }]);
     await renderPage();
     expect(screen.getByRole("link", { name: "See your ranking" })).toBeInTheDocument();

@@ -29,7 +29,6 @@ describe("KeepSortingButton (spec §4.1)", () => {
     renderButton(null);
     await userEvent.click(screen.getByRole("button", { name: "Start sorting" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/collections/bags/sort"));
-    // Start sorting lives on the sort URL itself; a same-URL push alone may not re-render it.
     expect(refresh).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith("/api/sessions", expect.objectContaining({ method: "POST", body: JSON.stringify({ collectionId: "coll_1" }) }));
   });

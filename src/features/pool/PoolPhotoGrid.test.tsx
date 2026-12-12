@@ -63,7 +63,7 @@ describe("PoolPhotoGrid selection + grouping", () => {
     (fetch as any).mockResolvedValue({ ok: true, json: async () => ({ number: 7 }) });
     render(<PoolPhotoGrid collectionId="c1" photos={PHOTOS} />);
 
-    await user.click(tile("two")); // first selected -> hero
+    await user.click(tile("two"));
     await user.click(tile("one"));
     await user.click(screen.getByRole("button", { name: /group into an item/i }));
 
@@ -75,9 +75,6 @@ describe("PoolPhotoGrid selection + grouping", () => {
         body: JSON.stringify({ photoIds: ["p2", "p1"] }),
       }),
     ));
-    // The whole sentence is the link's accessible name (not just "take a
-    // look.") — several notices sharing a bare "take a look." name would
-    // violate the standalone-meaningful-link-text rule.
     const link = screen.getByRole("link", { name: "Item #7 is ready — take a look." });
     expect(link).toHaveAttribute("href", "/collections/c1/items/7");
     expect(screen.queryByRole("button", { name: /two/i })).not.toBeInTheDocument();
@@ -185,11 +182,9 @@ describe("PoolPhotoGrid selection + grouping", () => {
     await user.click(tile("one"));
     await user.click(screen.getByRole("button", { name: /group into an item/i }));
 
-    // in flight: the action shows "Making…" and is disabled
     const making = screen.getByRole("button", { name: /making/i });
     expect(making).toBeDisabled();
 
-    // a second click while busy does not fire another request
     await user.click(making);
     expect(fetch).toHaveBeenCalledTimes(1);
 
@@ -198,8 +193,6 @@ describe("PoolPhotoGrid selection + grouping", () => {
   });
 
   it("does NOT auto-dismiss the link-bearing success notice after the timeout", async () => {
-    // Fake timers throughout: drive clicks with fireEvent (synchronous, no
-    // userEvent internal delays) so there's no userEvent/fake-timer deadlock.
     vi.useFakeTimers();
     (fetch as any).mockResolvedValue({ ok: true, json: async () => ({ number: 7 }) });
     try {
@@ -207,7 +200,6 @@ describe("PoolPhotoGrid selection + grouping", () => {
       fireEvent.click(tile("one"));
       fireEvent.click(screen.getByRole("button", { name: /group into an item/i }));
 
-      // flush the fetch + json microtasks so the notice gets set
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
@@ -235,15 +227,6 @@ describe("PoolPhotoGrid selection + grouping", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  // No standalone "Clear button clears the notice" test: reaching the Clear
-  // button after a notice is showing requires re-selecting a tile first
-  // (every successful action empties `selected`, which hides the action bar
-  // until the next toggle()) — and that toggle already clears the notice
-  // per the test above. So `clear()`'s own `setNotice(null)` is unreachable
-  // through the real UI; it's kept for defensive symmetry with toggle/group/
-  // move, not because a test can independently exercise it without already
-  // being vacuously true. Not testing it rather than keeping a test that
-  // can't fail.
 
   it("clears the success notice when a move action completes (linking to the new destination)", async () => {
     const user = userEvent.setup();
@@ -300,9 +283,9 @@ describe("PoolPhotoGrid selected-tile styling", () => {
     const user = userEvent.setup();
     render(<PoolPhotoGrid collectionId="c1" photos={PHOTOS} targets={TARGETS} />);
 
-    await user.click(tile("one")); // cover
+    await user.click(tile("one"));
     await user.click(tile("two"));
-    await user.click(tile("one")); // deselect the cover
+    await user.click(tile("one"));
 
     expect(tile("two")).toHaveTextContent("Cover");
   });

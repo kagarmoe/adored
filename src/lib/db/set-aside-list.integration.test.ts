@@ -1,16 +1,3 @@
-// Un-mocked DB-integration proof for the "Set aside" list page's DATA PATH
-// (Epic C PR2, Task 2). The page composes three real fetches against pg:
-//   1. DispositionController.listDispositions(collectionId, curatorId, "set_aside")
-//      → ONLY the curator's set-aside items (not deferred, not another curator's),
-//   2. ItemController.listItems(collectionId) filtered to those itemIds
-//      → the item details the rows render,
-//   3. PhotoController.findCoverPhotosByItemIds([...itemIds])
-//      → the cover image per row.
-//
-// This pins the seam that matters: curator-scoped, disposition-filtered selection
-// against the REAL repos → ephemeral Postgres. Mocks ONLY the two true boundaries:
-// getDb (-> test db) and auth (-> curator). Item B (no disposition) must be absent;
-// a SECOND curator must see none of curator-1's set-aside items.
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -50,7 +37,6 @@ describeDb("set-aside list page data path (Epic C PR2 Task 2)", () => {
     const itemA = await new ItemRepository(db).create({ collectionId, name: "Bag A" });
     const itemB = await new ItemRepository(db).create({ collectionId, name: "Bag B" });
 
-    // A cover photo for A so the row's image path is exercised.
     await new PhotoRepository(db).create({
       itemId: itemA.id,
       collectionId,
@@ -62,13 +48,10 @@ describeDb("set-aside list page data path (Epic C PR2 Task 2)", () => {
       isHero: true,
     });
 
-    // Curator sets A aside; B is deferred (a DIFFERENT disposition) — B must not
-    // appear in the set_aside list even though it has a disposition row.
     const dispRepo = new ItemDispositionRepository(db);
     await dispRepo.upsert({ collectionId, curatorId, itemId: itemA.id, disposition: "set_aside" });
     await dispRepo.upsert({ collectionId, curatorId, itemId: itemB.id, disposition: "deferred" });
 
-    // ---- The EXACT data path the page composes ----
     const dispositions = await DispositionController.fromDb(db).listDispositions(
       collectionId,
       curatorId,
@@ -76,18 +59,15 @@ describeDb("set-aside list page data path (Epic C PR2 Task 2)", () => {
     );
     const setAsideItemIds = new Set(dispositions.map((d) => d.itemId));
 
-    // Curator-scoped, disposition-filtered: only A.
     expect(setAsideItemIds.has(itemA.id)).toBe(true);
     expect(setAsideItemIds.has(itemB.id)).toBe(false);
     expect(setAsideItemIds.size).toBe(1);
 
-    // The item details the rows render: A present, B absent.
     const items = await ItemController.fromDb(db).listItems(collectionId);
     const listed = items.filter((i) => setAsideItemIds.has(i.id));
     expect(listed.map((i) => i.id)).toEqual([itemA.id]);
     expect(listed[0].name).toBe("Bag A");
 
-    // The cover image per row resolves for A.
     const covers = await PhotoController.fromDb(db).findCoverPhotosByItemIds([...setAsideItemIds]);
     expect(covers.get(itemA.id)).toBeDefined();
     expect(covers.get(itemA.id)!.blobKey).toBe("set-aside-a-hero");
@@ -112,7 +92,6 @@ describeDb("set-aside list page data path (Epic C PR2 Task 2)", () => {
       "set_aside",
     );
 
-    // Non-vacuous: curator-1 DOES see A (proves the seed worked); curator-2 sees none.
     const curator1SetAside = await DispositionController.fromDb(db).listDispositions(
       collectionId,
       curatorId,

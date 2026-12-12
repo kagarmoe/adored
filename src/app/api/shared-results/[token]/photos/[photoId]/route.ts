@@ -6,12 +6,8 @@ import { ResultItemController } from "@/server/api/result-items";
 import { PhotoController } from "@/server/api/photos";
 import { servePhotoFile } from "@/lib/photo-serving";
 
-// sharp (used by servePhotoFile) is a native addon — pin the Node runtime,
-// same as /api/photo-files/[photoId].
 export const runtime = "nodejs";
 
-// A fresh response per call — NextResponse bodies are single-use, and this
-// route is invoked once per request across the process's lifetime.
 function notAvailable(): NextResponse {
   return NextResponse.json({ error: "That shared photo isn't available." }, { status: 404 });
 }
@@ -67,8 +63,6 @@ export async function GET(
       request,
     );
   } catch (error) {
-    // Public route: never echo the underlying error to an unauthenticated
-    // caller (same posture as GET /api/shared-results/[token]).
     console.error("shared-results photo fetch failed", error);
     return notAvailable();
   }
