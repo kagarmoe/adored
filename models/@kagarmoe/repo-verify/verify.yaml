@@ -1,0 +1,57 @@
+type: "@kagarmoe/repo-verify"
+typeVersion: 2026.12.11.1
+id: 4d6be1dd-1370-41d7-8ce5-44312f3db90e
+name: verify
+version: 1
+tags: {}
+globalArguments:
+  gates:
+    lint:
+      argv: ["npm", "run", "lint"]
+    auth:verify:
+      argv: ["npm", "run", "auth:verify"]
+    build:
+      argv: ["npm", "run", "build"]
+    test:db:changed:
+      argv: ["npm", "run", "test:db:changed"]
+    test:
+      argv: ["npm", "run", "test:ci"]
+    coverage:
+      argv: ["npm", "run", "test:ci", "--", "--coverage"]
+    e2e-tablet:
+      argv: ["npm", "run", "test:e2e"]
+      env:
+        CI: "1"
+        PW_VIEWPORT: "tablet"
+    e2e-phone:
+      argv: ["npm", "run", "test:e2e"]
+      env:
+        CI: "1"
+        PW_VIEWPORT: "phone"
+    screenshots-tablet:
+      argv: ["npm", "run", "screenshots"]
+      env:
+        PW_VIEWPORT: "tablet"
+    screenshots-phone:
+      argv: ["npm", "run", "screenshots"]
+      env:
+        PW_VIEWPORT: "phone"
+    swamp-fmt:
+      argv: [
+        "deno",
+        "fmt",
+        "--check",
+        "models",
+        "workflows",
+        "feature-map.json",
+      ]
+  coverage:
+    gate: "coverage"
+    summaryPath: "coverage/coverage-summary.json"
+    minLinesPct: 60
+  runtime:
+    baseUrl: "https://adored.kimberlygarmoe.com"
+    routes: ["/"]
+    loginPath: "/login"
+    maxPages: 50
+methods: {}

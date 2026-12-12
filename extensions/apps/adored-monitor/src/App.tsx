@@ -59,11 +59,11 @@ export function App() {
 
   const { data, refetch } = useRequest("data.query", {
     predicate:
-      'modelName == "adored-monitor" || modelName == "adored-links" || modelName == "adored-deployments"',
+      'modelName == "adored-monitor" || modelName == "verify" || modelName == "adored-deployments"',
   });
 
   const { version } = useDataChanges({
-    behaviors: ["adored-monitor", "adored-links", "adored-deployments"],
+    behaviors: ["adored-monitor", "verify", "adored-deployments"],
   });
   useEffect(() => {
     if (version > 0) refetch();
@@ -79,7 +79,7 @@ export function App() {
     "adored-monitor",
     "signupSummary",
   );
-  const links = extractLatestBySpec<LinkAudit>(results, "adored-links", "audit");
+  const links = extractLatestBySpec<LinkAudit>(results, "verify", "runtime");
   const deployment = extractLatestBySpec<DeploymentInfo>(
     results,
     "adored-deployments",

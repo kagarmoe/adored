@@ -1,4 +1,4 @@
-type: '@twonines/agent-session-handoff'
+type: "@twonines/agent-session-handoff"
 typeVersion: 2026.08.16.1
 id: 1379b3b7-93b1-4e87-a53d-9dfb6170d3c4
 name: session-handoff

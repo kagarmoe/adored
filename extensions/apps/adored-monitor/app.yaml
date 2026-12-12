@@ -9,6 +9,6 @@ methods:
   - behavior: adored-monitor
     type: "@kagarmoe/adored-monitor"
     methods: [checkSite]
-  - behavior: adored-links
-    type: "@kagarmoe/link-audit"
-    methods: [crawl]
+  - behavior: verify
+    type: "@kagarmoe/repo-verify"
+    methods: [verifyRuntime]

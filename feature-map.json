@@ -1,0 +1,34 @@
+{
+  "features": [
+    {
+      "name": "auth",
+      "files": [
+        "src/lib/auth.ts",
+        "src/lib/auth-server.ts",
+        "src/app/login",
+        "src/app/signup"
+      ],
+      "tests": ["scripts/verify-auth.ts"]
+    },
+    {
+      "name": "collections",
+      "files": ["src/app/collections", "src/features"],
+      "tests": []
+    },
+    {
+      "name": "tutorials",
+      "files": ["src/app/tutorial", "src/app/tutorials"],
+      "tests": []
+    },
+    {
+      "name": "invitations-and-sharing",
+      "files": ["src/app/invitations", "src/app/shared-results"],
+      "tests": []
+    },
+    {
+      "name": "profile-and-welcome",
+      "files": ["src/app/profile", "src/app/welcome"],
+      "tests": []
+    }
+  ]
+}
