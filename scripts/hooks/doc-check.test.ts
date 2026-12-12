@@ -29,17 +29,15 @@ describe("checkDocSync", () => {
   });
   it("ignores test files: a test-only change under a mapped prefix needs no doc", () => {
     expect(checkDocSync(["src/app/api/items/[id]/restore/route.test.ts"], entries)).toHaveLength(0);
-    expect(checkDocSync(["src/app/api/items/[id]/restore/route.ts"], entries)).toHaveLength(1); // the source still maps
+    expect(checkDocSync(["src/app/api/items/[id]/restore/route.ts"], entries)).toHaveLength(1);
   });
   it("is clean when ANY ONE mapped doc is touched (lenient backstop)", () => {
-    // schema.ts maps to 3 docs; touching just README satisfies the nudge.
     expect(checkDocSync(["src/lib/db/schema.ts", "README.md"], entries)).toHaveLength(0);
   });
   it("ignores an unmapped source file", () => {
     expect(checkDocSync(["src/features/foo/Bar.tsx"], entries)).toHaveLength(0);
   });
   it("unions docs across multiple matching entries", () => {
-    // src/lib/design/foo.css matches the src/lib/design/ prefix → needs DESIGN.md
     expect(checkDocSync(["src/lib/design/foo.css"], entries)[0].missingDocs).toContain("DESIGN.md");
   });
   it("never requires PRODUCT.md or TONE.md", () => {

@@ -31,10 +31,8 @@ vi.mock("@/server/api/photos", () => ({ PhotoController: { fromDb: () => photos 
 vi.mock("@/server/api/decisions", () => ({ DecisionController: { fromDb: () => decisions } }));
 vi.mock("@/server/api/ranking", () => ({ RankingController: { fromDb: () => ranking } }));
 vi.mock("@/server/api/sessions", () => ({ SessionController: { fromDb: () => sessions } }));
-// The gate's own behaviour is covered in its tests; here it just mounts the page.
 vi.mock("@/features/sorting/PendingDecisionsGate", () => ({ PendingDecisionsGate: (p: { collectionId: string; children: React.ReactNode }) => <div data-testid="gate" data-collection={p.collectionId}>{p.children}</div> }));
 
-// The notice slot: present on the ranking, and given no sort (it is no sort's surface).
 vi.mock("@/features/sorting/pendingNotices", () => ({
   PendingNotices: (p: { collectionId: string; sessionId?: string }) => <div data-testid="notices" data-collection={p.collectionId} data-session={p.sessionId} />,
 }));
@@ -73,7 +71,6 @@ describe("the live Ranking page (spec §4.3)", () => {
     await renderPage();
 
     expect(ranking.listPins).toHaveBeenCalledWith("coll_01ABC", "u1");
-    // The pin puts Bravo first, so Bravo is the hero and the list leads with it.
     expect(screen.getByText("What you love most").closest("a")).toHaveTextContent("Bravo");
     const order = within(section(/your order/i)).getAllByRole("link").map((l) => l.textContent);
     expect(order).toEqual(["Bravo", "Alpha"]);
@@ -126,7 +123,6 @@ describe("the live Ranking page (spec §4.3)", () => {
   it("DATA-6: the raw curator event log is never serialized into the render", async () => {
     decisions.listForCurator.mockResolvedValue([usage("ev_SECRET_LEAK", "b", "uses"), usage("ev_ANOTHER_LEAK", "d", "not_uses")]);
     const { container } = await renderPage();
-    // The usage map is the only payload; event ids and session ids never reach markup.
     expect(container.innerHTML).not.toContain("ev_SECRET_LEAK");
     expect(container.innerHTML).not.toContain("ev_ANOTHER_LEAK");
     expect(container.innerHTML).not.toContain("sess_ev_SECRET_LEAK");

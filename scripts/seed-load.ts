@@ -57,7 +57,6 @@ import {
 } from "./seed-load-core";
 import { CollectionPreferenceItemRepository } from "@/server/repositories/implementations/CollectionPreferenceItemRepository";
 
-// ---- CLI / env parsing -----------------------------------------------------
 
 interface Options {
   collections: number;
@@ -115,7 +114,6 @@ function printHelpAndExit(): never {
   process.exit(0);
 }
 
-// ---- reporting -------------------------------------------------------------
 
 function reportTimings(label: string, samples: number[]): void {
   const s = stats(samples);
@@ -128,7 +126,6 @@ function reportTimings(label: string, samples: number[]): void {
   );
 }
 
-// ---- main ------------------------------------------------------------------
 
 function schemaTableNames(): string[] {
   return (Object.values(schema) as unknown[])
@@ -139,7 +136,7 @@ function schemaTableNames(): string[] {
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const opts = parseArgs(argv);
-  const url = resolveLocalUrl(argv); // aborts if non-local
+  const url = resolveLocalUrl(argv);
 
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema }) as unknown as Database;

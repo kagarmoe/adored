@@ -2,20 +2,6 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-/*
- * Journal integrity guard (purses-mebk.1 / ARCHITECTURE decision 33).
- *
- * drizzle's migrator compares ONLY the journal `when` timestamp against the
- * newest applied row; the SHA-256 it writes to __drizzle_migrations is never
- * read back. So editing an already-applied .sql — or re-baselining drizzle/ —
- * is invisible to every gate: CI builds the schema from empty and goes green,
- * and only the production deploy (which replays against a real DB) goes red.
- *
- * Pinning the content hash moves that failure from deploy time to review time.
- * A migration is append-only: to change the schema, add a new .sql. If a
- * deliberate re-baseline lands, update APPLIED below in the same commit — the
- * point is that it can't happen silently.
- */
 const MIGRATIONS_DIR = new URL("../drizzle/", import.meta.url);
 
 const APPLIED: Record<string, string> = {

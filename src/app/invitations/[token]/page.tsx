@@ -9,9 +9,6 @@ import { useSession } from "@/lib/auth-client";
 import type { InvitationPreview } from "@/server/services/InvitationAcceptService";
 
 export default function InvitationPage() {
-  // Client component: useParams() reads the dynamic segment from context —
-  // no `use(params)` Promise-unwrap needed (that's the server-component
-  // convention).
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
   const { data: session, isPending: sessionPending } = useSession();
@@ -116,8 +113,6 @@ export default function InvitationPage() {
               )}
             </Button>
           ) : (
-            // Styled as a button, but a link is a link — same pattern as
-            // SharePanel's "Preview" link (no nested <button> inside <a>).
             <Link
               href={`/login?callbackUrl=/invitations/${token}`}
               className={`${buttonVariants({ variant: "primary" })} w-full`}

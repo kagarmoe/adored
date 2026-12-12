@@ -1,7 +1,3 @@
-// purses-axn: the whole /api/sort-results/** subtree was requireAuth()-only.
-// RULE — sort-results are curator-scoped: only result.curatorId, AND a member of
-// the result's collection, may act on it. Drives REAL handlers + the shared guard
-// against ephemeral Postgres; mocks only auth + db.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -15,7 +11,6 @@ import { SortResultShareRepository } from "@/server/repositories/implementations
 import { CollectionPreferenceItemRepository } from "@/server/repositories/implementations/CollectionPreferenceItemRepository";
 
 const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn() }));
-// Flat-replace BOTH exports the routes use, derived from one spy (spread form pulls in nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -127,13 +122,12 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
     it("items/[rid] GET 404s a result-item that belongs to a DIFFERENT result", async () => {
       const { db } = getTestDb();
       const { collectionId, resultId } = await seedResult(ownerId, ownerId);
-      const item = await new ItemRepository(db).create({ collectionId }); // real FK parent
+      const item = await new ItemRepository(db).create({ collectionId });
       const other = await new SortResultRepository(db).create({ collectionId, curatorId: ownerId, name: "Other", status: "finalized" });
       const otherItem = await new SortResultItemRepository(db).create({
         sortResultId: other.id, itemId: item.id, computedRank: 1, computedBucket: "top",
       });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Caller can access resultId, but asks for an item under `other.id`.
       const res = await getItem(new Request("http://localhost/x") as any, { params: Promise.resolve({ id: resultId, rid: otherItem.id }) });
       expect(res.status).toBe(404);
     });
@@ -141,7 +135,6 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
     it("shares list 200s for the curator and returns only this result's shares (scoped)", async () => {
       const { db } = getTestDb();
       const { collectionId, resultId } = await seedResult(ownerId, ownerId);
-      // A share under THIS result, plus a share under a different same-owner result.
       const mine = await new SortResultShareRepository(db).create({ sortResultId: resultId, shareToken: generateId("tok") });
       const other = await new SortResultRepository(db).create({ collectionId, curatorId: ownerId, name: "Other", status: "finalized" });
       await new SortResultShareRepository(db).create({ sortResultId: other.id, shareToken: generateId("tok") });
@@ -158,7 +151,6 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
       const { db } = getTestDb();
       const { collectionId, resultId } = await seedResult(ownerId, ownerId);
       const other = await new SortResultRepository(db).create({ collectionId, curatorId: ownerId, name: "Other", status: "finalized" });
-      // create() requires a shareToken — pass a unique one (the share repo has no default).
       const victimShare = await new SortResultShareRepository(db).create({ sortResultId: other.id, shareToken: generateId("tok") });
       return { resultId, foreignShareId: victimShare.id };
     }
@@ -183,7 +175,6 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
     it("shares/[sid] DELETE 404s a share that belongs to a DIFFERENT result (IDOR)", async () => {
       const { resultId, foreignShareId } = await seedForeignShare();
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Caller owns `resultId`, tries to revoke a share under `other.id` via the path id.
       const res = await deleteShare(new Request("http://localhost/x", { method: "DELETE" }) as any, { params: Promise.resolve({ id: resultId, sid: foreignShareId }) });
       expect(res.status).toBe(404);
     });
@@ -214,18 +205,12 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
       expect(json.curatorId).toBe(ownerId);
     });
 
-    // SEAM PROOF (always-on db-tests tier). Asserts the INTENDED behavior: a live POST
-    // that creates a result materializes one SortResultItem per the curator's preference.
-    // The route delegates to SortResultService.createDraftResult, which reads preferences
-    // and writes one item per preference, so findByResult is non-empty.
     it(
       "live POST /api/sort-results materializes one SortResultItem per preference",
       async () => {
         const { db } = getTestDb();
         const { collectionId } = await seedResult(ownerId, ownerId);
 
-        // Seed items + the curator's preference rows first, so materialization WOULD
-        // have rows to make (the break is the route never reading them, not empty input).
         const itemA = await new ItemRepository(db).create({ collectionId });
         const itemB = await new ItemRepository(db).create({ collectionId });
         const prefRepo = new CollectionPreferenceItemRepository(db);
@@ -243,7 +228,6 @@ describeDb("requireApiResultAccess (guard -> DB) — purses-axn", () => {
         expect(res.status).toBe(201);
         const newId = (await res.json()).id as string;
 
-        // The intended postcondition: the result is populated. Fails today ([]).
         const items = await new SortResultItemRepository(db).findByResult(newId);
         expect(items.length).toBeGreaterThan(0);
       },

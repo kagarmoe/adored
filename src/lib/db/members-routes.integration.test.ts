@@ -1,28 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the member-management route:
-// real GET/DELETE /api/collections/[id]/members/[mid] handlers ->
-// requireApiCollectionAccess + MemberController -> MembershipRepository ->
-// ephemeral Postgres. Mocks ONLY the two true boundaries: auth (so we can drive
-// owner / curator-member / stranger) and getDb -> the test db. This route touches
-// no blob store, so no @vercel/blob mock.
-//
-// PATCH was removed (purses-2wzz): no UI caller; members have no editable fields
-// under the role model (UpdateMemberSchema was empty; repo update wrote only updatedAt).
-// Next.js returns 405 automatically for the now-unexported PATCH method.
-//
-// AUTHZ as-implemented (route.ts + collection-access.ts):
-//   - GET: 401 unauth; then requireApiCapability("members:read") (curator) -> 404
-//     absent collection / 403 outsider; then belongs-to-parent -> 404 if the [mid]
-//     membership row's collectionId !== [id]; else 200 returns the membership.
-//   - DELETE: 401 unauth; belongs-to-parent 404 (BEFORE the role gate); then
-//     requireApiCapability("members:manage") (owner) -> 403; else removeMember.
-//
-// purses-lgql CLOSED: members:manage = owner (role-derived from ownerId).
-// A curator is always 403 on member management — role only, no flags.
-//
-// Every "unchanged / gone after" assertion is paired with a "present / as-seeded
-// before" read via MembershipRepository, so a never-seeded row can't make the suite
-// vacuously pass.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedFullCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -34,7 +10,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -84,7 +59,6 @@ describeDb("member-management route (route -> repo -> DB)", () => {
     return m.id;
   }
 
-  // ---- GET ----------------------------------------------------------------
   describe("GET", () => {
     it("401s an unauthenticated caller", async () => {
       const { collectionId, memberId } = await seedFullCollection(ownerId);
@@ -97,7 +71,6 @@ describeDb("member-management route (route -> repo -> DB)", () => {
 
     it("404s when the [mid] membership belongs to a DIFFERENT collection (belongs-to-parent)", async () => {
       const { collectionId } = await seedFullCollection(ownerId);
-      // A second collection (same owner) with its own member -> a foreign membership row.
       const other = await seedFullCollection(ownerId);
       const foreignMid = await memberMembershipId(other.collectionId, other.memberId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
@@ -131,7 +104,6 @@ describeDb("member-management route (route -> repo -> DB)", () => {
     it("200s for a fellow curator member (member-or-owner read gate)", async () => {
       const { collectionId, memberId } = await seedFullCollection(ownerId);
       const mid = await memberMembershipId(collectionId, memberId);
-      // The curator member reading their OWN membership row.
       mockGetSession.mockResolvedValue({ user: { id: memberId } });
 
       const res = await GET(jsonReq("GET") as any, ctx(collectionId, mid));
@@ -141,10 +113,7 @@ describeDb("member-management route (route -> repo -> DB)", () => {
     });
   });
 
-  // PATCH tests removed (purses-2wzz): PATCH export dropped from route.ts.
-  // Next.js returns 405 for the unexported method; no handler to test.
 
-  // ---- DELETE -------------------------------------------------------------
   describe("DELETE", () => {
     it("401s an unauthenticated caller — and does NOT remove", async () => {
       const { collectionId, memberId } = await seedFullCollection(ownerId);
@@ -153,7 +122,6 @@ describeDb("member-management route (route -> repo -> DB)", () => {
 
       const res = await DELETE(jsonReq("DELETE") as any, ctx(collectionId, mid));
       expect(res.status).toBe(401);
-      // Present before pairing: still resolvable.
       expect(await repo.findById(mid)).not.toBeNull();
     });
 
@@ -165,7 +133,6 @@ describeDb("member-management route (route -> repo -> DB)", () => {
 
       const res = await DELETE(jsonReq("DELETE") as any, ctx(collectionId, foreignMid));
       expect(res.status).toBe(404);
-      // The foreign row survives.
       expect(await repo.findById(foreignMid)).not.toBeNull();
     });
 
@@ -184,13 +151,11 @@ describeDb("member-management route (route -> repo -> DB)", () => {
       const mid = await memberMembershipId(collectionId, memberId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Present before.
       expect(await repo.findById(mid)).not.toBeNull();
 
       const res = await DELETE(jsonReq("DELETE") as any, ctx(collectionId, mid));
       expect(res.status).toBe(200);
 
-      // Gone after.
       expect(await repo.findById(mid)).toBeNull();
     });
   });

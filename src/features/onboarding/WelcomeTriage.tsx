@@ -14,9 +14,6 @@ interface WelcomeTriageProps {
   onOutcome: (itemId: string, outcome: TriageOutcome) => void;
 }
 
-// Beat 2 — one thing at a time, taught with the REAL sorting controls in their
-// synchronous local mode: no fetch, no router, no TriageUndoProvider. A neutral
-// kicker (WELCOME_ROUND_KICKER) over the shared explainer from ROUND_COPY.
 export function WelcomeTriage({ index, onOutcome }: WelcomeTriageProps) {
   const item = TRIAGE_ITEMS[index];
 

@@ -2,12 +2,6 @@
 
 import { useTriageUndo } from "./TriageUndoProvider";
 
-// The persistent inline undo notice. Rendered OUTSIDE the triage page's
-// `{!item ? <EmptyState/> : …}` ternary (right after the header) so it survives
-// item === null — i.e. when the curator sets aside the LAST untriaged item and
-// the queue empties, the "Bring back" affordance is still here. role="status"
-// announces the set-aside; the decorative "·" is hidden from screen readers so
-// they don't read "middle dot".
 export function TriageUndoNotice() {
   const { undo, error, bringBack } = useTriageUndo();
 

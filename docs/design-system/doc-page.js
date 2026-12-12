@@ -1,6 +1,4 @@
 // @ds-adherence-ignore -- omelette starter scaffold (raw elements/hex/px by design)
-// Copied omelette starter. Re-running copy_starter_component with this kind overwrites this file with the latest version (page content is unaffected).
-/* BEGIN USAGE */
 /**
  * <doc-page> — paged-document shell for printable HTML.
  *
@@ -88,7 +86,6 @@
  * directly. Do not set width/padding/background on the document body —
  * the component owns the sheet box.
  */
-/* END USAGE */
 
 (() => {
   const PAPER = {
@@ -97,15 +94,10 @@
     legal: ['8.5in', '14in'],
   };
   const CSS_LENGTH = /^\d+(\.\d+)?(px|in|mm|cm|pt|pc)$/;
-  // Unitless "0" is a valid CSS length and the natural way to write
-  // margin="0"; normalise it to 0px so max()/calc() (which reject a bare
-  // number) keep working.
   const safeLen = (v, fb) => {
     v = (v || '').trim();
     return v === '0' ? '0px' : CSS_LENGTH.test(v) ? v : fb;
   };
-  // CSS length → px number (CSS absolute units are exact: 1in = 96px).
-  // Returns NaN for anything safeLen would reject — callers gate on it.
   const PX_PER = { px: 1, in: 96, mm: 96 / 25.4, cm: 96 / 2.54, pt: 96 / 72, pc: 16 };
   const toPx = (v) => {
     const m = /^(\d+(?:\.\d+)?)(px|in|mm|cm|pt|pc)$/.exec((v || '').trim());
@@ -255,9 +247,6 @@
       window.removeEventListener('resize', this._onResize);
       if (this._mo) this._mo.disconnect();
       if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
-      // Drop the head rules when the last doc-page leaves, so a deleted
-      // document's @page geometry and text-wrap defaults can't apply to
-      // whatever replaces it.
       const survivor = document.querySelector('doc-page');
       if (!survivor) {
         ['doc-page-print', 'doc-page-text-wrap', 'doc-page-owns-print', 'doc-page-fixed-size'].forEach((id) => {
@@ -265,8 +254,6 @@
           if (tag) tag.remove();
         });
       } else if (typeof survivor._syncFixedSizeMeta === 'function') {
-        // A departed true-size owner hands the page-global preview meta
-        // to whatever true-size page remains (or it's removed).
         survivor._syncFixedSizeMeta();
       }
     }
@@ -297,12 +284,6 @@
     /** Runtime sizing lives in a shadow <style> :host rule, never on the
      *  light-DOM host element, so serialize-persist can't write it back. */
     _syncSize(hdrH, ftrH) {
-      // Scaled-fit mode: content at its authored size, scaled onto the
-      // printable area (page minus margins on both axes). The factor is a
-      // plain number var so calc(length * number) stays valid; 4 decimals
-      // keeps the shadow style stable across re-measures. Upscaling is
-      // allowed — print transforms are vector, so text and CSS stay crisp
-      // (raster images soften, which the catalog bullet warns about).
       const fit = this._contentFit();
       let fitVars = '';
       if (fit) {
@@ -415,8 +396,6 @@
       const authored = document.querySelector(
         'meta[name="omelette-fixed-size"]:not([data-omelette-injected])'
       );
-      // The page-wide owner, not this instance: an upgraded true-size page
-      // anywhere in the document keeps the meta alive and sized.
       let box = null;
       for (const el of document.querySelectorAll('doc-page')) {
         box = typeof el._trueSizePx === 'function' ? el._trueSizePx() : null;

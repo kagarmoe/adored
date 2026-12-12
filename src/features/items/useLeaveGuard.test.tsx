@@ -31,14 +31,14 @@ describe("useLeaveGuard", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
   it("on Back while unsaved: stays put when declined, leaves when confirmed", () => {
-    window.history.replaceState(null, "", "/"); // earlier tests left a guard entry
+    window.history.replaceState(null, "", "/");
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const push = vi.spyOn(window.history, "pushState");
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     render(<Harness active />);
-    expect(push).toHaveBeenCalledTimes(1); // the guard entry Back lands on
+    expect(push).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(push).toHaveBeenCalledTimes(2); // declined: re-armed, still here
+    expect(push).toHaveBeenCalledTimes(2);
     confirm.mockReturnValue(true);
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(back).toHaveBeenCalledTimes(1);
@@ -47,9 +47,9 @@ describe("useLeaveGuard", () => {
     window.history.replaceState(null, "", "/");
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     const { rerender } = render(<Harness active />);
-    rerender(<Harness active={false} />); // guard entry is current
+    rerender(<Harness active={false} />);
     expect(back).toHaveBeenCalledTimes(1);
-    window.history.replaceState(null, "", "/elsewhere"); // e.g. after a link navigation
+    window.history.replaceState(null, "", "/elsewhere");
     rerender(<Harness active />);
     window.history.replaceState(null, "", "/elsewhere");
     rerender(<Harness active={false} />);

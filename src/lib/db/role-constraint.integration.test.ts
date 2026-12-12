@@ -1,5 +1,3 @@
-// Integration tests for the 0006 migration CHECK constraint on memberships.role.
-//
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -28,7 +26,6 @@ describeDb("0006 migration — memberships_role_check constraint", () => {
     const { db } = getTestDb();
     const collectionId = await seedBareCollection(ownerId);
 
-    // Attempt to insert a membership with an invalid role directly via Drizzle.
     await expect(
       db.insert(membershipsTable).values({
         id: generateId("mem"),

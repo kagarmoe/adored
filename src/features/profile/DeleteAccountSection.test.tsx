@@ -39,7 +39,6 @@ describe("DeleteAccountSection", () => {
     expect(confirmBtn).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "wrong@example.com" } });
     expect(confirmBtn).toBeDisabled();
-    // Case + surrounding whitespace are normalised before matching.
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "  TESSA@EXAMPLE.COM  " } });
     expect(confirmBtn).toBeEnabled();
   });
@@ -53,7 +52,6 @@ describe("DeleteAccountSection", () => {
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith("/api/users/me", { method: "DELETE" }),
     );
-    // better-auth signOut takes no args; the page redirects to /login itself.
     await waitFor(() => expect(signOut).toHaveBeenCalled());
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });

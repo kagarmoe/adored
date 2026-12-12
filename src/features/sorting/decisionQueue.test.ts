@@ -57,8 +57,6 @@ function dispositionEntry(overrides: Partial<Extract<PendingEntry, { kind: "disp
   };
 }
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see round-preference.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -102,7 +100,6 @@ describe("enqueue", () => {
   it("persists synchronously before resolving (persist-before-advance)", () => {
     const entry = triageEntry();
     const pending = enqueue(keyA, entry);
-    // Assert BEFORE awaiting: the write already happened, no flush ran.
     const raw = window.localStorage.getItem(pendingStorageKey(keyA));
     expect(raw).not.toBeNull();
     expect(raw).toContain(entry.clientKey);
@@ -251,7 +248,6 @@ describe("listPendingKeysForCurator / deleteQueue", () => {
     const keys = listPendingKeysForCurator("user_a");
     expect(keys.map((k) => k.sessionId).sort()).toEqual(["sess_1", "sess_2"]);
     expect(keys.every((k) => k.curatorId === "user_a")).toBe(true);
-    // collectionId round-trips from the envelope when it was stamped at enqueue time
     expect(keys.find((k) => k.sessionId === "sess_1")?.collectionId).toBe("col_1");
   });
 
@@ -265,8 +261,7 @@ describe("listPendingKeysForCurator / deleteQueue", () => {
 describe("sweepExpired (GC, F18)", () => {
   it("deletes expired pending keys of OTHER curators and expired quarantine keys; keeps fresh ones", async () => {
     const now = Date.now();
-    const staleIso = new Date(now - GC_TTL_MS - 24 * 60 * 60 * 1000).toISOString(); // 31 days old
-    // Another curator's expired pending queue:
+    const staleIso = new Date(now - GC_TTL_MS - 24 * 60 * 60 * 1000).toISOString();
     window.localStorage.setItem(
       pendingStorageKey(keyB),
       JSON.stringify({
@@ -276,7 +271,6 @@ describe("sweepExpired (GC, F18)", () => {
         entries: [triageEntry({ enqueuedAt: staleIso })],
       }),
     );
-    // An expired quarantine key:
     window.localStorage.setItem(
       quarantineStorageKey(keyA),
       JSON.stringify({
@@ -286,10 +280,8 @@ describe("sweepExpired (GC, F18)", () => {
         entries: [triageEntry({ enqueuedAt: staleIso })],
       }),
     );
-    // A fresh pending queue (newest entry is fresh even though an old one exists):
     await enqueue(keyA, triageEntry({ enqueuedAt: staleIso }));
     await enqueue(keyA, triageEntry({ enqueuedAt: new Date(now).toISOString() }));
-    // Unrelated storage is never touched:
     window.localStorage.setItem("pi-round-box", "10");
 
     sweepExpired(now);

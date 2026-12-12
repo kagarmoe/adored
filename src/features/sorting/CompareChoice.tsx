@@ -15,8 +15,6 @@ type CompareSubmit =
   | { kind: "session"; sessionId: string; curatorId: string; collectionId: string }
   | { kind: "local"; onDecision: (result: Result) => void };
 
-// The pairs screen does NOT wait out the flusher's 60 s backoff cap: after this
-// bound it shows the gentle retry line while the queue keeps the entry.
 export const COMPARE_ACK_BOUND_MS = 5_000;
 export const COMPARE_SLOW_SAVE_LINE = "Still saving that one — it's safe, and it's on its way.";
 const FALLBACK_RETRY_LINE = "That didn't save. Try again.";
@@ -45,31 +43,16 @@ interface CompareChoiceProps extends Pair {
 export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareChoiceProps) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
-  // The tap guard. Controls stay enabled while an answer saves (aria-disabled):
-  // disabling the focused card would drop focus to <body> on every answer.
   const pendingRef = useRef(false);
-  // A sort closed elsewhere (409): the answer will never land here, so the
-  // "it's safe" line must not stand and the controls hold still; PendingNotices
-  // says what happened. Only THIS sort's conflict: a sticky one from an earlier
-  // sort in the same tab (or any, for the local walkthrough) never holds this one.
   const sessionId = submit.kind === "session" ? submit.sessionId : undefined;
   const notices = useSyncExternalStore(subscribeNoticeSet, getNoticeSet, getNoticeSet);
   const closedElsewhere =
     sessionId !== undefined && notices.some((n) => n.kind === "session_conflict" && n.sessionId === sessionId);
-  // Derived, not reset in an effect: both tap guards and `busy` already hold on closedElsewhere, and
-  // the ack bound releases the tap guard; only the "Saving…" label must let go here.
-  // Relies on a session_conflict never being dismissed in-tab (it offers Reload only).
   const saving = closedElsewhere ? null : pending;
   const [error, setError] = useState<string | null>(null);
-  // One idempotency key per in-flight tap, reused if that same tap is retried so the
-  // server dedupes the retry; cleared on ack. The slot names the PAIR as well as the
-  // choice: Undo changes the shown pair without an ack, so a choice-only slot could
-  // hand an unacked key from one pair to another and the server would drop the answer.
   const clientKeys = useRef<Record<string, string>>({});
-  // Mounted empty so the region exists before its text changes (SC 4.1.3).
   const [announcement, setAnnouncement] = useState("");
   const settled = useRef(new Set<string>());
-  // Undo (spec §4): the last settled answer, and the pair being revisited.
   const [last, setLast] = useState<Answered | null>(null);
   const [revisit, setRevisit] = useState<Answered | null>(null);
   const shown: Pair = revisit ?? { itemA, itemB, heroA, heroB };
@@ -81,7 +64,6 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
     delete clientKeys.current[keySlot];
     setError(null);
     pendingRef.current = false;
-    // A rejected answer never stood: advance, but offer no Undo and claim no choice.
     if (outcome?.status === "rejected") {
       setLast(null);
       setRevisit(null);
@@ -100,12 +82,10 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
     );
     setLast(answered);
     setRevisit(null);
-    // Clear pending BEFORE refresh: the refresh re-renders THIS instance with the next pair.
     setPending(null);
     router.refresh();
   }
 
-  // The pair changes under the person's focus, so say which pair is in front of them.
   function undo(answered: Answered) {
     setRevisit(answered);
     setAnnouncement(
@@ -120,10 +100,10 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
 
   async function choose(result: Result, tapped: string) {
     if (submit.kind === "local") {
-      submit.onDecision(result); // walkthrough: no keys, no pending, no refresh
+      submit.onDecision(result);
       return;
     }
-    if (pendingRef.current || closedElsewhere) return; // closed elsewhere: nothing more can land
+    if (pendingRef.current || closedElsewhere) return;
     pendingRef.current = true;
     const pair = shown;
     const slot = `${mode}:${tapped}`;
@@ -134,7 +114,6 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
     const clientKey = (clientKeys.current[keySlot] ??= newClientKey());
     const decision = { itemAId: pair.itemA.id, itemBId: pair.itemB.id, result };
 
-    // NEVER a bare fetch: the answer rides the queue as a batch-of-1.
     const alreadyRiding = readQueue(key).some((e) => e.clientKey === clientKey) || isInFlight(key, clientKey);
     if (!alreadyRiding && !settled.current.has(clientKey)) {
       const entry: PendingEntry = {
@@ -192,7 +171,6 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
       </p>
       {revisit && <p className="text-sm text-ink-soft">You chose {answerLabel(revisit)} — change it?</p>}
 
-      {/* Tapping a card IS the choice (tap-first). Always two-up. */}
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
         {choices.map(({ item, hero, result, key }) => (
           <button
@@ -223,7 +201,6 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
         ))}
       </div>
 
-      {/* Escape hatches, deliberately quiet. */}
       <div className="flex items-center justify-center gap-2">
         <Button type="button" variant="ghost" size="sm" className={`min-h-11${held}${ring("tie")}`} aria-disabled={busy} aria-pressed={pressed("tie")} onClick={() => choose("tie", "tie")}>
           {saving === `${mode}:tie` ? "Saving…" : "Tie"}
@@ -236,7 +213,6 @@ export function CompareChoice({ submit, itemA, itemB, heroA, heroB }: CompareCho
         </Button>
       </div>
 
-      {/* One button that swaps Undo ↔ Keep going, so focus stays put (SC 2.4.3). */}
       {submit.kind === "session" && last && (
         <div className="flex justify-center">
           <button

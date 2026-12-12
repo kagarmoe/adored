@@ -14,9 +14,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
-// Spy-wrap (NOT stub) the seam modules: the component must go through
-// enqueue + triggerFlush (call-sequence assertion, F11) while the REAL engine
-// still drains, so the batch POST below is the engine's, never the component's.
 vi.mock("./decisionFlusher", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./decisionFlusher")>();
   return { ...actual, triggerFlush: vi.fn(actual.triggerFlush) };
@@ -26,20 +23,15 @@ vi.mock("./decisionQueue", async (importOriginal) => {
   return { ...actual, enqueue: vi.fn(actual.enqueue) };
 });
 
-// Engine notices are sticky and module-level: never let one leak into the next test.
 afterEach(() => {
   for (const notice of flusher.getNoticeSet()) flusher.dismissNotice(notice);
 });
 
-// Repository-format item ids: the flusher pre-validates entries against the
-// SHARED batch schema, so anything else would be quarantined, never POSTed.
 const ITEM_A = "item_0000000000000000000000000a";
 const ITEM_B = "item_0000000000000000000000000b";
 const ITEM_C = "item_0000000000000000000000000c";
 const ITEM_D = "item_0000000000000000000000000d";
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see decisionQueue.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -65,8 +57,6 @@ const item = (id: string, name: string) => ({
   status: "active",
 });
 
-// The module-level engine keeps per-storage-key state across tests — give every
-// test its own session so drains/acks can never bleed between tests.
 let sessionSeq = 0;
 let sessionId = "";
 
@@ -143,15 +133,12 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     await user.click(screen.getByRole("button", { name: "Choose Bag A" }));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
 
-    // Call sequence: the component talks to the queue + flusher, in that order.
     expect(vi.mocked(queue.enqueue)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(flusher.triggerFlush)).toHaveBeenCalled();
     expect(vi.mocked(queue.enqueue).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(flusher.triggerFlush).mock.invocationCallOrder[0],
     );
 
-    // The one network call is the engine's, to the BATCH endpoint — never the
-    // single decisions route, never from the component.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`/api/sessions/${sessionId}/decisions/batch`);
@@ -193,7 +180,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     await user.click(screen.getByRole("button", { name: "Choose Bag A" }));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
 
-    // The next pair arrives via router.refresh() — same instance, new props.
     rerender(
       <CompareChoice
         submit={{ kind: "session", sessionId, curatorId: "u1", collectionId: "c" }}
@@ -233,7 +219,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     await user.click(screen.getByRole("button", { name: "Choose Bag A" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    // Nothing stood, so there is nothing to undo or to announce as chosen.
     expect(screen.queryByRole("button", { name: /^undo/i })).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
@@ -289,7 +274,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     );
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 409, json: async () => ({}) })));
     await user.click(screen.getByRole("button", { name: "Choose Bag C" }));
-    // The 409 notice clears the saving state.
     await waitFor(() => expect(screen.queryByText("Saving…")).not.toBeInTheDocument());
 
     vi.mocked(queue.enqueue).mockClear();
@@ -333,7 +317,7 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     });
     const slowFetch = vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(init.body as string) as { decisions: Array<{ clientKey: string }> };
-      await gate; // the server just... takes a while
+      await gate;
       return {
         ok: true,
         status: 201,
@@ -347,21 +331,18 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Choose Bag A" }));
-      await vi.advanceTimersByTimeAsync(0); // enqueue + trigger settle on microtasks
+      await vi.advanceTimersByTimeAsync(0);
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COMPARE_ACK_BOUND_MS);
     });
 
-    // The gentle retry state: exported-constant copy, controls re-enabled, and
-    // the queue still holds the entry (the queue entry IS the retry).
     expect(screen.getByText(COMPARE_SLOW_SAVE_LINE)).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
     const queued = readQueue({ curatorId: "u1", sessionId });
     expect(queued).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Choose Bag B" })).toBeEnabled();
 
-    // The late ack lands → advances silently.
     release?.();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -398,7 +379,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     });
     expect(screen.getByText(COMPARE_SLOW_SAVE_LINE)).toBeInTheDocument();
 
-    // A recovery joins the live drain, so its 409 discards the sort's waiting answers.
     void flusher.drain([{ curatorId: "u1", sessionId, collectionId: "c" }], { recovery: true });
     release?.();
     await act(async () => {
@@ -416,8 +396,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
 
   it("retry of the same tap reuses the same clientKey — the queue entry IS the retry, so the server can dedupe", async () => {
     vi.useFakeTimers();
-    // First attempt dies on the network → the engine backs off (1 s); the retry
-    // POST must carry the SAME clientKey.
     const flaky = vi
       .fn()
       .mockRejectedValueOnce(new Error("offline"))
@@ -436,10 +414,10 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Choose Bag A" }));
-      await vi.advanceTimersByTimeAsync(0); // enqueue + first (failing) POST settle
+      await vi.advanceTimersByTimeAsync(0);
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_000); // backoff step 1 → engine retries
+      await vi.advanceTimersByTimeAsync(1_000);
     });
 
     await act(async () => {
@@ -447,15 +425,13 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     });
     expect(flaky).toHaveBeenCalledTimes(2);
     expect(batchBody(flaky, 1).decisions[0].clientKey).toBe(batchBody(flaky, 0).decisions[0].clientKey);
-    expect(refresh).toHaveBeenCalledTimes(1); // the ack still advanced exactly once
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("announces the registered choice in a live region that already exists before the choice (SC 4.1.3)", async () => {
     const user = userEvent.setup();
     renderChoice();
 
-    // The region must be in the DOM BEFORE its text changes, or screen readers
-    // never announce it.
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await user.click(screen.getByRole("button", { name: "Choose Bag A" }));
@@ -559,7 +535,7 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
       release = r;
     });
     const posts = vi.fn(async (url: string, init: RequestInit) => {
-      if (!url.endsWith("/batch")) return { ok: true, status: 201, json: async () => ({}) }; // direct fallback POST
+      if (!url.endsWith("/batch")) return { ok: true, status: 201, json: async () => ({}) };
       if (hold) await gate;
       const body = JSON.parse(init.body as string) as { decisions: Array<{ clientKey: string }> };
       return {
@@ -584,7 +560,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     );
     const { rerender } = renderChoice();
 
-    // Pair X answered, then revisited and re-answered with a slow ack: its key stays unacked.
     await tap("Choose Bag A");
     rerender(nextPair);
     await tap("Undo: Bag A");
@@ -593,7 +568,6 @@ describe("CompareChoice submits through the queue as a batch-of-1 (Epic P Task 1
     expect(screen.getByText(COMPARE_SLOW_SAVE_LINE)).toBeInTheDocument();
     const pairXKey = batchBody(posts, 1).decisions[0].clientKey;
 
-    // Pair Y answered through the not-persisted fallback POST, then revisited with the same choice.
     await tap("Keep going");
     vi.mocked(queue.enqueue).mockResolvedValueOnce("needs_fallback");
     await tap("Choose Bag C");
@@ -633,9 +607,9 @@ describe("CompareChoice local mode (walkthrough demo)", () => {
     await userEvent.click(screen.getByRole("button", { name: new RegExp(itemA.name!, "i") }));
     expect(onDecision).toHaveBeenCalledWith("item_a");
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(vi.mocked(queue.enqueue)).not.toHaveBeenCalled(); // local never touches the queue
-    expect(refresh).not.toHaveBeenCalled(); // fourth negative: local never advances the route
-    expect(screen.queryByText("Saving…")).not.toBeInTheDocument(); // no pending/busy state
+    expect(vi.mocked(queue.enqueue)).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByText("Saving…")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /tie/i })).toBeEnabled();
   });
 

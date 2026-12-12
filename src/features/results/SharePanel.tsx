@@ -10,8 +10,6 @@ interface SharePanelProps {
   initialShares: SortResultShare[];
 }
 
-// The API's `error` field is developer-facing (see src/server/api/http-errors.ts);
-// what the person reads is these, in their own voice.
 const CREATE_FAILED = "That link didn't come together just now. Nothing changed — try again whenever you like.";
 const REVOKE_FAILED = "That link is still shared — we couldn't put it away just now. Try again in a moment.";
 const UNDO_FAILED = "That link is still stopped — we couldn't bring it back just now. Try again in a moment.";
@@ -20,16 +18,11 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
   const [shares, setShares] = useState(initialShares);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The share we just stopped, kept so Undo can restore it. Persistent, never on a
-  // timer: a countdown would be exactly the pressure TONE forbids.
   const [stopped, setStopped] = useState<SortResultShare | null>(null);
 
   const setStatus = (shareId: string, status: SortResultShare["status"]) =>
     setShares((prev) => prev.map((s) => (s.id === shareId ? { ...s, status } : s)));
 
-  // Revoking is a soft status flip, so the token survives — Undo restores the very link
-  // the person already sent, not a new one. Hence no "are you sure?": the action is
-  // reversible, and a modal bracing for a mistake is not this app's voice.
   const handleStopSharing = async (shareId: string) => {
     setError(null);
     setStatus(shareId, "revoked");
@@ -103,9 +96,6 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
     return `${typeof window !== "undefined" ? window.location.origin : ""}/shared-results/${token}`;
   };
 
-  // The server hands us every share for this result, revoked ones included. A revoked
-  // link is dead (viewSharedResult rejects a non-active status), so showing it with
-  // Copy/Preview would offer a link that 404s whoever it was sent to.
   const activeShares = shares.filter((s) => s.status === "active");
 
   return (
@@ -161,8 +151,6 @@ export function SharePanel({ resultId, initialShares }: SharePanelProps) {
                     >
                       Copy
                     </Button>
-                    {/* Styled as a button, but a link is a link: a <button> inside
-                        an <a> is a duplicate tab stop with an ambiguous role. */}
                     <Link
                       href={getShareUrl(share.shareToken)}
                       target="_blank"

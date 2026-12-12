@@ -13,7 +13,6 @@ export async function GET(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // members:read = curator — any curator may list members.
     const access = await requireApiCapability(db, id, user.id, "members:read");
     if (access instanceof NextResponse) return access;
 
@@ -34,7 +33,6 @@ export async function POST(
     const body = await request.json();
 
     const db = getDb();
-    // members:manage = owner — only the collection owner may add members.
     const access = await requireApiCapability(db, id, user.id, "members:manage");
     if (access instanceof NextResponse) return access;
 

@@ -8,10 +8,6 @@ import { getPoolPhotoAssetUrl } from "@/lib/photos";
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam tests for the workspace pool preview and item ordering reads:
-// real PhotoRepository / ItemRepository -> the local test DB, no mocks. These
-// prove the SQL LIMIT (not a UI slice), the deterministic ordering with a unique
-// tiebreaker, and the pool filters (deleted / assigned / foreign collection).
 describeDb("workspace pool preview (repo -> DB)", () => {
   let userId: string;
   let collectionId: string;
@@ -27,10 +23,6 @@ describeDb("workspace pool preview (repo -> DB)", () => {
     return new ItemRepository(db);
   }
 
-  // created_at is the primary order key; each pooled photo must get a distinct,
-  // monotonically-increasing created_at so a LIMIT cut is deterministic. We
-  // stamp it explicitly via an UPDATE after create (same technique the
-  // cover-photo integration test uses).
   let clock = 0;
   async function seedPhoto(opts: {
     blobKey: string;
@@ -122,7 +114,6 @@ describeDb("workspace pool preview (repo -> DB)", () => {
   it("breaks created_at ties by id ascending so a LIMIT is stable", async () => {
     const p1 = await seedPhoto({ blobKey: "tie-a" });
     const p2 = await seedPhoto({ blobKey: "tie-b" });
-    // force identical created_at so ONLY the id tiebreaker can order them
     const tie = new Date(Date.UTC(2026, 5, 1, 0, 0, 0)).toISOString();
     const { db } = getTestDb();
     await db.execute(
@@ -218,7 +209,6 @@ describeDb("workspace item ordering (repo -> DB)", () => {
   });
 
   it("returns all items in number ASC order", async () => {
-    // seed out of insertion order to prove ordering is by number, not insert order
     for (const n of [5, 1, 3, 12, 8, 2, 15, 4, 6, 10, 7, 9, 11, 13, 14]) {
       await seedItem(n);
     }
@@ -232,9 +222,6 @@ describeDb("workspace item ordering (repo -> DB)", () => {
 
   it("breaks number ties by id ascending (number is nullable, so it can't order alone)", async () => {
     const { db } = getTestDb();
-    // Two items with NULL number — the UNIQUE(collection_id, number) index permits
-    // multiple NULLs in Postgres, so ONLY the id tiebreaker can order them. This is
-    // the case create()'s assign-a-number invariant doesn't cover at the DB level.
     await db.execute(sql`
       INSERT INTO items (id, collection_id, number, created_at, updated_at)
       VALUES

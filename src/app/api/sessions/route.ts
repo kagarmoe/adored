@@ -19,8 +19,6 @@ export async function POST(req: NextRequest) {
     const newSession = await SessionController.fromDb(db).createSession(collectionId, session.user.id, { goal });
     return NextResponse.json(newSession, { status: 201 });
   } catch (error) {
-    // CurrentSessionExistsError -> gentle 409 (existing sort in this slot:
-    // active / paused / completed / set-aside). Other errors keep their mapping.
     return errorResponse(error);
   }
 }

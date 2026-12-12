@@ -1,9 +1,3 @@
-// Integration test for the PAGE owner-gate requireCollectionOwnerPage (purses-yqw).
-// Un-mocked DB seam: real repos + real Postgres. Mocks ONLY next/navigation's
-// redirect (so we can observe the redirect target without an actual Next runtime)
-// and getDb -> the test db. This is the REAL proof of the yqw deliverable — the
-// edit-page unit test only mocks the guard, so it cannot prove the guard's logic.
-// Gated: RUN_DB_TESTS=1.
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
@@ -12,7 +6,6 @@ import { seedBaseline, seedUserRow } from "../../../e2e/fixtures/seed";
 import { generateId } from "@/lib/id";
 import { MembershipRepository } from "@/server/repositories/implementations/MembershipRepository";
 
-// redirect() in Next throws to halt rendering; mirror that so callers short-circuit.
 const { mockRedirect } = vi.hoisted(() => ({
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -70,7 +63,6 @@ describeDb("requireCollectionOwnerPage — page owner-gate (purses-yqw)", () => 
     const curatorId = await seedUserRow("page-curator");
     await addCurator(collectionId, curatorId);
 
-    // The curator HAS access (member) but is NOT the owner → redirect to the detail page.
     await expect(requireCollectionOwnerPage(db, "curator-blocked", curatorId)).rejects.toThrow(
       "NEXT_REDIRECT:/collections/curator-blocked",
     );
@@ -79,7 +71,6 @@ describeDb("requireCollectionOwnerPage — page owner-gate (purses-yqw)", () => 
 
   it("redirects when the collection is absent (to /collections)", async () => {
     const { db } = getTestDb();
-    // requireCollectionAccess redirects to /collections for an unresolvable id.
     await expect(requireCollectionOwnerPage(db, "col_does_not_exist", ownerId)).rejects.toThrow(
       "NEXT_REDIRECT:/collections",
     );
@@ -91,8 +82,6 @@ describeDb("requireCollectionOwnerPage — page owner-gate (purses-yqw)", () => 
     await seedCollection(ownerId, "stranger-blocked");
     const strangerId = await seedUserRow("page-stranger");
 
-    // A non-member has no access at all → requireCollectionAccess redirects to /collections
-    // (the owner check is never reached).
     await expect(requireCollectionOwnerPage(db, "stranger-blocked", strangerId)).rejects.toThrow(
       "NEXT_REDIRECT:/collections",
     );

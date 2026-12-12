@@ -1,11 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fakeTxDb } from "@/test-support/fakeTxDb";
 
-// Materialization writes happen on tx-bound repos the service constructs itself
-// (`new SortResultRepository(tx)`), so the unit test can't observe them via the
-// injected repos. Mock the tx-bound repo constructors (mirroring the route
-// tests) to observe the in-transaction writes; the AUTHORITATIVE atomicity proof
-// is the un-mocked integration rollback test in sort-pipeline.integration.test.ts.
 const { txResultRepo, txItemRepo, txSessionRepo, isResultNumberConflict } = vi.hoisted(() => ({
   txResultRepo: {
     getNextResultNumber: vi.fn(),
@@ -19,8 +14,6 @@ const { txResultRepo, txItemRepo, txSessionRepo, isResultNumberConflict } = vi.h
     findDraftForUpdate: vi.fn(),
   },
   txItemRepo: { create: vi.fn(), createMany: vi.fn(), deleteByResult: vi.fn(), findByResult: vi.fn(), update: vi.fn() },
-  // finalizeResult resolves the curator's open session via a tx-bound
-  // SessionRepository — mocked the same way as the other tx-bound repos above.
   txSessionRepo: { findInProgress: vi.fn(), update: vi.fn() },
   isResultNumberConflict: vi.fn(function () { return false; }),
 }));
@@ -43,8 +36,6 @@ const { txLiveItemRepo } = vi.hoisted(() => ({ txLiveItemRepo: { findByCollectio
 vi.mock("@/server/repositories/implementations/ItemRepository", () => ({
   ItemRepository: vi.fn(function () { return txLiveItemRepo; }),
 }));
-// Every draft writer takes the (collection, curator) advisory lock; the fake tx
-// can't execute SQL, so stub only the lock (the DB tier proves it for real).
 vi.mock("@/lib/transactions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/transactions")>()),
   lockCollectionCurator: vi.fn(),
@@ -53,11 +44,6 @@ vi.mock("@/lib/transactions", async (importOriginal) => ({
 vi.mock("@/server/repositories/implementations/SessionRepository", () => ({
   SessionRepository: vi.fn(function () { return txSessionRepo; }),
 }));
-// Epic S: the service reads the curator's decision log to snapshot usage at
-// materialization. Stubbed empty by default → items stamped usage:null; the
-// saveAndShare test feeds one usage event to prove its usage mapping. The DB tier
-// (sort-results-usage-snapshot.integration.test.ts) covers the draft and revision
-// paths, not saveAndShare.
 const { loadCuratorDecisionEvents } = vi.hoisted(() => ({ loadCuratorDecisionEvents: vi.fn() }));
 vi.mock("@/server/services/decision-log", () => ({ loadCuratorDecisionEvents }));
 
@@ -140,8 +126,6 @@ function sortResultItem(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // clearAllMocks wipes the hoisted predicate's implementation too; restore the
-  // default (no conflict) so only the exhaustion test opts into retries.
   isResultNumberConflict.mockReturnValue(false);
   loadCuratorDecisionEvents.mockResolvedValue([]);
   txResultRepo.getNextResultNumber.mockResolvedValue(1);
@@ -160,14 +144,9 @@ beforeEach(() => {
 });
 
 describe("SortResultService.createDraftResult", () => {
-  // The score-desc/rank/bucket mapping is owned by rankPreferencesToItems
-  // (sortResultMaterialization.test.ts) and the un-mocked materialization by the
-  // integration suite. Here we prove the wiring: the pure ranking output flows
-  // into the transactional primitive's tx-bound writes.
   it("ranks preferences (score desc) and inserts every row in one multi-row insert", async () => {
     const created = sortResult();
     txResultRepo.insertWithNumber.mockResolvedValue(created);
-    // Deliberately out of order to prove the service sorts by score desc.
     const preferenceRepo = {
       findByCollection: async () => [
         preference({ itemId: "b", score: 0.4, rankBucket: "medium" }),
@@ -183,7 +162,6 @@ describe("SortResultService.createDraftResult", () => {
     ).createDraftResult(COLLECTION, CURATOR, "Spring sort");
 
     expect(result).toBe(created);
-    // The in-tx reap ran but found no prior draft to delete.
     expect(txResultRepo.findDrafts).toHaveBeenCalledWith(COLLECTION, CURATOR);
     expect(txResultRepo.delete).not.toHaveBeenCalled();
     expect(txResultRepo.insertWithNumber).toHaveBeenCalledWith(
@@ -197,7 +175,6 @@ describe("SortResultService.createDraftResult", () => {
     );
     expect(txItemRepo.create).not.toHaveBeenCalled();
     expect(txItemRepo.createMany).toHaveBeenCalledTimes(1);
-    // Epic S: each row carries the snapshot usage (null here — the stubbed log is empty).
     expect(txItemRepo.createMany).toHaveBeenCalledWith([
       { sortResultId: created.id, itemId: "a", computedRank: 0, computedBucket: "top", manualRank: null, usage: null },
       { sortResultId: created.id, itemId: "b", computedRank: 1, computedBucket: "medium", manualRank: null, usage: null },
@@ -205,8 +182,6 @@ describe("SortResultService.createDraftResult", () => {
   });
 
   it("throws ResultNumberExhaustedError when the number race loses all 5 attempts", async () => {
-    // Real-shaped conflict the production predicate matches (code 23505 +
-    // the unique-index name); the test predicate returns true for it.
     const conflict = Object.assign(
       new Error(
         'duplicate key value violates unique constraint "sort_results_collection_number_unique"',
@@ -227,7 +202,6 @@ describe("SortResultService.createDraftResult", () => {
         txDb,
       ).createDraftResult(COLLECTION, CURATOR, "Spring sort"),
     ).rejects.toBeInstanceOf(ResultNumberExhaustedError);
-    // 5 attempts: each opens a tx and tries the allocation insert once.
     expect(txResultRepo.insertWithNumber).toHaveBeenCalledTimes(5);
   });
 
@@ -246,13 +220,11 @@ describe("SortResultService.createDraftResult", () => {
     ).createDraftResult(COLLECTION, CURATOR, "Empty sort");
 
     expect(result).toBe(created);
-    expect(txItemRepo.createMany).toHaveBeenCalledWith([]); // the repo no-ops an empty list
+    expect(txItemRepo.createMany).toHaveBeenCalledWith([]);
   });
 });
 
 describe("pinItem targets", () => {
-  // Only a Love/Like/Maybe piece of this curator can be pinned; the DB test
-  // carries the foreign-collection 404, these carry the other two refusals.
   const service = () =>
     new SortResultService(
       {} as unknown as SortResultRepository,
@@ -275,11 +247,6 @@ describe("pinItem targets", () => {
 });
 
 describe("SortResultService.finalizeResult", () => {
-  // The tx-bound wiring is proven here (mirroring the other tx-primitive
-  // tests in this file); the AUTHORITATIVE atomicity proof — both rows
-  // actually moved together against a real DB — lives in the DB-tier
-  // sort-results-pipeline.integration.test.ts.
-  // The injected repo's pre-tx read only supplies the curator-lock key.
   function service() {
     return new SortResultService(
       { findById: async () => sortResult({ status: "draft" }) } as unknown as SortResultRepository,
@@ -338,7 +305,6 @@ describe("SortResultService.supersedeResult", () => {
       sortResultItem({ itemId: "a", computedRank: 0, computedBucket: "top" }),
       sortResultItem({ itemId: "b", computedRank: 1, computedBucket: "low" }),
     ];
-    // findById + findByResult are pre-tx reads on the INJECTED repos.
     const sortResultRepo = {
       findById: async () => oldResult,
     } as unknown as SortResultRepository;
@@ -354,7 +320,6 @@ describe("SortResultService.supersedeResult", () => {
     ).supersedeResult("res-1");
 
     expect(result).toBe(newResult);
-    // The tx primitive inserts the revision result + the cloned computed items.
     expect(txResultRepo.insertWithNumber).toHaveBeenCalledWith(
       expect.objectContaining({
         collectionId: oldResult.collectionId,
@@ -363,8 +328,6 @@ describe("SortResultService.supersedeResult", () => {
         status: "draft",
       }),
     );
-    // One multi-row insert; the saved loved order is pinned AT insert (a at slot 0), the low row
-    // is not (savedOrderPositions skips Onward). Never row by row, never a follow-up update.
     expect(txItemRepo.create).not.toHaveBeenCalled();
     expect(txItemRepo.update).not.toHaveBeenCalled();
     expect(txItemRepo.createMany).toHaveBeenCalledTimes(1);
@@ -408,10 +371,6 @@ describe("SortResultService.supersedeResult", () => {
 });
 
 describe("SortResultService deleteResult", () => {
-  // The status guard reads findById from the INJECTED sortResultRepo and
-  // returns/throws BEFORE opening the tx; the deletes run on the tx-bound repos
-  // (txItemRepo.deleteByResult / txResultRepo.delete). The un-mocked atomicity
-  // proof lives in sort-pipeline.integration.test.ts.
   it("returns false when the result is absent (no tx deletes attempted)", async () => {
     const sortResultRepo = {
       findById: async () => null,
@@ -483,10 +442,8 @@ describe("SortResultService deleteResult", () => {
     ).deleteResult("res-1");
 
     expect(deleted).toBe(true);
-    // Writes land on the tx-bound repos, not the injected ones.
     expect(txItemRepo.deleteByResult).toHaveBeenCalledWith("res-1");
     expect(txResultRepo.delete).toHaveBeenCalledWith("res-1");
-    // Children-first: neither FK to sort_results cascades.
     expect(calls).toEqual(["shares", "children", "result"]);
     expect(lockCollectionCurator).toHaveBeenCalledWith(expect.anything(), COLLECTION, CURATOR);
   });
@@ -560,7 +517,6 @@ describe("SortResultService.saveAndShare writes", () => {
       preference({ itemId: "b", rankBucket: "top", orderRank: 1 }),
       preference({ itemId: "c", rankBucket: "low", orderRank: null }),
     ]);
-    // b was hand-placed first.
     txItemRepo.findByResult.mockResolvedValue([sortResultItem({ sortResultId: "draft-1", itemId: "b", manualRank: 0 })]);
     txShareRepo.create.mockResolvedValue(undefined);
     loadCuratorDecisionEvents.mockResolvedValue([

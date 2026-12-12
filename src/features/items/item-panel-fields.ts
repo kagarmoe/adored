@@ -16,7 +16,6 @@ export function fieldsFromItem(item: Item): PanelFields {
     name: s(item.name), brand: s(item.brand), style: s(item.style), color: s(item.color),
     material: s(item.material), category: s(item.category), notes: s(item.notes), story: s(item.story),
     height: s(item.height), width: s(item.width), depth: s(item.depth), weight: s(item.weight),
-    // Legacy rows hold "in"; anything that isn't metric reads as imperial.
     unit: item.unit === "metric" ? "metric" : "imperial",
   };
 }

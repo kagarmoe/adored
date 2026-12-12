@@ -16,9 +16,6 @@ const SAMPLE_COMPARISON: CompareRoundResult = {
   outcome: SAMPLE_WIN,
 };
 
-// The triage beat renders the real sorting controls, which call useRouter()
-// unconditionally. Local mode never touches the router, but the hook still reads
-// the app-router context — stub it so render doesn't throw in jsdom.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
@@ -67,9 +64,6 @@ describe("a11y: touch targets >= 44px", () => {
 
 describe("a11y: no essential motion", () => {
   it("beat containers declare no transition/animation on their root", () => {
-    // Reduced-motion users must get a static experience: the walkthrough's
-    // advancement is state-swap, not an animated transition. Assert no beat
-    // root element opts into transition/animate utilities.
     for (const c of [
       render(<WelcomePurpose onNext={() => {}} />).container,
       render(<WelcomeStanding comparisons={[SAMPLE_COMPARISON]} triage={{}} onNext={() => {}} />)

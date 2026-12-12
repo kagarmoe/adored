@@ -5,13 +5,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProfileForm } from "./ProfileForm";
 
-// Boundaries only: session refresh (better-auth) and the network (api-client).
-// Everything else — controlled input, trimming, the role="status" live region,
-// error routing through ErrorMessage — is the REAL component under test.
 const refetch = vi.fn();
 vi.mock("@/lib/auth-client", () => ({ useSession: () => ({ data: { user: {} }, refetch }) }));
-// ProfileForm renders DeleteAccountSection, which reads useRouter for its
-// post-delete redirect — mock next/navigation so the render doesn't throw.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const apiPatch = vi.fn();
 vi.mock("@/lib/api-client", () => ({ apiPatch: (...a: unknown[]) => apiPatch(...a) }));
@@ -88,7 +83,6 @@ describe("ProfileForm", () => {
     await userEvent.type(screen.getByLabelText(/name/i), "Tessa");
     await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
-    // The error must be in the role="alert" live region so screen readers announce it.
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong"),
     );

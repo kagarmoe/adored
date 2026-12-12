@@ -9,10 +9,6 @@ import type { Item } from "@/types";
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam test for the unified "Move to…" reassign flow: real ItemService
-// -> real ItemRepository/PhotoRepository -> the local test DB. The whole point is
-// hero reconciliation — a source whose hero moved away promotes a remaining
-// photo; a heroless target gets one promoted; targets keep their own hero.
 describeDb("move-photos reassign seam (service -> repo -> DB)", () => {
   let userId: string;
   let collectionId: string;
@@ -166,7 +162,7 @@ describeDb("move-photos reassign seam (service -> repo -> DB)", () => {
     await seedPhoto(itemA.id, "hlA1", true);
     const a2 = await seedPhoto(itemA.id, "hlA2", false);
     const itemC = await seedItem();
-    await seedPhoto(itemC.id, "hlC1", false); // heroless target
+    await seedPhoto(itemC.id, "hlC1", false);
 
     await makeService().reassignPhotos(collectionId, [a2.id], {
       type: "item",

@@ -13,7 +13,6 @@ export async function POST(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // invitations:manage = owner — tightens from member-or-owner (PR1) to owner-only.
     const invitation = await requireApiInvitationCapability(db, id, user.id, "invitations:manage");
     if (invitation instanceof NextResponse) return invitation;
 

@@ -1,13 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the membership read path's user join
-// (Epic 1 Task B): MembershipRepository.findByCollection -> ephemeral Postgres.
-//
-// The Members handoff needs each ACCEPTED member's name + email (for the avatar
-// initial + the email line). The base memberships table carries neither — only
-// user_id — so findByCollection LEFT JOINs the `user` table to populate the
-// optional name/email fields. This test seeds a real user + membership and
-// asserts the join returns them; a base-table-only read (the pre-join behaviour)
-// would leave both undefined and fail the assertions here.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -34,7 +25,6 @@ describeDb("MembershipRepository.findByCollection (user join)", () => {
   });
 
   it("populates each accepted member's name + email from the joined user row", async () => {
-    // The owner's own name/email (from the baseline user) come through the join too.
     await repo.create({ collectionId, userId: ownerId, role: "owner" });
 
     const curatorId = await seedUserRow("join-curator");
@@ -48,7 +38,6 @@ describeDb("MembershipRepository.findByCollection (user join)", () => {
     const curator = members.find((m) => m.userId === curatorId);
     expect(curator).toBeDefined();
     expect(curator!.role).toBe("curator");
-    // The join populated the person-side fields the Members card renders.
     expect(curator!.name).toBe(curatorRow.name);
     expect(curator!.email).toBe(curatorRow.email);
     expect(curator!.email).toContain("@");

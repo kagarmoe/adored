@@ -20,7 +20,6 @@ export class PhotoController {
     return this.photoRepo.findById(photoId);
   }
 
-  // `limit` opts into the bounded workspace preview (e.g. 6); omit for the full pool.
   async findPoolByCollection(collectionId: string, limit?: number): Promise<Photo[]> {
     return this.photoRepo.findPoolByCollection(collectionId, limit);
   }
@@ -37,9 +36,6 @@ export class PhotoController {
     return this.photoRepo.findCoverPhotosByCollectionIds(collectionIds);
   }
 
-  // Access-scoped pool cue for /collections: callers MUST pass the authenticated
-  // user's already-access-filtered collection ids (from listCollections), never
-  // raw/client ids — the repo method is bounded but not an access boundary.
   async findCollectionIdsWithPooledPhotos(collectionIds: string[]): Promise<Set<string>> {
     return this.photoRepo.findCollectionIdsWithPooledPhotos(collectionIds);
   }

@@ -7,7 +7,7 @@ tags: {}
 globalArguments:
   instructionFiles: ["CLAUDE.md", "AGENTS.md"]
   featureMapPath: feature-map.json
-  noInlineComments: false
+  noInlineComments: true
   archRules:
     - id: no-client-server-import
       description: UI components must not import directly from src/server

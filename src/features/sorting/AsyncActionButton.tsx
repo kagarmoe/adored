@@ -3,15 +3,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 
-// Shared shell for the sorting control buttons (Keep sorting / Pause / Bring back). Each is a single quiet tap that fires one async action and then
-// navigates. The double-submit guard, the identical gentle error notice, and the
-// "Just a moment…" busy label all live here so a fix lands in one place.
-//
-// The caller supplies `action` (the fetch; it throws on a non-ok/rejected
-// request) and, on success, decides navigation inside `action` itself via the
-// injected router — keeping each button's exact URL/body/nav verbatim. On any
-// throw the busy state is rolled back and the gentle notice shows; on success
-// the caller has already navigated (the island then unmounts or refreshes).
 export function AsyncActionButton({
   action,
   label,
@@ -39,12 +30,12 @@ export function AsyncActionButton({
   const inFlight = useRef(false);
 
   async function run() {
-    if (inFlight.current) return; // a double-tap before `busy` renders is a no-op
+    if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
-      await action(); // caller navigates on success; this island then unmounts/refreshes
+      await action();
     } catch {
       setError("That didn't go through — give it another try in a moment.");
       setBusy(false);
@@ -62,7 +53,6 @@ export function AsyncActionButton({
         disabled={busy}
         title={title}
         aria-busy={busy}
-        // While busy the busy label is the accessible name, so it is announced.
         aria-label={busy ? undefined : ariaLabel}
       >
         {busy ? busyLabel : label}

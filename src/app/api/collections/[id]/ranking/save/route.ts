@@ -5,8 +5,6 @@ import { requireApiCollectionAccess } from "@/server/dal/collection-access";
 import { RankingController } from "@/server/api/ranking";
 import { errorResponse } from "@/server/api/http-errors";
 
-// Save and share (spec §4.4): one transaction, idempotent on body.saveKey —
-// 201 when it saved, 200 with the same link on a replay. Authz before body parse.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;

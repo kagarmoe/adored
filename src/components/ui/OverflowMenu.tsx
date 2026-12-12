@@ -19,7 +19,7 @@ interface OverflowMenuProps {
   compact?: boolean;
 }
 
-const MENU_WIDTH = 192; // w-48
+const MENU_WIDTH = 192;
 const GAP = 4;
 const EDGE = 8;
 
@@ -58,7 +58,6 @@ export function OverflowMenu({ label, items, className, compact = false }: Overf
       const t = e.target as Node;
       if (!menuRef.current?.contains(t) && !triggerRef.current?.contains(t)) close(false);
     };
-    // Fixed position goes stale once anything scrolls; closing is simpler than tracking.
     const onScrollOrResize = (e: Event) => {
       if (!menuRef.current?.contains(e.target as Node)) close(false);
     };
@@ -78,8 +77,6 @@ export function OverflowMenu({ label, items, className, compact = false }: Overf
     );
     const at = els.indexOf(document.activeElement as HTMLElement);
     const moveTo = (i: number) => els[(i + els.length) % els.length]?.focus();
-    // Stop handled keys here: React bubbles portal events to the trigger's ancestors
-    // (e.g. a carousel that also listens for arrow keys).
     if (e.key === "Escape") close(true);
     else if (e.key === "ArrowDown") moveTo(at + 1);
     else if (e.key === "ArrowUp") moveTo(at - 1);

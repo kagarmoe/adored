@@ -6,8 +6,6 @@ import { AuditLogRepository } from "@/server/repositories/implementations/AuditL
 import { withTransaction } from "@/lib/transactions";
 import { MAX_GROUP_PHOTOS, POOL_CAP_MESSAGE } from "@/lib/pool-limits";
 
-// Re-exported so existing call sites (API routes) keep importing the cap from
-// here — the number itself lives in the shared client-safe module.
 export { MAX_GROUP_PHOTOS };
 
 export type ReassignDest =
@@ -35,11 +33,6 @@ export class ItemService {
     return new ItemService(new ItemRepository(db), new PhotoRepository(db));
   }
 
-  // Make one item from selected pooled photos: pre-validate availability, then
-  // create the (nameless, catalog-numbered) item and assign the photos with the
-  // first as hero. The create→assign path is deliberately non-transactional, so we pre-check
-  // availability before any write — a conflict must leave the pool untouched —
-  // and keep the assign guard as a race backstop that compensates the item.
   async createItemFromPool(collectionId: string, photoIds: string[]): Promise<Item> {
     const ids = [...new Set(photoIds)];
     if (ids.length === 0) {
@@ -49,11 +42,6 @@ export class ItemService {
       throw new PoolGroupError("too_many", POOL_CAP_MESSAGE);
     }
 
-    // Pre-validate availability BEFORE creating or assigning anything, so a
-    // conflict leaves the pool untouched — no orphan item, no half-assigned
-    // photos — partial failure leaves at worst a harmless empty item; this check
-    // plus the assign guard below keep conflicts clean (a transaction would also
-    // work but isn't used here).
     const available = await this.photoRepo.countAvailablePooled(collectionId, ids);
     if (available !== ids.length) {
       throw new PoolGroupError(
@@ -70,9 +58,6 @@ export class ItemService {
       ids[0],
     );
     if (assigned !== ids.length) {
-      // Lost a race between the check and the assign (rare). Return any photos
-      // that did get assigned to the pool, then remove the empty item — a
-      // conflict leaves neither an orphan item nor an orphaned photo.
       await this.photoRepo.unassignAllFromItem(item.id);
       await this.repo.softDelete(item.id);
       throw new PoolGroupError(
@@ -83,11 +68,6 @@ export class ItemService {
     return item;
   }
 
-  // Make one item PER photo: a bulk fast-path where N selected photos become N
-  // items, each with its single photo as hero. Mirrors createItemFromPool's
-  // validation and pre-check discipline — a conflict touches nothing — but loops
-  // create+assign per photo. All-or-nothing: if any photo loses a race, every
-  // item made this call is rolled back so success always means all were made.
   async createItemsFromPoolEach(collectionId: string, photoIds: string[]): Promise<Item[]> {
     const ids = [...new Set(photoIds)];
     if (ids.length === 0) {
@@ -97,7 +77,6 @@ export class ItemService {
       throw new PoolGroupError("too_many", `You can make up to ${MAX_GROUP_PHOTOS} items at once.`);
     }
 
-    // Pre-validate availability up front so a conflict touches nothing.
     const available = await this.photoRepo.countAvailablePooled(collectionId, ids);
     if (available !== ids.length) {
       throw new PoolGroupError(
@@ -111,9 +90,6 @@ export class ItemService {
       const item = await this.repo.create({ collectionId });
       const assigned = await this.photoRepo.assignPooledPhotosToItem(collectionId, [id], item.id, id);
       if (assigned !== 1) {
-        // Lost a race for this photo — roll back everything made this call so the
-        // action is all-or-nothing (no orphan items, no photos vanishing from the
-        // pool view, consistent with the combine path).
         await this.photoRepo.unassignAllFromItem(item.id);
         await this.repo.softDelete(item.id);
         for (const made of created) {
@@ -130,10 +106,6 @@ export class ItemService {
     return created;
   }
 
-  // Unified "Move to…": move/split/return-to-pool are all reassigning photos'
-  // item_id. Reconciles hero on every affected item (a source whose hero moved
-  // away, or a heroless target) so display stays coherent. This path is
-  // deliberately non-transactional; findByIds pre-validates so a conflict touches nothing.
   async reassignPhotos(
     collectionId: string,
     photoIds: string[],
@@ -160,7 +132,7 @@ export class ItemService {
         throw new PoolGroupError("conflict", "That item isn't available anymore — try again.");
       }
       targetItemId = target.id;
-      heroPhotoId = null; // target keeps its own hero
+      heroPhotoId = null;
       resultNumber = target.number;
     } else if (dest.type === "new") {
       const created = await this.repo.create({ collectionId });
@@ -183,8 +155,6 @@ export class ItemService {
 
     await this.photoRepo.reassignPhotos(collectionId, ids, targetItemId, heroPhotoId);
 
-    // Reconcile hero on every affected item (sources + an existing-item target):
-    // if it has photos but none is hero, promote its first remaining photo.
     const affected = targetItemId && dest.type === "item"
       ? [...sourceItemIds, targetItemId]
       : sourceItemIds;

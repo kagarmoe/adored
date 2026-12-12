@@ -8,8 +8,6 @@ export class PhotoRepository {
   constructor(private db: Database) {}
 
   async create(
-    // rotation is optional at the create boundary (DB default 0) so existing
-    // callers that don't set it keep compiling.
     data: Omit<Photo, "id" | "createdAt" | "updatedAt" | "deletedAt" | "rotation"> & {
       rotation?: number;
     }
@@ -72,9 +70,6 @@ export class PhotoRepository {
     return photos.map((p) => this.mapToPhoto(p));
   }
 
-  // Per-item cover for a batch of items: ONE row per item, chosen in SQL —
-  // hero first, else the earliest (created_at, then id) non-deleted photo.
-  // Items with no photos are absent from the map.
   async findCoverPhotosByItemIds(itemIds: string[]): Promise<Map<string, Photo>> {
     if (itemIds.length === 0) return new Map();
     const rows = await this.db
@@ -85,10 +80,6 @@ export class PhotoRepository {
     return new Map(rows.map((r) => [r.itemId as string, this.mapToPhoto(r)]));
   }
 
-  // Per-collection cover: ONE assigned (item_id IS NOT NULL) photo per collection,
-  // hero first, else earliest (created_at, then id). Pooled photos have no
-  // item-scoped asset URL and are excluded. NOT an access boundary: callers pass
-  // only access-filtered ids (see findCollectionIdsWithPooledPhotos).
   async findCoverPhotosByCollectionIds(collectionIds: string[]): Promise<Map<string, Photo>> {
     if (collectionIds.length === 0) return new Map();
     const rows = await this.db
@@ -105,18 +96,6 @@ export class PhotoRepository {
     return new Map(rows.map((r) => [r.collectionId, this.mapToPhoto(r)]));
   }
 
-  // Which of the GIVEN collections hold at least one pooled photo (item_id IS
-  // NULL, deleted_at IS NULL). Powers the /collections "Photos waiting" cue.
-  //
-  // BOUNDED by construction: SELECT DISTINCT collection_id returns at most one row
-  // per input id — never photo rows, no global pool, no unbounded scan. The
-  // existing photos_collection_id_idx backs the inArray filter.
-  //
-  // NOT an access boundary. Like findCoverPhotosByCollectionIds, the bare
-  // inArray trusts its input: callers MUST pass ONLY the authenticated user's
-  // already-access-filtered collection ids (the /collections page derives them
-  // from CollectionController.listCollections(userId)). Never hand it raw/client
-  // ids or it would expose other users' pool state.
   async findCollectionIdsWithPooledPhotos(collectionIds: string[]): Promise<Set<string>> {
     if (collectionIds.length === 0) return new Set();
     const rows = await this.db
@@ -132,19 +111,6 @@ export class PhotoRepository {
     return new Set(rows.map((r) => r.collectionId));
   }
 
-  // Loose (un-grouped) photos of a collection, oldest first. `limit` bounds the
-  // read at the SQL layer for the workspace preview (findPoolByCollection(id, 6));
-  // existing callers omit it and get the full pool. Order is created_at ASC, id ASC:
-  // `created_at` matches /pool's oldest-first order; `id` breaks created_at ties so a
-  // LIMIT cut is deterministic. Never order by updated_at — rotation bumps it.
-  //
-  // Index/EXPLAIN decision (verified on the test DB, 5000-row photos): NO new
-  // index is needed. For a selective collection the planner uses the existing
-  // photos_collection_id_idx (Index Scan, cost ~8). Worst case — one collection
-  // holding the whole table — it Seq Scans, but the LIMIT turns the sort into a
-  // bounded top-N heapsort (~26kB, cost ~223) that is roughly half the cost of
-  // today's *accepted* unbounded pool read (full quicksort, ~732kB, cost ~440).
-  // So the bounded preview is strictly cheaper than the read it slices.
   async findPoolByCollection(collectionId: string, limit?: number): Promise<Photo[]> {
     const base = this.db
       .select()
@@ -210,12 +176,6 @@ export class PhotoRepository {
     return this.update(photoId, { isHero: true });
   }
 
-  // Assigns the given pooled photos to an item and marks exactly one as hero,
-  // in a single UPDATE. The WHERE clause is the IDOR / double-assign guard: it
-  // matches only this collection's still-pooled, non-deleted rows, so a photo
-  // from another collection, an already-grouped photo, or a deleted one can
-  // never be captured. The caller compares the returned count to the requested
-  // count and rejects on a mismatch — a single guarded UPDATE needs no transaction.
   async assignPooledPhotosToItem(
     collectionId: string,
     photoIds: string[],
@@ -243,11 +203,6 @@ export class PhotoRepository {
     return rows.length;
   }
 
-  // How many of these ids are currently available pooled photos of this
-  // collection (unassigned, not deleted). Used to reject a grouping conflict
-  // BEFORE any item is created or any photo is assigned — the create→assign path
-  // is deliberately non-transactional, so a pre-check keeps a conflict from leaking
-  // a half-assigned orphan item (partial failure is at worst a harmless empty item).
   async countAvailablePooled(collectionId: string, photoIds: string[]): Promise<number> {
     if (photoIds.length === 0) return 0;
     const rows = await this.db
@@ -264,9 +219,6 @@ export class PhotoRepository {
     return rows.length;
   }
 
-  // Reassign photos to a destination item (or NULL for the pool) and set hero:
-  // the heroPhotoId becomes is_hero=true, everything else moved is_hero=false.
-  // Used by the unified "Move to…" (move / split / return-to-pool).
   async reassignPhotos(
     collectionId: string,
     photoIds: string[],
@@ -294,9 +246,6 @@ export class PhotoRepository {
     return rows.length;
   }
 
-  // Return every photo of an item to the pool (item_id NULL, hero cleared).
-  // Used to compensate a race-lost grouping so no photo is left pointing at a
-  // soft-deleted item.
   async unassignAllFromItem(itemId: string): Promise<number> {
     const rows = await this.db
       .update(photosTable)
@@ -306,11 +255,6 @@ export class PhotoRepository {
     return rows.length;
   }
 
-  // Permanently DELETE every photo of an item (active AND soft-deleted — no
-  // deletedAt filter), returning each row's id + blob_key so the caller can purge
-  // the backing blobs AND that photo's resized variants (which are keyed by photo
-  // id). Purge-only; the item is being hard-deleted, so all its photos must go
-  // regardless of soft-delete state.
   async hardDeleteByItem(itemId: string): Promise<{ id: string; blobKey: string }[]> {
     return this.db
       .delete(photosTable)
@@ -318,9 +262,6 @@ export class PhotoRepository {
       .returning({ id: photosTable.id, blobKey: photosTable.blobKey });
   }
 
-  // Permanently DELETE every photo of the collection (active AND soft-deleted,
-  // assigned AND pooled — no deletedAt/itemId filter), returning each row's
-  // blob_key so the caller can purge the backing blobs. Purge-only.
   async hardDeleteByCollection(collectionId: string): Promise<string[]> {
     const rows = await this.db
       .delete(photosTable)
@@ -329,10 +270,6 @@ export class PhotoRepository {
     return rows.map((r) => r.blobKey);
   }
 
-  // Scrub the uploader identifier (NOT delete the row). Used during account
-  // deletion for photos the user contributed into OTHER owners' collections:
-  // the photo is shared content that must survive, but its uploaded_by must no
-  // longer link back to the deleted user. Returns the affected-row count.
   async scrubUploader(userId: string, tombstone: string): Promise<number> {
     const rows = await this.db
       .update(photosTable)

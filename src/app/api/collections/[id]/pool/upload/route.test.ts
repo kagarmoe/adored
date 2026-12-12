@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
-// KEEP-UNIT (Phase 3): pool/upload generates a @vercel/blob/client upload token
-// and writes NO DB row in the request path (the durable row is written later by
-// Blob's async onUploadCompleted callback). So this stays a plain mocked unit
-// test — NOT a RUN_DB_TESTS integration test. It covers only what lives here:
-// token-generation + the authorize gate (requireApiCapability). The DB-backed pool
-// routes are covered by src/lib/db/pool-routes.integration.test.ts.
 const { mockGetSession, mockGetDb, mockRequireApiCapability, mockHandleUpload, mockRecordPooled } =
   vi.hoisted(() => ({
     mockGetSession: vi.fn(),
@@ -42,8 +36,6 @@ describe("POST /api/collections/[id]/pool/upload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetDb.mockReturnValue({ db: "fake" });
-    // Drive onBeforeGenerateToken so we exercise the real authorize path AND can
-    // assert the generated token's shape (allowlist + size cap + signed payload).
     mockHandleUpload.mockImplementation(async (opts: any) => {
       const token = await opts.onBeforeGenerateToken("photos/x.jpg", null, false);
       return { token };
@@ -76,15 +68,12 @@ describe("POST /api/collections/[id]/pool/upload", () => {
 
   it("generates a token for the owner (photos:write = curator): invokes handleUpload and returns its response", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "u1" } });
-    // requireApiCapability returns the collection on success (not a NextResponse)
     mockRequireApiCapability.mockResolvedValue({ id: "c1", ownerId: "u1" });
 
     const res = await POST(makeReq(), { params: Promise.resolve({ id: "c1" }) });
     expect(res.status).toBe(200);
     expect(mockHandleUpload).toHaveBeenCalledOnce();
 
-    // The generated token carries the upload contract + a signed payload binding
-    // the upload to this collection and uploader.
     const body = (await res.json()) as { token: any };
     expect(body.token.maximumSizeInBytes).toBeGreaterThan(0);
     expect(Array.isArray(body.token.allowedContentTypes)).toBe(true);
@@ -94,7 +83,6 @@ describe("POST /api/collections/[id]/pool/upload", () => {
 
   it("generates a token for a curator member (full-curator model — canAddPhotos flag is inert)", async () => {
     mockGetSession.mockResolvedValue({ user: { id: "u1" } });
-    // Any curator is allowed — requireApiCapability resolves to the collection.
     mockRequireApiCapability.mockResolvedValue({ id: "c1", ownerId: "u2" });
 
     const res = await POST(makeReq(), { params: Promise.resolve({ id: "c1" }) });
@@ -104,7 +92,6 @@ describe("POST /api/collections/[id]/pool/upload", () => {
     expect(JSON.parse(body.token.tokenPayload)).toEqual({ collectionId: "c1", uploadedBy: "u1" });
   });
 
-  // PoolUpload's item mode finds the rows it just uploaded by `filename === blob.pathname`.
   it("the Blob callback records the pooled row with the blob pathname as its filename", async () => {
     mockHandleUpload.mockImplementation(async (opts: any) => {
       await opts.onUploadCompleted({

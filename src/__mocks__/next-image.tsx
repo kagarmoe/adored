@@ -1,7 +1,5 @@
 import React from "react";
 
-// Minimal next/image stub for unit tests: renders a plain <img> so tests can
-// assert on `src` and `alt` without Next's URL normalization.
 const Image = ({
   src,
   alt,

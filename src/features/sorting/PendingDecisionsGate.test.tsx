@@ -31,8 +31,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/collections/c1/sort",
 }));
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see decisionQueue.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -49,7 +47,6 @@ function installStorage(): Storage {
   return store;
 }
 
-// Entries must pass the SHARED batch schema at flush time — repository-format ids.
 function triage(): PendingEntry {
   return {
     kind: "decision",
@@ -70,7 +67,6 @@ function respondCreated(init: RequestInit): Response {
   });
 }
 
-// The module-level engine keeps per-storage-key state — one session per test.
 let seq = 0;
 let key: QueueKey;
 
@@ -82,7 +78,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  // Engine notices are sticky and module-level: never let one leak into the next test.
   for (const notice of getNoticeSet()) dismissNotice(notice);
   vi.clearAllTimers();
   vi.useRealTimers();
@@ -123,7 +118,6 @@ describe("PendingDecisionsGate", () => {
 
     gate();
 
-    // Recovery in progress: children absent (conditional mount, never CSS-hide).
     expect(screen.queryByTestId("content")).not.toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId("content")).not.toBeInTheDocument();
@@ -135,7 +129,7 @@ describe("PendingDecisionsGate", () => {
 
     await waitFor(() => expect(screen.getByTestId("content")).toBeInTheDocument());
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(readQueue(key)).toHaveLength(0); // acked entries removed
+    expect(readQueue(key)).toHaveLength(0);
   });
 
   it("bounded reveal (F8): after ~5 s without acks children mount with the catch-up line, queue intact; the final ack still runs ONE refresh", async () => {
@@ -160,8 +154,6 @@ describe("PendingDecisionsGate", () => {
       await vi.advanceTimersByTimeAsync(GATE_REVEAL_BOUND_MS);
     });
 
-    // Availability beats the ordering guarantee after the bound: reveal with the
-    // quiet catch-up line, background flush continuing, queue intact.
     expect(screen.getByTestId("content")).toBeInTheDocument();
     expect(screen.getByText(GATE_CATCHUP_LINE)).toBeInTheDocument();
     expect(readQueue(key)).toHaveLength(1);
@@ -172,7 +164,7 @@ describe("PendingDecisionsGate", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(refresh).toHaveBeenCalledTimes(1); // one refresh on final ack
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(readQueue(key)).toHaveLength(0);
     expect(screen.queryByText(GATE_CATCHUP_LINE)).not.toBeInTheDocument();
   });
@@ -187,7 +179,7 @@ describe("PendingDecisionsGate", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await enqueue(key, triage());
-    const hookDrain = triggerFlush(key); // a trigger-hook drain already in flight
+    const hookDrain = triggerFlush(key);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     gate();
@@ -199,7 +191,7 @@ describe("PendingDecisionsGate", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("content")).toBeInTheDocument());
-    expect(fetchMock).toHaveBeenCalledTimes(1); // never a second POST
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("401 during the recovery drain → reveal once the drain stops, with the re-auth affordance, queue preserved, no refresh", async () => {
@@ -210,12 +202,11 @@ describe("PendingDecisionsGate", () => {
 
     await waitFor(() => expect(screen.getByTestId("content")).toBeInTheDocument());
     expect(screen.getAllByText(AUTH_REQUIRED_NOTICE)).toHaveLength(1);
-    // A second 401 after reveal still shows ONE line.
     await act(async () => {
       await triggerFlush(key);
     });
     expect(screen.getAllByText(AUTH_REQUIRED_NOTICE)).toHaveLength(1);
-    expect(readQueue(key)).toHaveLength(1); // preserved across re-login
+    expect(readQueue(key)).toHaveLength(1);
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -223,7 +214,7 @@ describe("PendingDecisionsGate", () => {
     const earlier: QueueKey = { ...key, sessionId: `${key.sessionId}_earlier` };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonRes(401)));
     await enqueue(earlier, triage());
-    await drain([earlier]); // auth_required now stands in the engine
+    await drain([earlier]);
     window.localStorage.removeItem(pendingStorageKey(earlier));
     vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => Promise.resolve(respondCreated(init))));
     await enqueue(key, triage());
@@ -236,12 +227,10 @@ describe("PendingDecisionsGate", () => {
   });
 
   it("stale sign-in line + recovery 409 still refreshes", async () => {
-    // A sign-in line from an earlier drain is not this recovery's answer: the 409 lets the closed
-    // sort's answers go (non-2xx, so nothing clears the old line), and the surface must still refresh.
     const earlier: QueueKey = { ...key, sessionId: `${key.sessionId}_earlier` };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonRes(401)));
     await enqueue(earlier, triage());
-    await drain([earlier]); // auth_required now stands in the engine
+    await drain([earlier]);
     window.localStorage.removeItem(pendingStorageKey(earlier));
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonRes(409)));
     await enqueue(key, triage());
@@ -261,23 +250,18 @@ describe("PendingDecisionsGate", () => {
     gate();
 
     await waitFor(() => expect(screen.getByTestId("content")).toBeInTheDocument());
-    // The surface's PendingNotices (this collection, no sort) still tells the person.
     expect(screen.getAllByText(CLOSED_SESSION_DISCARDED_NOTICE)).toHaveLength(1);
     expect(screen.queryByText(SESSION_CONFLICT_NOTICE)).not.toBeInTheDocument();
-    expect(window.localStorage.getItem(pendingStorageKey(key))).toBeNull(); // disposed, not preserved
+    expect(window.localStorage.getItem(pendingStorageKey(key))).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Okay" }));
-    // Eventual, not synchronous: see the next test.
     await waitFor(() => expect(screen.queryByText(CLOSED_SESSION_DISCARDED_NOTICE)).not.toBeInTheDocument());
   });
 
   it("Okay tapped the instant the surface reveals (before its notice slot has subscribed) still clears the line", async () => {
-    // The reveal commits in a transition, so the surface's PendingNotices subscribes a task later; a
-    // tap in that gap must not be lost (useSyncExternalStore re-reads the set on subscribe).
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonRes(409)));
     await enqueue(key, triage());
     const tapped = new Promise<void>((resolve) => {
-      // A MutationObserver callback is a microtask right after the reveal commit — inside the gap.
       const observer = new MutationObserver(() => {
         const okay = screen.queryByRole("button", { name: "Okay" });
         if (screen.queryByTestId("content") === null || okay === null) return;
@@ -325,7 +309,7 @@ describe("PendingDecisionsGate", () => {
     const fresh: QueueKey = { curatorId: "uFresh", sessionId: "sess_fresh", collectionId: "coll_1" };
     await enqueue(fresh, triage());
 
-    gate("uB"); // uB has nothing pending — the sweep still runs
+    gate("uB");
 
     await waitFor(() => expect(window.localStorage.getItem(expiredKey)).toBeNull());
     expect(window.localStorage.getItem(pendingStorageKey(fresh))).not.toBeNull();

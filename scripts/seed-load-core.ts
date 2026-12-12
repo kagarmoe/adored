@@ -33,7 +33,6 @@ import type { Database } from "@/lib/db";
 const ONBOARDING_DIR = join(process.cwd(), "public", "onboarding");
 export const ALLOWED_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
-// ---- LOCAL-DB safety guard -------------------------------------------------
 
 /**
  * Resolve the target DB URL and REFUSE any non-local host. Fail-closed: an
@@ -71,7 +70,6 @@ export function resolveLocalUrl(argv: string[]): string {
   return url;
 }
 
-// ---- stats -----------------------------------------------------------------
 
 export interface Stats {
   n: number;
@@ -97,7 +95,6 @@ export function stats(samples: number[]): Stats {
   };
 }
 
-// ---- image → blobKey resolution --------------------------------------------
 
 export interface DemoImage {
   filename: string;
@@ -145,8 +142,6 @@ export async function resolveBlobKeys(
   const { put } = await import("@vercel/blob");
   const keys: string[] = [];
   for (const img of images) {
-    // Deterministic pathname (no random suffix) so re-seeding overwrites rather
-    // than orphaning; public access so getBlobAccess()==="public" and get() serves it.
     const res = await put(`demo-seed/${img.filename}`, img.buffer, {
       access: "public",
       addRandomSuffix: false,
@@ -159,15 +154,11 @@ export async function resolveBlobKeys(
   return { keys, uploaded: true };
 }
 
-// ---- seed core -------------------------------------------------------------
 
 export async function ensureOwner(db: Database, email: string): Promise<string> {
   const existing = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
   if (existing.length) return existing[0].id;
   const id = generateId("user");
-  // Load/bench seeders own data by id but never authenticate as this owner over
-  // HTTP, so no credential row is needed — better-auth owns the password (in the
-  // `account` table) for real sign-ins.
   await db.insert(user).values({ id, email, name: "Demo Seed Owner" });
   return id;
 }
@@ -217,7 +208,6 @@ export async function seedCollection(
   return { collectionId, sessionId: session.id, itemIds };
 }
 
-// ---- sort driver + recompute timing ----------------------------------------
 
 /** Run the FULL recompute inside a transaction (as the route does) and time it. */
 export async function timedRecompute(
@@ -250,7 +240,6 @@ export async function driveSort(
   const triage: number[] = [];
   const compare: number[] = [];
 
-  // Triage: alternate top/high to keep the seed close to a typical user flow.
   for (let i = 0; i < c.itemIds.length; i++) {
     const itemId = c.itemIds[i];
     await withTransaction(db, async (tx) => {
@@ -263,16 +252,11 @@ export async function driveSort(
     triage.push(await timedRecompute(db, c.collectionId, curatorId));
   }
 
-  // Compare loop — deterministic answers via a stable id order (a<b ⇒ item_a
-  // "more loved"), so the binary insertion always terminates. Each answer is
-  // followed by the same recompute the route runs, timed.
   const preferMoreLoved = (aId: string, bId: string): "item_a" | "item_b" =>
     aId < bId ? "item_a" : "item_b";
 
-  // Triage is done, so the comparable set's buckets are fixed for the loop.
   const preferences = await PreferenceController.fromDb(db).listItemPreferences(c.collectionId, curatorId);
 
-  // Guard against an unexpected non-terminating loop; O(N log N) answers expected.
   const maxSteps = c.itemIds.length * 32 + 16;
   for (let step = 0; step < maxSteps; step++) {
     const [items, decisions] = await Promise.all([

@@ -1,6 +1,5 @@
 import dotenv from "dotenv";
 
-// Load environment variables from .env.local or .env.development.local
 dotenv.config({ path: ".env.local" });
 dotenv.config({ path: ".env.development.local" });
 
@@ -16,7 +15,6 @@ async function verifyAuthSetup() {
   let passedTests = 0;
   let totalTests = 0;
 
-  // Test 1: Database schema exists
   totalTests++;
   try {
     await db.select().from(user).limit(1);
@@ -26,7 +24,6 @@ async function verifyAuthSetup() {
     console.log("❌ Test 1: User table not accessible:", (e as Error).message);
   }
 
-  // Test 2: better-auth core tables exist
   totalTests++;
   try {
     await db.select().from(account).limit(1);
@@ -38,7 +35,6 @@ async function verifyAuthSetup() {
     console.log("❌ Test 2: better-auth tables not accessible:", (e as Error).message);
   }
 
-  // Test 3: account table supports OAuth/provider links
   totalTests++;
   try {
     await db
@@ -54,7 +50,6 @@ async function verifyAuthSetup() {
     console.log("❌ Test 3: account provider-link columns not accessible:", (e as Error).message);
   }
 
-  // Test 4: ID generation works
   totalTests++;
   try {
     const userId = generateId("user");
@@ -68,7 +63,6 @@ async function verifyAuthSetup() {
     console.log("❌ Test 4: ID generation failed:", (e as Error).message);
   }
 
-  // Test 5: User creation simulation (canonical better-auth `user` shape)
   totalTests++;
   try {
     const testEmail = `test-${Date.now()}@example.com`;
@@ -88,7 +82,6 @@ async function verifyAuthSetup() {
       console.log("✅ Test 5: User creation working correctly");
       passedTests++;
 
-      // Clean up test user
       await db.delete(user).where(eq(user.id, userId));
     } else {
       console.log("❌ Test 5: User creation verification failed");

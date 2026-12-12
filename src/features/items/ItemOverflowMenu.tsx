@@ -17,11 +17,6 @@ interface ItemOverflowMenuProps {
 
 type Step = null | "confirm" | "in-ranking" | "finished-ranking";
 
-// Archive = the reversible soft delete; the undo waits on the collection home
-// (ArchivedNotice). Delete = the owner-only permanent purge. The server
-// answers 409 while any sort result holds the item: drafts can be cleared via
-// remove-from-sorts, after which Delete is offered again; a finished (finalized)
-// ranking is a hard block, so archive is the way out there.
 export function ItemOverflowMenu({ itemId, listHref, isOwner }: ItemOverflowMenuProps) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(null);
@@ -35,9 +30,6 @@ export function ItemOverflowMenu({ itemId, listHref, isOwner }: ItemOverflowMenu
     if (step) keepRef.current?.focus();
   }, [step]);
 
-  // Returns the response, or null after showing the retry line. `busy` disables every
-  // trigger (menu items + panel buttons), so a second request can't start mid-flight.
-  // Only purge treats 409 as an answer (in a ranking); everywhere else it's a failure.
   async function send(
     request: () => Promise<Response>,
     { conflictIsAnswer = false } = {},
@@ -87,7 +79,6 @@ export function ItemOverflowMenu({ itemId, listHref, isOwner }: ItemOverflowMenu
     setStep(body.remainingInFinalized > 0 ? "finished-ranking" : "confirm");
   }
 
-  // The panel's buttons unmount on close, so hand focus back to the ··· trigger.
   function close() {
     setStep(null);
     setError("");
@@ -105,14 +96,10 @@ export function ItemOverflowMenu({ itemId, listHref, isOwner }: ItemOverflowMenu
   }
 
   return (
-    // `contents`: the trigger, the confirm, and the status line are all items of the page's
-    // wrapping header row, so the confirm and status line take full-width rows in flow.
     <div ref={wrapperRef} className="contents">
       <div className="shrink-0">
         <OverflowMenu label="More actions" items={items} />
       </div>
-      {/* In flow as a full-width row under the header, like the status line, so it
-          never covers the subtitle or the photo. */}
       {step && (
         <div
           role="group"
@@ -154,9 +141,6 @@ export function ItemOverflowMenu({ itemId, listHref, isOwner }: ItemOverflowMenu
           </div>
         </div>
       )}
-      {/* Always mounted so the live region exists before the message arrives. In flow
-          (a full-width row under the title), never floating, so it can't cover the
-          photo controls or the form; it gets a surface only while it has something to say. */}
       <p
         role="status"
         className={`basis-full text-sm ${

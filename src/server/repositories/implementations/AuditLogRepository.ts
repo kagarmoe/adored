@@ -12,17 +12,11 @@ import type {
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 200;
 
-// Always clamp: a hostile/absent ?limit= must never produce an unbounded scan.
-// Exported for a pure-unit test that pins the cap constants (the DB tests only
-// prove the result is bounded, not that the ceiling is exactly 200).
 export function clampLimit(raw: number | undefined): number {
   const n = Number(raw);
   return Number.isFinite(n) ? Math.min(MAX_LIMIT, Math.max(1, Math.trunc(n))) : DEFAULT_LIMIT;
 }
 
-// Constructed on whatever Database it's given: the injected db for reads, a tx
-// for the atomic purge write. No optional-tx overload — a non-tx write must be
-// impossible to express (see ItemPurgeService).
 export class AuditLogRepository {
   constructor(private db: Database) {}
 
@@ -38,7 +32,6 @@ export class AuditLogRepository {
     });
   }
 
-  // Newest-first, total order (createdAt then id) so same-ms ties are stable.
   async findByCollection(
     collectionId: string,
     opts?: { limit?: number },

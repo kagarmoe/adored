@@ -17,18 +17,15 @@ const mockPut = put as unknown as ReturnType<typeof vi.fn>;
 
 const fixture = (name: string) =>
   fs.readFileSync(path.join(process.cwd(), "e2e/fixtures/sample-images/unit", name));
-const cc0 = fixture("plain-1600x973.jpg"); // 1600x973, no EXIF orientation
-const exifPhoto = fixture("exif-orient6-4032x3024.jpg"); // 4032x3024, EXIF orientation 6 (portrait)
+const cc0 = fixture("plain-1600x973.jpg");
+const exifPhoto = fixture("exif-orient6-4032x3024.jpg");
 
-// Path-aware: a variant-path get MISSES (null) so the resize path falls through
-// to fetching+resizing the original (as in sub-project A). Variant HITs are set
-// up per-test. The original blobKey always returns a 200.
 function mockBlob(buf: Buffer, opts: { contentType?: string; size?: number } = {}) {
   mockGet.mockImplementation(async (key: string) => {
     if (typeof key === "string" && key.startsWith("variants/")) return null;
     return {
       statusCode: 200,
-      stream: new Response(new Uint8Array(buf)).body, // fresh stream per call (single-use)
+      stream: new Response(new Uint8Array(buf)).body,
       blob: {
         contentType: opts.contentType ?? "image/jpeg",
         etag: "blob-content-etag",
@@ -89,14 +86,12 @@ describe("servePhotoFile", () => {
   });
 
   it("resizes a real-sized photo larger than the old 24 MP guard (regression: prod 500s)", async () => {
-    // A 30 MP source (6000x5000) — a normal modern phone photo, bigger than the
-    // previous limitInputPixels (24 MP). It must resize, not 500.
     const big = await sharp({
       create: { width: 6000, height: 5000, channels: 3, background: { r: 90, g: 110, b: 130 } },
     })
       .jpeg()
       .toBuffer();
-    expect(6000 * 5000).toBeGreaterThan(24_000_000); // would have hit the old guard
+    expect(6000 * 5000).toBeGreaterThan(24_000_000);
     mockBlob(big);
     const res = await servePhotoFile(baseArgs, req("?w=640"));
     expect(res.status).toBe(200);
@@ -140,33 +135,32 @@ describe("servePhotoFile", () => {
   });
 
   it("auto-orients via EXIF so the resized image is upright (rotation 0 -> portrait)", async () => {
-    mockBlob(exifPhoto); // orientation 6 -> displayed portrait 3024x4032
+    mockBlob(exifPhoto);
     const res = await servePhotoFile(baseArgs, req("?w=320"));
     const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
     expect(meta.width).toBe(320);
-    expect(meta.height!).toBeGreaterThan(meta.width!); // .rotate() applied
-    expect(meta.orientation).toBeUndefined(); // EXIF orientation tag stripped
+    expect(meta.height!).toBeGreaterThan(meta.width!);
+    expect(meta.orientation).toBeUndefined();
   });
 
   it("composes a stored rotation ON TOP of EXIF orientation (not double-rotated)", async () => {
-    // exifPhoto auto-orients to portrait; +90 -> landscape; +180 -> portrait again.
     mockBlob(exifPhoto);
     const m90 = await sharp(
       Buffer.from(await (await servePhotoFile({ ...baseArgs, rotation: 90 }, req("?w=320"))).arrayBuffer()),
     ).metadata();
-    expect(m90.width!).toBeGreaterThan(m90.height!); // landscape — one further turn, not sideways-twice
+    expect(m90.width!).toBeGreaterThan(m90.height!);
 
     mockBlob(exifPhoto);
     const m180 = await sharp(
       Buffer.from(await (await servePhotoFile({ ...baseArgs, rotation: 180 }, req("?w=320"))).arrayBuffer()),
     ).metadata();
-    expect(m180.height!).toBeGreaterThan(m180.width!); // portrait
+    expect(m180.height!).toBeGreaterThan(m180.width!);
   });
 
   it("re-encodes & orients the passthrough (no ?w=) when rotation != 0", async () => {
     mockBlob(exifPhoto);
     const res = await servePhotoFile({ ...baseArgs, rotation: 90 }, req());
-    expect(res.headers.get("Content-Type")).toBe("image/webp"); // not the verbatim jpeg
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
     const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
     expect(meta.format).toBe("webp");
   });
@@ -199,7 +193,7 @@ describe("servePhotoFile — dev-only demo-seed local fallback", () => {
 
   it("serves a demo-seed key from the local fixture when Blob misses (dev, no ?w=)", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    mockGet.mockResolvedValue(null); // Blob 404 / miss
+    mockGet.mockResolvedValue(null);
     const res = await servePhotoFile(demoArgs, req());
     expect(res.status).toBe(200);
     const out = Buffer.from(await res.arrayBuffer());
@@ -235,17 +229,17 @@ describe("servePhotoFile — dev-only demo-seed local fallback", () => {
   it("dev: a NON-demo key that Blob-misses still 404s (fallback is demo-key-scoped)", async () => {
     vi.stubEnv("NODE_ENV", "development");
     mockGet.mockResolvedValue(null);
-    const res = await servePhotoFile(baseArgs, req()); // baseArgs.blobKey = "store/abc.jpg"
+    const res = await servePhotoFile(baseArgs, req());
     expect(res.status).toBe(404);
   });
 
   it("dev: prefers Blob when it HITS — local fallback only on miss", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    mockBlob(cc0, { contentType: "image/jpeg" }); // Blob returns 200
+    mockBlob(cc0, { contentType: "image/jpeg" });
     const res = await servePhotoFile(demoArgs, req());
     expect(res.status).toBe(200);
     const out = Buffer.from(await res.arrayBuffer());
-    expect(out.byteLength).toBe(cc0.byteLength); // Blob bytes, not the local fixture
+    expect(out.byteLength).toBe(cc0.byteLength);
   });
 });
 
@@ -271,7 +265,6 @@ describe("servePhotoFile (continued)", () => {
   });
 
   it("returns a generic 500 (no internal detail) when processing throws", async () => {
-    // variant MISS → fetch the (bad) original → sharp throws → 500
     mockGet.mockImplementation(async (key: string) => {
       if (typeof key === "string" && key.startsWith("variants/")) return null;
       return {
@@ -305,7 +298,6 @@ describe("servePhotoFile — persisted variant cache", () => {
     const res = await servePhotoFile(baseArgs, req("?w=320"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/webp");
-    // HIT reuses the variant ETag (not the blob's content etag) so 304 still matches.
     expect(res.headers.get("ETag")).toBe(`"p1:320:${baseArgs.updatedAt.getTime()}"`);
     expect(mockPut).not.toHaveBeenCalled();
   });

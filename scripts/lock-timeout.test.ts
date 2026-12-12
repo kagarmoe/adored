@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type postgres from "postgres";
 import { ensureLockTimeout } from "./lock-timeout";
 
-// A tagged-template sql mock: each call returns the next scripted result.
 function fakeSql(...results: unknown[][]) {
   const calls: string[] = [];
   const fn = vi.fn((strings: TemplateStringsArray) => {

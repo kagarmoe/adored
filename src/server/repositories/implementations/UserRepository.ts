@@ -26,8 +26,6 @@ export class UserRepository {
 
   async update(
     id: string,
-    // Off the drizzle table's insert shape so it tracks NOT NULL columns (e.g.
-    // `name` cannot be null under better-auth's canonical `user`).
     data: Partial<Omit<typeof user.$inferInsert, "id" | "createdAt">>,
   ): Promise<User> {
     const [result] = await this.db
@@ -55,23 +53,15 @@ export class UserRepository {
    */
   async purgeAndScrub(id: string): Promise<{ oldEmail: string | null }> {
     return withTransaction(this.db, async (tx) => {
-      // Capture the old email before scrubbing so we can purge verifications.
       const [existing] = await tx.select({ email: user.email }).from(user).where(eq(user.id, id));
       const oldEmail = existing?.email ?? null;
 
-      // Delete auth records first: `account` holds the scrypt password, `session`
-      // holds live tokens. These would cascade if the user row were dropped, but
-      // we keep the row scrubbed as a tombstone instead.
       await tx.delete(account).where(eq(account.userId, id));
       await tx.delete(session).where(eq(session.userId, id));
       if (oldEmail) {
         await tx.delete(verification).where(eq(verification.identifier, oldEmail));
       }
 
-      // Scrub PII on the user row; keep the row so FK references (e.g.
-      // audit_log.actor_id, collections.owner_id on already-purged collections)
-      // remain resolvable as a tombstone. `name` is NOT NULL, so it is set to the
-      // tombstone email rather than null.
       const tombstone = accountTombstone(id);
       await tx
         .update(user)

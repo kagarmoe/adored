@@ -36,7 +36,6 @@ describe("EditCollectionPage — owner-only gate (requireCollectionOwnerPage)", 
   });
 
   it("redirects a non-owner (curator) before the page renders", async () => {
-    // requireCollectionOwnerPage redirects curators — simulate that redirect throw.
     mockRequireAccess.mockImplementation(() => {
       throw new Error("REDIRECT");
     });

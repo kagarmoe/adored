@@ -7,8 +7,6 @@ import { errorResponse } from "@/server/api/http-errors";
 
 type Params = { params: Promise<{ id: string; itemId: string }> };
 
-// Hand-place one piece in the live ranking (spec §4 "Adjusting"). The first pin
-// lazily opens the curator's one draft; later pins reuse it. Authz before body.
 export async function PUT(request: NextRequest, { params }: Params) {
   try {
     const { id, itemId } = await params;
@@ -24,7 +22,6 @@ export async function PUT(request: NextRequest, { params }: Params) {
   }
 }
 
-// Unpin: the piece goes back to its derived place. Idempotent.
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
     const { id, itemId } = await params;

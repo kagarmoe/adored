@@ -1,7 +1,5 @@
 import { type Page } from "@playwright/test";
 
-// Shared UI helpers, locators, and constants for the e2e specs. Single source
-// of truth so a form/route change is edited once, not across every spec.
 
 /** Playwright storageState that represents a logged-out browser. */
 export const LOGGED_OUT = { cookies: [], origins: [] } as const;

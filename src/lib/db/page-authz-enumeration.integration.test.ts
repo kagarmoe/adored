@@ -42,10 +42,6 @@ import * as path from "path";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedUserRow, seedFullCollection } from "../../../e2e/fixtures/seed";
 
-// ── Mocks (MUST be hoisted before any page import) ────────────────────────────
-//
-// redirect() in Next throws to halt rendering; mirror that so the guard
-// short-circuits and we can observe the redirect target.
 const { mockGetSession, mockRedirect, mockPermanentRedirect } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
   mockRedirect: vi.fn((url: string) => {
@@ -66,7 +62,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth", () => ({ getSession: mockGetSession }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// ── Filesystem helpers ────────────────────────────────────────────────────────
 
 function walkFiles(dir: string, ext: RegExp): string[] {
   const results: string[] = [];
@@ -97,42 +92,21 @@ function pagePatternFromFile(filePath: string): string {
   return segment;
 }
 
-// ── PUBLIC_PAGES allowlist ────────────────────────────────────────────────────
-//
-// Pages intentionally excluded from the stranger assertion, each with a rationale.
-// ANY collections/** page not in this set and not in the stranger cases FAILS the
-// exhaustiveness check — adding a page forces a categorization decision.
-//
-// NOTE: only pages UNDER src/app/collections/** are discovered here (the guarded
-// surface). Top-level public pages (login, legacy signup redirect, welcome,
-// invitations/[token], shared-results/[token], profile, root) live outside
-// collections/** and so are out of scope for this walk by construction —
-// documented here for the reader.
 const PUBLIC_PAGES = new Set<string>([
-  // Lists the caller's OWN collections only (listCollections(session.user.id));
-  // self-scoped, no cross-tenant surface. A stranger sees only their own (empty) list.
   "collections",
 
-  // Creates a NEW collection owned by the caller; takes no collectionId, so there is
-  // no other tenant's resource to reach. A "stranger" here is creating their own.
   "collections/new",
 ]);
 
-// ── Stranger page-case builder ────────────────────────────────────────────────
-//
-// One entry per collection-scoped page. params.id is the seeded owner's collection
-// id; nested route params (itemNumber, sessionNumber, resultNumber) are arbitrary —
-// the collection-access guard runs on params.id FIRST and redirects the stranger
-// before any nested lookup, so their values are irrelevant to the assertion.
 
 interface StrangerPageCase {
-  pattern: string; // canonical id, matches pagePatternFromFile
-  importPath: string; // @/ alias for dynamic import
+  pattern: string;
+  importPath: string;
   params: Record<string, string>;
 }
 
 function buildStrangerPageCases(collectionId: string): StrangerPageCase[] {
-  const N = "1"; // arbitrary nested number; guard redirects before it is used
+  const N = "1";
   const p = (
     relDir: string,
     params: Record<string, string>,
@@ -149,8 +123,6 @@ function buildStrangerPageCases(collectionId: string): StrangerPageCase[] {
     p("collections/[id]/items", { id }),
     p("collections/[id]/items/new", { id }),
     p("collections/[id]/items/[itemNumber]", { id, itemNumber: N }),
-    // Retired pages: guard first, then permanentRedirect to the panel (spec §3) — the
-    // stranger must still be bounced by the guard.
     p("collections/[id]/items/[itemNumber]/edit", { id, itemNumber: N }),
     p("collections/[id]/items/[itemNumber]/photos", { id, itemNumber: N }),
     p("collections/[id]/members", { id }),
@@ -160,8 +132,6 @@ function buildStrangerPageCases(collectionId: string): StrangerPageCase[] {
     p("collections/[id]/results/[resultNumber]/finalize", { id, resultNumber: N }),
     p("collections/[id]/results/set-aside", { id }),
     p("collections/[id]/sort", { id }),
-    // Retired by the one Sort screen (spec §4): guard first, then permanentRedirect —
-    // the stranger is still bounced by the guard.
     p("collections/[id]/sort/new", { id }),
     p("collections/[id]/sort/set-aside", { id }),
     p("collections/[id]/sort/[sessionNumber]", { id, sessionNumber: N }),
@@ -171,11 +141,9 @@ function buildStrangerPageCases(collectionId: string): StrangerPageCase[] {
   ];
 }
 
-// ── describeDb gate ───────────────────────────────────────────────────────────
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// ── Test suite ────────────────────────────────────────────────────────────────
 
 describeDb(
   "page-authz-enumeration: filesystem-exhaustive stranger-redirect backstop (purses-6fk)",
@@ -191,13 +159,11 @@ describeDb(
       await resetDb();
       vi.clearAllMocks();
 
-      // Owner A owns the collection; stranger S is authenticated but NOT a member.
       ownerId = await seedUserRow("page-authz-owner");
       strangerId = await seedUserRow("page-authz-stranger");
       const seeds = await seedFullCollection(ownerId);
       collectionId = seeds.collectionId;
 
-      // Every page invocation runs as the stranger.
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
     });
 
@@ -205,14 +171,6 @@ describeDb(
       await closeDb();
     });
 
-    // ────────────────────────────────────────────────────────────────────────
-    // Test 1: CATEGORIZATION EXHAUSTIVENESS
-    //
-    // Every discovered collections/** page must be in exactly one of:
-    //   A) PUBLIC_PAGES — explicitly allowlisted above (with rationale), or
-    //   B) the stranger cases from buildStrangerPageCases() — exercised below.
-    // A page in neither → FAIL, naming it. A new unguarded page → CI red.
-    // ────────────────────────────────────────────────────────────────────────
     it("every discovered collections/** page is categorized (PUBLIC_PAGES or exercised-as-stranger)", () => {
       const discovered = walkFiles(COLLECTIONS_DIR, /^page\.tsx$/).map(
         pagePatternFromFile,
@@ -235,14 +193,12 @@ describeDb(
         );
       }
 
-      // Sanity: no pattern appears in both sets (a logic error in this test).
       const overlap = [...PUBLIC_PAGES].filter((p) => strangerPatterns.has(p));
       expect(
         overlap,
         "A page must not appear in both PUBLIC_PAGES and stranger cases",
       ).toHaveLength(0);
 
-      // Sanity: every stranger pattern maps to a real discovered page (no typos).
       const discoveredSet = new Set(discovered);
       const phantom = [...strangerPatterns].filter((p) => !discoveredSet.has(p));
       expect(
@@ -250,22 +206,12 @@ describeDb(
         "Every stranger case must correspond to a real page.tsx on disk",
       ).toHaveLength(0);
 
-      // Sanity: we discovered a meaningful number of pages.
       expect(
         discovered.length,
         "Should discover at least 18 collection pages",
       ).toBeGreaterThanOrEqual(18);
     });
 
-    // ────────────────────────────────────────────────────────────────────────
-    // Test 2: STRANGER ASSERTION
-    //
-    // For every collection-scoped page, invoke the default export as the stranger
-    // and assert it throws NEXT_REDIRECT to /collections or /login — i.e. it never
-    // returns protected data. A page that resolves (returns JSX) → FAIL. A redirect
-    // to anywhere else, or a NEXT_NOTFOUND, is also a FAIL (the contract is:
-    // strangers are bounced to /collections or /login, no protected render).
-    // ────────────────────────────────────────────────────────────────────────
     it("stranger (non-member) is redirected away from every collection-scoped page (no protected render)", async () => {
       const cases = buildStrangerPageCases(collectionId);
       const failures: string[] = [];
@@ -273,7 +219,7 @@ describeDb(
       for (const tc of cases) {
         let outcome: string;
         try {
-          const mod = (await import(/* @vite-ignore */ tc.importPath)) as {
+          const mod = (await import( tc.importPath)) as {
             default: (props: { params: Promise<Record<string, string>> }) => Promise<unknown>;
           };
           await mod.default({ params: Promise.resolve(tc.params) });
@@ -284,7 +230,7 @@ describeDb(
             msg === "NEXT_REDIRECT:/collections" ||
             msg === "NEXT_REDIRECT:/login"
           ) {
-            continue; // correct: bounced away, no protected data
+            continue;
           }
           outcome = `threw ${msg}`;
         }
@@ -298,10 +244,8 @@ describeDb(
         );
       }
 
-      // Sanity: mockRedirect actually fired (the mechanism works, not a no-op pass).
       expect(mockRedirect).toHaveBeenCalled();
 
-      // Sanity: we exercised a meaningful set of pages.
       expect(
         cases.length,
         "Should exercise at least 18 stranger page cases",
@@ -312,7 +256,7 @@ describeDb(
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const home = `/collections/slug-${collectionId}`;
       const outcome = async (page: "edit" | "photos", itemNumber: string) => {
-        const mod = (await import(/* @vite-ignore */ `@/app/collections/[id]/items/[itemNumber]/${page}/page`)) as {
+        const mod = (await import( `@/app/collections/[id]/items/[itemNumber]/${page}/page`)) as {
           default: (p: { params: Promise<Record<string, string>> }) => Promise<unknown>;
         };
         return mod.default({ params: Promise.resolve({ id: collectionId, itemNumber }) }).catch((e: Error) => e.message);
@@ -331,7 +275,7 @@ describeDb(
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const base = `/collections/slug-${collectionId}`;
       const outcome = async (page: string) => {
-        const mod = (await import(/* @vite-ignore */ `@/app/collections/[id]/${page}/page`)) as {
+        const mod = (await import( `@/app/collections/[id]/${page}/page`)) as {
           default: (p: { params: Promise<Record<string, string>> }) => Promise<unknown>;
         };
         return mod
@@ -360,8 +304,6 @@ describeDb(
         }) => Promise<unknown>;
       };
       try {
-        // ONE un-mocked crossing (real DB, real guard, real slug resolution); the
-        // allow-list permutations are unit-tested in items/page.test.tsx.
         const out = await mod
           .default({
             params: Promise.resolve({ id: collectionId }),

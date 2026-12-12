@@ -8,15 +8,11 @@ import {
 import { enqueue, newClientKey, readQueue, type PendingEntry, type QueueKey } from "./decisionQueue";
 import { drain, triggerFlush } from "./decisionFlusher";
 
-// The helper's contract is about SEQUENCING against the flush engine — mock the
-// engine, keep the queue real (the terminal branch reads it back).
 vi.mock("./decisionFlusher", () => ({
   drain: vi.fn().mockResolvedValue(undefined),
   triggerFlush: vi.fn().mockResolvedValue(undefined),
 }));
 
-// jsdom in this setup does not expose a working localStorage on file:// URLs —
-// install the house Map-backed Storage (see decisionQueue.test.ts).
 function installStorage(): Storage {
   const map = new Map<string, string>();
   const store: Storage = {
@@ -71,12 +67,12 @@ function patchCall(call = 0) {
 describe("patchSessionStatus — paused (best-effort bounded pre-flush, F8)", () => {
   it("a failing/backing-off pre-flush still PATCHes {status:'paused'} after the bound; the queue is preserved", async () => {
     vi.useFakeTimers();
-    vi.mocked(triggerFlush).mockReturnValue(new Promise(() => {})); // backing off forever
+    vi.mocked(triggerFlush).mockReturnValue(new Promise(() => {}));
     await enqueue(key, triage());
 
     const patched = patchSessionStatus(key, "paused");
     await vi.advanceTimersByTimeAsync(PAUSE_PREFLUSH_BOUND_MS - 1);
-    expect(fetchMock).not.toHaveBeenCalled(); // still inside the bound
+    expect(fetchMock).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     await patched;
 
@@ -85,7 +81,7 @@ describe("patchSessionStatus — paused (best-effort bounded pre-flush, F8)", ()
       method: "PATCH",
       body: { status: "paused" },
     });
-    expect(readQueue(key)).toHaveLength(1); // the gate recovers it on return
+    expect(readQueue(key)).toHaveLength(1);
   });
 
   it("with a healthy queue the flush is triggered BEFORE the PATCH (call order)", async () => {
@@ -121,7 +117,7 @@ describe("patchSessionStatus — terminal (strict flush-then-complete, parent AR
     const patched = patchSessionStatus(key, "completed");
     await Promise.resolve();
     await Promise.resolve();
-    expect(fetchMock).not.toHaveBeenCalled(); // no terminal PATCH while entries could be pending
+    expect(fetchMock).not.toHaveBeenCalled();
 
     release?.();
     await patched;
@@ -135,11 +131,11 @@ describe("patchSessionStatus — terminal (strict flush-then-complete, parent AR
   });
 
   it("a taxonomy-stopped drain (entries left behind) → NO PATCH, the failure surfaces to the caller", async () => {
-    await enqueue(key, triage()); // the drain 'resolves' but preserved this entry (401/403/409/…)
+    await enqueue(key, triage());
 
     await expect(patchSessionStatus(key, "completed")).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(readQueue(key)).toHaveLength(1); // still preserved for recovery
+    expect(readQueue(key)).toHaveLength(1);
   });
 
   it("abandoned takes the same strict branch", async () => {

@@ -1,7 +1,3 @@
-// The one sort path (spec 2026-10-01 §4), un-mocked except photo bytes (no blob
-// emulator): start → feelings for five pieces (Undo, Not yet twice, Not mine) →
-// pairs (Undo) → end → ranking (Still deciding, Set aside + Bring back, a hand
-// move that survives a reload) → save and share → the link opens signed out.
 import { test, expect, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { seedBaseline, seedJourneyScenario, seedSortScenario } from "./fixtures/seed";
@@ -34,7 +30,6 @@ test.describe("sort journey", () => {
     await page.getByRole("button", { name: "Keep sorting" }).click();
     await page.waitForURL((u) => u.pathname === `${home}/sort`);
 
-    // ── Feelings ─────────────────────────────────────────────────────────────
     const piece = page.locator("main h3").first();
     const names: string[] = [];
     const answer = async (control: string | RegExp) => {
@@ -46,17 +41,15 @@ test.describe("sort journey", () => {
     await answer("Love");
     await page.getByRole("button", { name: "Undo: Love" }).click();
     await expect(piece).toHaveText(names.pop() as string);
-    await answer("Love"); // names[0]
-    await answer("Like"); // names[1]
-    await answer(/^Not yet/); // names[2] waits
-    await answer(/^Not mine/); // names[3] set aside
-    await answer("Love"); // names[4]
-    // The waiting piece returns at the end of the phase; a second Not yet lets it rest.
+    await answer("Love");
+    await answer("Like");
+    await answer(/^Not yet/);
+    await answer(/^Not mine/);
+    await answer("Love");
     await expect(page.getByText("Ready when you are.", { exact: true })).toBeVisible();
     await expect(piece).toHaveText(names[2]);
     await page.getByRole("button", { name: /^Not yet/ }).click();
 
-    // ── Pairs (Love + Like: names[0], names[1], names[4]) ─────────────────────
     await page.waitForURL((u) => u.searchParams.get("phase") === "pairs");
     await expect(page.getByText("Now, between these two…")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Which would you reach for first?" })).toBeVisible();
@@ -71,7 +64,6 @@ test.describe("sort journey", () => {
 
     const firstChoice = ((await choose.first().getAttribute("aria-label")) ?? "").replace(/^Choose /, "");
     await answerPair();
-    // Three pieces always make more than one pair, so Undo is always on offer here.
     await expect(done).toBeHidden();
     await page.getByRole("button", { name: `Undo: ${firstChoice}` }).click();
     await expect(page.getByRole("button", { name: `Choose ${firstChoice}` })).toHaveAttribute("aria-pressed", "true");
@@ -79,7 +71,6 @@ test.describe("sort journey", () => {
     for (let i = 0; i < 6 && !(await done.isVisible()); i++) await answerPair();
     await expect(done).toBeVisible();
 
-    // ── Ranking ──────────────────────────────────────────────────────────────
     await page.getByRole("link", { name: "See your ranking", exact: true }).click();
     await page.waitForURL((u) => u.pathname === `${home}/results`);
     await expect(page.getByText("What you love most")).toBeVisible();
@@ -87,7 +78,7 @@ test.describe("sort journey", () => {
     await expect(rows).toHaveCount(3);
     await expect(page.getByRole("region", { name: "Still deciding" })).toContainText(names[2]);
 
-    await page.getByText("Set aside", { exact: true }).click(); // open the <details>
+    await page.getByText("Set aside", { exact: true }).click();
     const broughtBack = landed(page, "DELETE", /\/dispositions\/[^/]+$/);
     await page.getByRole("button", { name: /bring back/i }).click();
     await broughtBack;
@@ -100,8 +91,6 @@ test.describe("sort journey", () => {
     await page.reload();
     await expect(rows.first().getByRole("link")).toHaveText(second);
     await expect(page.getByRole("button", { name: `Unpin ${second}` })).toBeVisible();
-    // A pinned row on a phone keeps a small ordinal and a readable name: it wraps, never clips
-    // or scrolls sideways. (Viewport-sensitive; runs in CI's tablet project at iPhone width.)
     const tablet = page.viewportSize()!;
     await page.setViewportSize({ width: 390, height: 664 });
     expect(
@@ -113,7 +102,6 @@ test.describe("sort journey", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.setViewportSize(tablet);
 
-    // ── Save and share ───────────────────────────────────────────────────────
     await page.getByRole("button", { name: "Save and share" }).click();
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(/^E2E Journey Bags, /);
     await page.getByLabel("Name", { exact: true }).fill("My journey keepers");
@@ -124,7 +112,6 @@ test.describe("sort journey", () => {
     expect(link).toMatch(/\/shared-results\/[0-9a-f]{64}$/);
     const token = link.split("/").pop() as string;
 
-    // The hand-placed piece stays where it was put after saving (a fresh draft holds it).
     await expect(page.getByRole("button", { name: `Unpin ${second}` })).toBeVisible();
     await expect(rows.first().getByRole("link")).toHaveText(second);
 
@@ -134,8 +121,6 @@ test.describe("sort journey", () => {
     const sessions = await db.select().from(sessionsTable).where(eq(sessionsTable.collectionId, collectionId));
     expect(sessions.map((s) => s.status)).toEqual(["completed"]);
 
-    // A stranger with the link reaches the read-only ranking (purses-a45s), and its
-    // photos come from the token-scoped route, never the session-gated one.
     const stranger = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const anon = await stranger.newPage();
     await anon.route("**/api/shared-results/*/photos/**", (route) => route.fulfill({ path: FIXTURE, contentType: "image/webp" }));
@@ -145,7 +130,6 @@ test.describe("sort journey", () => {
     await expect(anon).toHaveURL((u) => u.pathname === path);
     await expect(anon.getByRole("heading", { name: "My journey keepers" })).toBeVisible();
     await photo;
-    // The order shown is the order saved: the piece moved to the top leads the shared page.
     await expect(anon.locator("main h3").first()).toHaveText(second);
     await stranger.close();
   });
@@ -164,7 +148,6 @@ test.describe("saved ranking on a phone", () => {
     await page.route("**/api/photo-files/**", (route) => route.fulfill({ path: FIXTURE, contentType: "image/webp" }));
   });
 
-  // purses-w7ss.22. Viewport-sensitive; runs in CI's tablet project at iPhone width.
   test("Onward has room above it, Create link stays on one line, share controls are full-size taps, nothing scrolls sideways", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(path);
@@ -185,7 +168,6 @@ test.describe("saved ranking on a phone", () => {
     expect(lines).toBe(1);
     expect(await noSidewaysScroll()).toBe(true);
 
-    // The share row and Undo: >= 44px taps (DESIGN.md / WCAG target size), and the row wraps, never scrolls.
     await create.click();
     const shareRow = [
       page.getByRole("button", { name: "Copy" }),

@@ -6,9 +6,6 @@ import type {
 } from "@/types";
 import { compareByCreatedAtThenId } from "@/lib/decision-order";
 
-// Triage seeds each item at the CENTER of its tier band, so triage -> getBucket
-// is an identity round-trip and every item has +/-0.125 of headroom for pairwise
-// refinement to move it within, or across, a tier boundary.
 const TIER_SEED = {
   top: 0.875,
   high: 0.625,
@@ -16,9 +13,6 @@ const TIER_SEED = {
   low: 0.125,
 } as const;
 
-// Defensive only: an item compared without ever being triaged cannot happen in
-// the real flow (the whole collection is triaged before comparison). Seed such
-// an item at the neutral Maybe center.
 const UNTRIAGED_DEFAULT = TIER_SEED.medium;
 
 type ItemState = { score: number; count: number };
@@ -41,18 +35,6 @@ export class ScoringService {
     return "low";
   }
 
-  // `events` is the curator's decision log, read once by the caller through the shared loader
-  // (decision-log.ts) and shared with the comparison mapping.
-  //
-  // purses-5g1g: `liveItemIds` is the collection's live (non-deleted) item set.
-  // decision_events are append-only and SURVIVE an item purge (ItemPurgeService
-  // hard-deletes the item + its preferences, never its events), so a recompute
-  // over the surviving events would otherwise emit a preference row for a
-  // now-nonexistent item — an FK violation on preferences.item_id (no cascade)
-  // that rolls back the whole tap. The derived preference set must never include
-  // an item that no longer exists, so drop any itemId outside the live set at the
-  // emit point. Events for a purged item still fold into their opponents' counts,
-  // so LIVE items' scores/confidence are unchanged (mirrors deriveUsage).
   async computePreferences(
     collectionId: string,
     curatorId: string,
@@ -69,11 +51,8 @@ export class ScoringService {
       return state;
     };
 
-    // Chronological order so the LAST triage per item wins its bucket. Ties on
-    // createdAt fall back to id via the shared comparator (spec §2.4).
     const ordered = [...events].sort(compareByCreatedAtThenId);
 
-    // Pass 1: triage seeds the score at its tier center — latest triage wins.
     for (const decision of ordered) {
       if (decision.type !== "triage") continue;
       const { itemId, result } = decision.decision as TriageDecision;
@@ -82,10 +61,6 @@ export class ScoringService {
       state.count++;
     }
 
-    // Pass 2: pairwise no longer moves score — end-to-end ranking order is now
-    // via orderRank + finalize (Epic 0 Tasks 7/10). We keep counting comparisons
-    // as evidence for confidence: win/loss/tie increment both items; skip is a
-    // no-op.
     for (const decision of ordered) {
       if (decision.type !== "pairwise_compare") continue;
       const { itemAId, itemBId, result } =
@@ -100,8 +75,6 @@ export class ScoringService {
     const preferences: CollectionPreferenceItem[] = [];
     for (const [itemId, data] of itemState) {
       if (data.count === 0) continue;
-      // purses-5g1g: never emit a row for a purged/deleted item — its surviving
-      // events counted toward live opponents above, but it owns no live row.
       if (!liveItemIds.has(itemId)) continue;
       preferences.push({
         id: `${collectionId}-${curatorId}-${itemId}`,

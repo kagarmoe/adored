@@ -1,5 +1,3 @@
-// Self-contained sample content for the /welcome walkthrough. No DB, no Blob —
-// the images are committed under public/onboarding/ so they render offline.
 
 import type { Item } from "@/types";
 
@@ -11,10 +9,6 @@ export interface SampleItem {
   imageSrc: string;
 }
 
-// Things a person might own — evocative, never shop-like. The names carry a
-// story ("the" + the object), not a catalog SKU. The tutorial uses the first
-// three as the sample collection; the others remain available for dev seed data
-// and future beats.
 export const SAMPLE_ITEMS: readonly SampleItem[] = [
   { id: "cushion", name: "The kid's microphone cushion", imageSrc: "/onboarding/microphone-cushion.webp" },
   { id: "bowl", name: "The blue mixing bowl", imageSrc: "/onboarding/blue-mixing-bowl.webp" },
@@ -37,14 +31,11 @@ export const SAMPLE_ITEMS: readonly SampleItem[] = [
   { id: "colander", name: "The blue enamel colander", imageSrc: "/onboarding/blue-enamel-colander.webp" },
 ] as const;
 
-// The initial pair shown if the tutorial reaches Compare before a dynamic pair
-// is selected. The walkthrough normally derives pairs from the triaged standing.
 export const COMPARE_PAIR: readonly [SampleItem, SampleItem] = [
   SAMPLE_ITEMS[0],
   SAMPLE_ITEMS[1],
 ];
 
-// The items the triage beat asks about, one at a time.
 export const TRIAGE_ITEMS: readonly SampleItem[] = [
   SAMPLE_ITEMS[0],
   SAMPLE_ITEMS[1],
@@ -56,14 +47,11 @@ interface StandingRow {
   tier: Tier;
 }
 
-// The outcome of triaging a single item: a felt tier, or stepping it out of the
-// ranking entirely (kept for later, or set gently aside).
 export type TriageOutcome =
   | { kind: "tier"; tier: Tier }
   | { kind: "deferred" }
   | { kind: "setAside" };
 
-// The outcome of the compare beat: one item reached for, a tie, or a skip.
 export type CompareOutcome =
   | { kind: "win"; winnerId: string }
   | { kind: "tie" }
@@ -76,13 +64,11 @@ export interface CompareRoundResult {
 }
 
 export interface Standing {
-  ranked: StandingRow[]; // hero = ranked[0] when non-empty
-  deferred: SampleItem[]; // "Still deciding"
-  setAside: SampleItem[]; // "Waiting, whenever you want them"
+  ranked: StandingRow[];
+  deferred: SampleItem[];
+  setAside: SampleItem[];
 }
 
-// Maps ScoringService result buckets to the walkthrough's felt tiers, so later
-// beats can render real scoring output in the same demo vocabulary.
 export const RESULT_TO_TIER: Record<"top" | "high" | "medium" | "low", Tier> = {
   top: "love",
   high: "like",
@@ -152,7 +138,6 @@ export function buildTriageStanding(triage: Record<string, TriageOutcome>): Stan
 }
 
 export function comparePairsFor(standing: Standing): Array<readonly [SampleItem, SampleItem]> {
-  // Spec §4: only Love and Like are compared — the same rule as the real sort.
   const rankedItems = standing.ranked.filter((row) => row.tier === "love" || row.tier === "like").map((row) => row.item);
   const pairs: Array<readonly [SampleItem, SampleItem]> = [];
   for (let i = 0; i < rankedItems.length; i++) {

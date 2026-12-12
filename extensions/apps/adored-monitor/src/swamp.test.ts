@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { connectApp, createMockHost } from "@swamp-club/app-sdk";
 
-// createMockHost stands in for the dashboard and refuses what app.yaml would
 test("the app's reads answer through a mock host", async () => {
   const host = createMockHost({
     app: { capabilities: ["data:read", "runs:read"] },

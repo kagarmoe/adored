@@ -18,11 +18,6 @@ interface PhotoPoolPreviewProps {
   showLink: boolean;
 }
 
-// Read-only strip of loose pool photos above the home grid. Its Make items link shows
-// only when sorting holds the page's primary action; otherwise the bar's primary is
-// Make items itself (one name on screen once) and the thumbnails are a single link to
-// the pool. The thumbnails are decorative (alt=""): the link carries the meaning, so
-// AT isn't read 4–6 filenames (spec §11).
 export function PhotoPoolPreview({ collectionId, poolHref, photos, showLink }: PhotoPoolPreviewProps) {
   const thumbnails = (
     <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -53,8 +48,6 @@ export function PhotoPoolPreview({ collectionId, poolHref, photos, showLink }: P
         {showLink ? (
           thumbnails
         ) : (
-          // Photos-only: the bar's primary already reads "Make items", so the strip is one
-          // link to the pool named by the heading — the visible name stays on screen once.
           <Link
             href={poolHref}
             aria-labelledby="photo-pool-heading"
@@ -73,8 +66,6 @@ export function PhotoPoolPreview({ collectionId, poolHref, photos, showLink }: P
   );
 }
 
-// Calm placeholder for a missing/failed pool thumbnail. Unlike ItemCard's
-// fallback there is no item yet, so there is no initial — a neutral mark only.
 function NeutralThumb() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6 text-ink-soft">

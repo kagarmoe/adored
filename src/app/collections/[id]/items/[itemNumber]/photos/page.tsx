@@ -7,9 +7,6 @@ interface Props {
   params: Promise<{ id: string; itemNumber: string }>;
 }
 
-// The item panel replaced the photos page (spec 2026-10-01 §3). Kept only to bounce old
-// links. The guard runs FIRST (page-authz-enumeration exact-matches the stranger's
-// redirect); the number is used only when it is all digits, never interpolated raw.
 export default async function ItemPhotosRedirect({ params }: Props) {
   const { id, itemNumber } = await params;
   const session = await getSession();

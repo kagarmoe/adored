@@ -32,7 +32,6 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
     let confirmedName: string | null = trimmed === "" ? null : trimmed;
     try {
       const saved = await apiPatch("/api/users/me", { name: trimmed });
-      // Prefer the server-confirmed value so the session refresh matches the DB.
       if (saved && typeof saved === "object" && "name" in saved) {
         confirmedName = (saved as { name: string | null }).name;
       }
@@ -42,20 +41,13 @@ export function ProfileForm({ initialName, email }: ProfileFormProps) {
       return;
     }
 
-    // The save persisted. Reflect it immediately — a session-refresh hiccup
-    // below must NOT report the successful save as failed.
     setName(confirmedName ?? "");
     setSaved(true);
     setSaving(false);
 
     try {
-      // Re-pull the session so the Header's display name updates immediately.
-      // The façade reads the name fresh from the DB per request (no cookie
-      // cache), so refetch reflects the save with no stale claim to clear.
       await refetch();
     } catch {
-      // Soft failure: the name is saved; only the live session lags until the
-      // next natural refresh. Do not flip the UI to an error.
     }
   }
 

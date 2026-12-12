@@ -65,9 +65,6 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         </section>
       )}
 
-      {/* All-Onward: no loved set, no hero. Lead from the person's side —
-         honor the deciding and the clarity reached, never absence-of-love,
-         never a count (TONE #1 affirmation-not-subtraction, #4 unpressured). */}
       {loved.length === 0 && onward.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-3xl text-ink">You&rsquo;ve made your choices.</h2>
@@ -75,17 +72,9 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         </section>
       )}
 
-      {/* Onward: the lowest tier, asked forward — where these go next — never
-         tallied, never framed as discarding (TONE #1, #2). */}
-      {/* pt-2: the small eyebrow needs more air than the bare section gap — 32 + 8 = 40px, DESIGN.md
-         spacing xl (purses-w7ss.22). */}
       {onward.length > 0 && (
         <section className="space-y-4 pt-2">
           <div className="space-y-1">
-            {/* Onward is subordinate to the loved ranking (TONE #1): a quieter
-               heading (text-xl vs the loved tail's text-2xl, ink-soft), with the
-               "Onward" eyebrow folded INTO the heading so heading-nav users hear
-               "Onward where these go next" as one accessible name. */}
             <h2 className="font-display text-xl text-ink-soft">
               <span className="block text-sm font-semibold uppercase tracking-wide">Onward</span>
               <span>Where these go next</span>
@@ -107,13 +96,6 @@ export function RankedResults({ loved, onward, collectionId, coverUrl, usageByIt
         </section>
       )}
 
-      {/* The last beat is affirmation, never the letting-go list (TONE #1).
-         When something was loved, re-anchor to the loved set at the TOP (the
-         hero/ranking), so the close never binds by proximity to the Onward pile
-         above it. When nothing was loved, the close cannot claim "love most"
-         (it would name the very items just sent Onward) — so all-Onward ends on
-         the person-side act of looking honestly. Either way the page ends on
-         affirmation, and this is always the composition's last content beat. */}
       <p className="font-display text-xl text-ink">
         {loved.length > 0
           ? "What you love most is at the top."

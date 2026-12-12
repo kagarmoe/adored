@@ -68,19 +68,6 @@ async function getDevBypassSession(): Promise<Session> {
   return { user: raced };
 }
 
-// THE FAÇADE (Cutover Pass 1). Reads a better-auth session and returns the
-// byte-identical shape the ~249 call sites + the DAL (`userId: string`) already
-// depend on: { user: { id, email, name } }. better-auth's getSession returns
-// { session, user } | null; we project ONLY id/email/name off `user` so no
-// extra fields (image/emailVerified/…) leak into the contract. Because we have
-// NOT enabled session.cookieCache, auth.api.getSession does a fresh per-request
-// DB read — so a profile display-name edit is reflected on the very next call
-// (name-freshness) with no stale JWT claim to invalidate.
-//
-// NextAuth is fully retired (Cutover Pass 2b-i): the old authOptions +
-// Credentials/EmailProvider/DrizzleAdapter config is gone, and better-auth now
-// owns the whole sign-in/session surface at /api/auth. This module is nothing
-// but the read façade over better-auth.
 export async function getSession(): Promise<Session | null> {
   if (isDevAuthBypassEnabled()) {
     return getDevBypassSession();

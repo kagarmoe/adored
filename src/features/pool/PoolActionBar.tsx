@@ -41,7 +41,6 @@ export function PoolActionBar({
 }) {
   const [open, setOpen] = useState(false);
 
-  // While the chooser is open, Escape dismisses it (tap-first, but keyboard-safe).
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -71,12 +70,6 @@ export function PoolActionBar({
           className="fixed inset-0 z-10 cursor-default bg-transparent"
         />
       )}
-      {/* The PR 3 bottom-bar surface (ActionBar): glass-strong + blur + lift + hairline edge,
-          z-30 under the z-40 header. Fixed at every width (a selection follows the person
-          through a long grid); static on a short viewport. No mb-0: it is the last child of
-          PoolPhotoGrid's space-y-4, which gets no margin. No safe-area padding: the root viewport
-          is not viewportFit "cover", so the inset is always 0. globals.css reserves its
-          height via data-selection-bar. */}
       <div
         data-selection-bar
         className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-glass-strong px-4 py-3 shadow-lift backdrop-blur-md [@media(max-height:500px)]:static"
@@ -113,9 +106,6 @@ export function PoolActionBar({
             </div>
           )}
 
-          {/* The phone bar is already dense (count row + button grid + safe-area);
-              the Cover pill itself carries the cue on phones, so this hint only
-              earns its line at sm:+. */}
           <p className="hidden pb-2 text-xs text-ink-soft sm:block">
             The first photo you tapped becomes the cover.
           </p>
@@ -144,8 +134,6 @@ export function PoolActionBar({
               >
                 Move to…
               </Button>
-              {/* With one photo this is identical to "Group into an item" — only
-                  offer it when there's a real choice to make (2+). */}
               {count >= 2 && onMakeEach && (
                 <Button
                   type="button"

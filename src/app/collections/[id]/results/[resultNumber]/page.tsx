@@ -41,7 +41,6 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
     redirect(`/collections/${collection.slug ?? collection.id}/results`);
   }
 
-  // Drafts are adjusted on the live Ranking now (spec §4.3); a saved one is a keepsake.
   if (result.status === "draft") {
     redirect(`/collections/${collection.slug ?? collection.id}/results`);
   }
@@ -55,18 +54,12 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
   const itemById = new Map(items.map((item) => [item.id, item]));
   const sortedResultItems = [...resultItems].sort((a, b) => (a.manualRank ?? a.computedRank) - (b.manualRank ?? b.computedRank));
 
-  // Epic S: the SNAPSHOT usage (frozen at materialization) drives the same quiet
-  // chip the live Standing renders. A legacy result whose rows are all NULL
-  // yields an empty map → no chip anywhere (backward compat).
   const usageByItemId = new Map<string, UsageAnswer>(
     resultItems
       .filter((ri) => ri.usage != null)
       .map((ri) => [ri.itemId, ri.usage as UsageAnswer]),
   );
 
-  // Affirmation, not subtraction (TONE #1): the loved tiers lead and the lowest
-  // tier is partitioned into its own forward-framed Onward section — never tallied,
-  // never the headline. effectiveBucket(ri) is the single source of truth for which.
   const { loved: lovedRows, onward: onwardRows } = partitionRanked(sortedResultItems);
   const join = <T extends { itemId: string }>(rows: T[]) =>
     rows
@@ -92,8 +85,6 @@ export default async function ResultDetailPage({ params }: ResultDetailPageProps
           <div>
             <h1 className="text-2xl text-ink sm:text-3xl">{result.name}</h1>
             <div className="mt-3">
-              {/* Person-side status, not the machine word (TONE #1). Drafts
-                  redirected above, so only a saved keepsake reaches here. */}
               <Badge variant="finalized">Saved</Badge>
             </div>
           </div>

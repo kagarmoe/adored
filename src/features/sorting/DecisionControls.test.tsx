@@ -5,7 +5,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DecisionControls } from "./DecisionControls";
 
-// The triage tiers exactly as the triage page wires them (Love→top … Onward→low).
 const TRIAGE_DECISIONS = [
   { label: "Love", decision: { itemId: "item_1", result: "top" } },
   { label: "Like", decision: { itemId: "item_1", result: "high" } },
@@ -37,16 +36,12 @@ describe("DecisionControls triage tier tap", () => {
       <DecisionControls onDecision={vi.fn()} decisions={TRIAGE_DECISIONS} />,
     );
 
-    // The region must be in the DOM BEFORE its text changes, or screen readers
-    // never announce it.
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await user.click(screen.getByRole("button", { name: "Love" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Love — saved."));
     const first = screen.getByRole("status").textContent;
 
-    // Triage runs Love, Love, Love — identical text would not re-fire the live
-    // region, so the second save must still mutate it.
     await user.click(screen.getByRole("button", { name: "Love" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).not.toBe(first));
     expect(screen.getByRole("status")).toHaveTextContent("Love — saved.");

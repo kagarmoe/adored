@@ -18,13 +18,9 @@ export async function PATCH(
 
   try {
     const { id, itemId } = await params;
-    // Authz before existence (purses-ct0): the collection is in the URL, so a
-    // non-curator never learns whether the item exists.
-    // items:write = curator — any curator may edit metadata (full-curator model).
     const access = await requireApiCapability(db, id, session.user.id, "items:write");
     if (access instanceof NextResponse) return access;
 
-    // Verify item belongs to collection (belongs-to-parent).
     const item = await ItemController.fromDb(db).getItem(itemId);
     if (!item || item.collectionId !== id) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });

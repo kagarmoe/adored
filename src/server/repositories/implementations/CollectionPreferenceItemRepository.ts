@@ -72,10 +72,6 @@ export class CollectionPreferenceItemRepository {
   }
 
   async update(id: string, data: Partial<CollectionPreferenceItem>): Promise<CollectionPreferenceItem> {
-    // score/confidence are `numeric` columns: drizzle reads AND writes them as
-    // strings, while the domain type carries them as numbers. Destructure them out
-    // so the rest of the patch can be spread under the real row type — a bare
-    // `{...data}` is not assignable, which is exactly what the old `any` hid.
     const { score, confidence, ...rest } = data;
     const updateData: Partial<typeof preferencesTable.$inferInsert> = {
       ...rest,
@@ -92,13 +88,6 @@ export class CollectionPreferenceItemRepository {
     return this.mapToPreference(pref);
   }
 
-  // ONE upsert statement for the whole recomputed set. Conflict target is the
-  // (item_id, curator_id) unique index (preferences_item_curator_unique). Callers
-  // MUST clearOrderRanks first: because the partial unique index on order_rank is
-  // checked per-row within the statement (not deferred), assigning a permuted rank
-  // to a row whose OLD rank another row is about to take would transiently collide.
-  // Nulling all ranks first, then upserting DISTINCT ranks, keeps every mid-statement
-  // non-null rank unique. No-op on an empty set.
   async bulkUpsert(
     rows: Array<{
       collectionId: string;
@@ -168,11 +157,6 @@ export class CollectionPreferenceItemRepository {
       );
   }
 
-  // Permanently DELETE every preference row for an item, across ALL curators
-  // (distinct from clear, which is collection+curator-scoped). Returns the
-  // affected count via RETURNING (postgres-js exposes delete rowCount
-  // inconsistently — mirrors SortResultItemRepository.deleteByItemInDraftResults).
-  // Purge-only.
   async deleteByItem(itemId: string): Promise<number> {
     const deleted = await this.db
       .delete(preferencesTable)
@@ -181,16 +165,10 @@ export class CollectionPreferenceItemRepository {
     return deleted.length;
   }
 
-  // Permanently DELETE every preference row of the collection, across ALL
-  // curators (distinct from clear, which is collection+curator-scoped, and from
-  // deleteByItem). Purge-only.
   async deleteByCollection(collectionId: string): Promise<void> {
     await this.db.delete(preferencesTable).where(eq(preferencesTable.collectionId, collectionId));
   }
 
-  // Permanently DELETE every preference row for the given curator across ALL
-  // collections. Used during account deletion to remove the curator's borrowed-
-  // collection slice. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(preferencesTable).where(eq(preferencesTable.curatorId, curatorId));
   }

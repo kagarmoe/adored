@@ -7,10 +7,6 @@ import type { SessionRepository } from "@/server/repositories/implementations/Se
 import type { DecisionEventRepository } from "@/server/repositories/implementations/DecisionEventRepository";
 import type { CollectionPreferenceItem, Item, Session } from "@/types";
 
-// Rankable-order dependencies. Default stubs yield NO comparisons and NO items,
-// so deriveOrder produces no order_rank — these unit tests assert the score/upsert
-// bookkeeping; order_rank derivation is covered end-to-end in the DB integration
-// test (binary-insertion-ranking.integration.test.ts).
 function makeItemRepo(items: Item[] = []): ItemRepository {
   return { findByCollection: vi.fn().mockResolvedValue(items) } as unknown as ItemRepository;
 }
@@ -26,9 +22,6 @@ function makeDecisionRepo(): DecisionEventRepository {
 const COLLECTION = "col-1";
 const CURATOR = "cur-1";
 
-// computePreferences returns CollectionPreferenceItem[]; the service only reads
-// the scored fields (itemId/score/confidence/rankBucket/comparisonCount), so the
-// fixtures below carry those plus enough shape to type-check cleanly.
 function scored(
   overrides: Partial<CollectionPreferenceItem> & { itemId: string },
 ): CollectionPreferenceItem {
@@ -62,9 +55,6 @@ function buildService(parts: {
   const computePreferences = vi.fn().mockResolvedValue(parts.computed);
   const scoringService = { computePreferences } as unknown as ScoringService;
 
-  // The service now reads preferences ONCE (the final read it returns) — the old
-  // per-item "existing" read is gone; the bulk upsert insert-or-updates by the
-  // (item_id, curator_id) unique index without needing to know prior ids.
   const findByCollection = vi
     .fn<CollectionPreferenceItemRepository["findByCollection"]>()
     .mockResolvedValue(parts.final);
@@ -109,7 +99,6 @@ describe("PreferenceStateService.recalculatePreferences", () => {
 
     await service.recalculatePreferences(COLLECTION, CURATOR);
 
-    // Two statements total: clear-ranks then ONE bulk upsert.
     expect(clearOrderRanks).toHaveBeenCalledTimes(1);
     expect(bulkUpsert).toHaveBeenCalledTimes(1);
     const rows = bulkUpsert.mock.calls[0][0];
@@ -122,7 +111,6 @@ describe("PreferenceStateService.recalculatePreferences", () => {
         confidence: 0.4,
         rankBucket: "top",
         comparisonCount: 3,
-        // No comparisons/items supplied to the stubs, so the engine places nothing.
         orderRank: null,
       },
     ]);
@@ -144,7 +132,6 @@ describe("PreferenceStateService.recalculatePreferences", () => {
   });
 
   it("clears order_ranks before upserting, and assigns dense ranks from the engine", async () => {
-    // Two top items, one pairwise (B more loved than A) => B gets orderRank 0, A gets 1.
     const t0 = new Date("2026-06-01T00:00:00Z");
     const t1 = new Date("2026-06-01T00:00:01Z");
     const computed = [
@@ -196,7 +183,6 @@ describe("PreferenceStateService.recalculatePreferences", () => {
 
     expect(clearOrderRanks).toHaveBeenCalledWith(COLLECTION, CURATOR);
     const rankOf = (id: string) => captured.find((c) => c.itemId === id)!.orderRank;
-    // Every ranked slot is distinct + dense — the invariant the bulk SQL protects.
     expect(rankOf("b")).toBe(0);
     expect(rankOf("a")).toBe(1);
   });

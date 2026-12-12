@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// A share can vanish between the route's ownership check and its write (a
-// revision, purge or account deletion removes it). The UPDATE then hits zero
-// rows; that must answer 404, not a 500.
 const { mockGetDb } = vi.hoisted(() => ({ mockGetDb: vi.fn() }));
 
 vi.mock("@/lib/db", () => ({ getDb: mockGetDb }));
@@ -26,9 +23,7 @@ const row = {
   updatedAt: new Date(),
 };
 
-// The share is visible to the pre-check read, but gone by the time the UPDATE runs.
 function vanishingShareDb() {
-  // `.where()` is awaited directly by select and via `.returning()` by update.
   const rows = (result: unknown[]) => ({
     where: () => ({
       returning: async () => result,

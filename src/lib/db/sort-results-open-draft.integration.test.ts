@@ -1,7 +1,4 @@
 // @vitest-environment node
-// Migration 0003 (spec §6): at most ONE open draft per (collection, curator). The
-// service never relies on this to serialize — it holds the (collection, curator)
-// advisory lock — the index is the backstop that makes a second draft impossible.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -48,8 +45,6 @@ describeDb("sort_results: one open draft per (collection, curator)", () => {
     expect(await repo.findByCollection(collectionId)).toHaveLength(4);
   });
 
-  // A partial unique index rejects duplicates exactly like a plain one, so the
-  // insert/reject test above cannot tell them apart; only indexdef proves the predicate.
   it("both new unique indexes are partial", async () => {
     const rows = await getTestDb().db.execute<{ indexname: string; indexdef: string }>(sql`
       SELECT indexname, indexdef FROM pg_indexes
@@ -62,8 +57,6 @@ describeDb("sort_results: one open draft per (collection, curator)", () => {
     ]);
   });
 
-  // The 0003 data step on real rows: window function + partial unique index. The test
-  // runs the migration FILE's own statements, so the shipped SQL is what is proven.
   it("0003's data step keeps the newest open draft per (collection, curator) and the index then builds", async () => {
     const { db } = getTestDb();
     const file = readdirSync("drizzle").find((f) => f.startsWith("0003_"))!;
@@ -95,21 +88,20 @@ describeDb("sort_results: one open draft per (collection, curator)", () => {
           id: `sri-${sortResultId}`, sortResultId, itemId: item.id, computedRank: 0, computedBucket: "top",
         })),
       );
-      // A share on a doomed draft would otherwise block its DELETE (no cascade) and the deploy.
       await db.insert(sortResultSharesTable).values(
         ["d2", "d3"].map((sortResultId) => ({ id: `share-${sortResultId}`, sortResultId, shareToken: `tok-${sortResultId}` })),
       );
 
       for (const q of dedupe) await db.execute(sql.raw(q));
-      await db.execute(sql.raw(index)); // building is the real assertion
+      await db.execute(sql.raw(index));
 
       const ids = (await db.select({ id: sortResultsTable.id }).from(sortResultsTable)).map((r) => r.id).sort();
       expect(ids).toEqual(["away", "d3", "saved", "theirs"]);
       const kept = await db.select().from(sortResultItemsTable).where(eq(sortResultItemsTable.sortResultId, "d3"));
-      expect(kept).toHaveLength(1); // the newest draft keeps its rows
-      expect(await db.select().from(sortResultItemsTable)).toHaveLength(2); // d1's row went with d1; saved's stays
+      expect(kept).toHaveLength(1);
+      expect(await db.select().from(sortResultItemsTable)).toHaveLength(2);
       const shares = (await db.select({ id: sortResultSharesTable.id }).from(sortResultSharesTable)).map((r) => r.id);
-      expect(shares).toEqual(["share-d3"]); // d2's share went with d2; the survivor's stays
+      expect(shares).toEqual(["share-d3"]);
     } finally {
       await resetDb();
       await db.execute(sql.raw(index.replace("CREATE UNIQUE INDEX", "CREATE UNIQUE INDEX IF NOT EXISTS")));

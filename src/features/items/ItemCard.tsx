@@ -38,8 +38,6 @@ export function ItemCard({
   viewerPhoto,
   usage,
 }: ItemCardProps) {
-  // Stretched-link: the navigating <Link> is an overlay sibling so the view
-  // control is valid DOM. `isolate` keeps the control (z-20) above the link (z-10).
   return (
     <Card interactive padding="none" className="relative isolate flex h-full flex-col overflow-hidden">
       <div className={`bg-content-soft ${imageClassName} relative flex items-center justify-center overflow-hidden`}>
@@ -55,8 +53,6 @@ export function ItemCard({
       </div>
       <div className="flex flex-1 flex-col justify-between p-3">
         <div className="space-y-2">
-          {/* Wraps the chip under the name when the tile is too narrow (phone) rather
-              than squeezing the name to a few letters. */}
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h3 className="min-w-0 grow basis-24 text-ink line-clamp-2 break-words">{itemDisplayName(item)}</h3>
             {bucket && (
@@ -70,9 +66,6 @@ export function ItemCard({
           ) : (
             <p className="text-xs text-ink-soft truncate">Add a name</p>
           )}
-          {/* Epic S1 usage chip: a quiet, count-free note. Meaning is carried by
-              the words (not color), and the neutral "active" variant is AA in
-              both themes. No chip when usage is undecided (undefined). */}
           {usage && (
             <Badge variant="active" className="w-fit text-xs">
               {usageChipLabel(usage)}

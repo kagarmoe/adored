@@ -1,10 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-// Façade contract test (Cutover Pass 1). getSession()/requireAuth() now read
-// better-auth via auth.api.getSession, but MUST return the byte-identical shape
-// the 249 call sites + the DAL depend on: { user: { id, email, name } } and a
-// throwing UnauthorizedError. We mock the better-auth `auth` instance and
-// next/headers, then exercise the REAL façade to prove the mapping.
 
 const getSessionApi = vi.fn();
 const ensureDevSampleCollection = vi.hoisted(() => vi.fn());
@@ -32,7 +27,6 @@ vi.mock("@/lib/db", () => ({
   getDb: mockGetDb,
 }));
 
-// requireAuth/getSession call `await headers()`; give them a stub Headers.
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => new Headers({ cookie: "better-auth.session_token=abc" })),
 }));
@@ -75,7 +69,6 @@ describe("auth façade — getSession()", () => {
         id: "user_1",
         email: "curator@example.com",
         name: "Ada",
-        // Extra better-auth fields that must NOT leak into the façade shape.
         image: "https://x/y.png",
         emailVerified: true,
         createdAt: new Date(),
@@ -89,7 +82,6 @@ describe("auth façade — getSession()", () => {
     expect(session).toEqual({
       user: { id: "user_1", email: "curator@example.com", name: "Ada" },
     });
-    // Shape must be exact: only id/email/name on user, no image/emailVerified/etc.
     expect(Object.keys(session!.user!).sort()).toEqual(["email", "id", "name"]);
   });
 
@@ -152,7 +144,6 @@ describe("auth façade — getSession()", () => {
     const { getSession } = await import("./auth");
     expect((await getSession())!.user!.name).toBe("Old Name");
 
-    // Profile edit → next per-request read returns the new name.
     getSessionApi.mockResolvedValueOnce({ ...base, user: { ...base.user, name: "New Name" } });
     expect((await getSession())!.user!.name).toBe("New Name");
   });

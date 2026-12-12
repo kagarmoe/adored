@@ -7,9 +7,6 @@ import { PhotoRepository } from "@/server/repositories/implementations/PhotoRepo
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam test: real PhotoRepository -> the local test DB. Exercises the
-// batched cover-photo lookup (hero wins, else earliest non-deleted) end to end
-// with no mocks between the repo and Postgres.
 describeDb("cover-photo lookup (repo -> DB)", () => {
   let userId: string;
   let collectionId: string;
@@ -24,9 +21,6 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
     return new ItemRepository(db);
   }
 
-  // createdAt ordering is the tie-breaker for "earliest non-hero", so each
-  // photo must get a distinct, monotonically-increasing createdAt. We control
-  // it by stamping createdAt explicitly via an UPDATE after create.
   let clock = 0;
   async function seedPhoto(
     itemId: string,
@@ -70,8 +64,8 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
 
   it("hero wins over an earlier non-hero photo", async () => {
     const item = await itemRepo().create({ collectionId });
-    const a1 = await seedPhoto(item.id, "a1", false); // earlier, non-hero
-    const a2 = await seedPhoto(item.id, "a2", true); // later, hero
+    const a1 = await seedPhoto(item.id, "a1", false);
+    const a2 = await seedPhoto(item.id, "a2", true);
 
     const covers = await photoRepo().findCoverPhotosByItemIds([item.id]);
     expect(covers.get(item.id)?.id).toBe(a2.id);
@@ -80,7 +74,7 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
 
   it("falls back to the earliest photo when there is no hero", async () => {
     const item = await itemRepo().create({ collectionId });
-    const b1 = await seedPhoto(item.id, "b1", false); // earliest
+    const b1 = await seedPhoto(item.id, "b1", false);
     await seedPhoto(item.id, "b2", false);
 
     const covers = await photoRepo().findCoverPhotosByItemIds([item.id]);
@@ -93,9 +87,6 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
     const p2 = await seedPhoto(item.id, "tie-2", false);
     const { db } = getTestDb();
     await db.execute(sql`UPDATE photos SET created_at = '2026-01-01T00:00:00Z'::timestamptz WHERE id IN (${p1.id}, ${p2.id})`);
-    // Give the SECOND-inserted photo the lower id, so heap/insert order and id order
-    // disagree — otherwise a query that drops `id` from ORDER BY still passes.
-    // (No FK references photos.id, so renaming the key is safe.)
     const lowId = "photo_00000000000000000000000000";
     await db.execute(sql`UPDATE photos SET id = ${lowId} WHERE id = ${p2.id}`);
     const covers = await photoRepo().findCoverPhotosByItemIds([item.id]);
@@ -104,8 +95,8 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
 
   it("excludes soft-deleted photos (a deleted hero is ignored)", async () => {
     const item = await itemRepo().create({ collectionId });
-    const c1 = await seedPhoto(item.id, "c1", true); // hero, then deleted
-    const c2 = await seedPhoto(item.id, "c2", false); // remains
+    const c1 = await seedPhoto(item.id, "c1", true);
+    const c2 = await seedPhoto(item.id, "c2", false);
     await photoRepo().softDelete(c1.id);
 
     const covers = await photoRepo().findCoverPhotosByItemIds([item.id]);
@@ -125,8 +116,8 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
     const itemEmpty = await itemRepo().create({ collectionId });
 
     const a1 = await seedPhoto(itemA.id, "ba1", false);
-    const a2 = await seedPhoto(itemA.id, "ba2", true); // hero wins for A
-    const b1 = await seedPhoto(itemB.id, "bb1", false); // earliest wins for B
+    const a2 = await seedPhoto(itemA.id, "ba2", true);
+    const b1 = await seedPhoto(itemB.id, "bb1", false);
     await seedPhoto(itemB.id, "bb2", false);
 
     const covers = await photoRepo().findCoverPhotosByItemIds([
@@ -151,8 +142,8 @@ describeDb("cover-photo lookup (repo -> DB)", () => {
 
   it("keeps a single hero when an item somehow has multiple is_hero rows (earliest hero wins)", async () => {
     const item = await itemRepo().create({ collectionId });
-    const h1 = await seedPhoto(item.id, "h1", true); // earlier hero
-    await seedPhoto(item.id, "h2", true); // later hero — does not override
+    const h1 = await seedPhoto(item.id, "h1", true);
+    await seedPhoto(item.id, "h2", true);
 
     const covers = await photoRepo().findCoverPhotosByItemIds([item.id]);
     expect(covers.get(item.id)?.id).toBe(h1.id);

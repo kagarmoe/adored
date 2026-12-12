@@ -52,10 +52,7 @@ import {
 } from "./seed-load-core";
 
 const BASELINE_PATH = join(__dirname, "..", "bench", "recompute-baseline.json");
-// Printed-only: a 2× compare p95 is worth a human look, but CI hardware alone
-// already lands ~1.5× over the dev-Mac baseline, so it cannot be the gate.
 const P95_WARN_MULTIPLIER = 2;
-// The gate. See the BLOCKING note above for why it is this loose.
 const P95_FAIL_MULTIPLIER = 4;
 const DEFAULT_ITEMS = 100;
 
@@ -69,13 +66,10 @@ export function benchVerdict(
 }
 
 interface Baseline {
-  // Metadata so a stale baseline is self-describing when someone opens the file.
   description: string;
   items: number;
   generatedAt: string;
-  // The compare-phase recompute stats (the algorithmic hot path).
   compare: Stats;
-  // Triage stats too, for context (not gated on).
   triage: Stats;
 }
 
@@ -97,12 +91,10 @@ function schemaTableNames(): string[] {
 
 /** Seed a single collection of `items` and drive a full timed sort. */
 async function runBench(db: Database, items: number): Promise<{ triage: Stats; compare: Stats }> {
-  // Fresh DB so timings aren't polluted by prior rows (bigger tables → slower
-  // reads that have nothing to do with the recompute algorithm).
   await db.execute(sql.raw(`TRUNCATE TABLE ${schemaTableNames().join(", ")} RESTART IDENTITY CASCADE;`));
 
   const images = loadDemoImages();
-  const { keys } = await resolveBlobKeys(images); // placeholder keys fine — timing is unaffected
+  const { keys } = await resolveBlobKeys(images);
   const ownerId = await ensureOwner(db, "bench-recompute@adored.test");
   const seeded = await seedCollection(db, ownerId, 0, items, keys);
 
@@ -118,7 +110,7 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const items = parseItems(argv);
   const updateBaseline = argv.includes("--update-baseline");
-  const url = resolveLocalUrl(argv); // aborts if non-local
+  const url = resolveLocalUrl(argv);
 
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema }) as unknown as Database;
@@ -153,9 +145,7 @@ async function main(): Promise<void> {
       return;
     }
 
-    // ---- check mode (GATE) ----
     if (!existsSync(BASELINE_PATH)) {
-      // A gate with no baseline is not a gate — fail rather than pretend.
       throw new Error(
         `no baseline at ${BASELINE_PATH} — run with --update-baseline to create one`,
       );
@@ -200,8 +190,6 @@ async function main(): Promise<void> {
   }
 }
 
-// Entrypoint only when executed (not when a test imports benchVerdict).
-// A bench that cannot run is a broken gate, not a pass: any error exits 1.
 if (require.main === module) {
   main().catch((err) => {
     // eslint-disable-next-line no-console

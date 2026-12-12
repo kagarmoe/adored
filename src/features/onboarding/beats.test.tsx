@@ -21,9 +21,6 @@ import {
   WELCOME_ROUND_KICKER,
 } from "@/features/sorting/roundCopy";
 
-// The triage beat now renders the real sorting controls, which call useRouter()
-// unconditionally. Local mode never touches the router, but the hook still reads
-// the app-router context — stub it so render doesn't throw in jsdom.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
@@ -50,10 +47,8 @@ describe("WelcomePurpose", () => {
 describe("WelcomeTriage", () => {
   it("renders the kicker + shared explainer and NOT the old reassurance line", () => {
     render(<WelcomeTriage index={0} onOutcome={vi.fn()} />);
-    // Kicker is a neutral round noun distinct from the person-side arc names (user decision).
     expect(screen.getByText(WELCOME_ROUND_KICKER)).toBeInTheDocument();
     expect(screen.getByText(ROUND_COPY.triage.explainer)).toBeInTheDocument();
-    // The old hand-rolled reassurance line is gone.
     expect(screen.queryByText(/no wrong answers/i)).not.toBeInTheDocument();
   });
 
@@ -111,7 +106,6 @@ describe("WelcomeCompare", () => {
 
   it("renders the kicker + shared explainer, the dominant prompt, and the compare sub-line", () => {
     render(<WelcomeCompare left={left} right={right} onOutcome={vi.fn()} />);
-    // Kicker is a neutral round noun distinct from the person-side arc names (user decision).
     expect(screen.getByText(WELCOME_ROUND_KICKER)).toBeInTheDocument();
     expect(screen.getByText(ROUND_COPY.compare.explainer)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Which would you reach for first?" })).toBeInTheDocument();
@@ -150,7 +144,6 @@ describe("WelcomeCompare", () => {
       await userEvent.click(screen.getByRole("button", { name: "Tie" }));
       await userEvent.click(screen.getByRole("button", { name: "Skip" }));
       expect(fetchSpy).not.toHaveBeenCalled();
-      // Non-vacuous: the taps really landed on the local handler.
       expect(onOutcome).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
@@ -169,7 +162,6 @@ describe("WelcomeStanding", () => {
   it("titles the beat 'Your ranking so far' with the hero labeled 'What you love most'", () => {
     render(<WelcomeStanding comparisons={[winRound]} triage={{}} onNext={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "Your ranking so far" })).toBeInTheDocument();
-    // The winner leads as the hero, under the "What you love most" eyebrow.
     expect(screen.getByText("What you love most")).toBeInTheDocument();
     const region = screen.getByRole("region", { name: /your ranking so far/i });
     expect(within(region).getByText(COMPARE_PAIR[0].name)).toBeInTheDocument();
@@ -201,12 +193,10 @@ describe("WelcomeStanding", () => {
       <WelcomeStanding comparisons={[winRound]} triage={withOnward} onNext={vi.fn()} />
     );
     expect(screen.getByText("Where these go next")).toBeInTheDocument();
-    // The onward group carries the real results page's softening line, byte-for-byte.
     expect(
       screen.getByText("These are ready to move on — to a new home, or simply on from here.")
     ).toBeInTheDocument();
     unmount();
-    // No onward tiers → every ranked row is loved; the onward section is absent.
     render(<WelcomeStanding comparisons={[winRound]} triage={{}} onNext={vi.fn()} />);
     expect(screen.queryByText("Where these go next")).not.toBeInTheDocument();
   });

@@ -1,18 +1,3 @@
-// purses-5g1g regression: a recompute must NEVER resurrect a purged item.
-//
-// ItemPurgeService hard-deletes an item + its preferences/dispositions/photos,
-// but decision_events are append-only and SURVIVE the purge. A later recompute
-// (PreferenceStateService.recalculatePreferences -> ScoringService
-// .computePreferences) folds those surviving events; without the live-item
-// filter it re-emits a preference row for the now-nonexistent item, which
-// FK-violates preferences.item_id (no ON DELETE CASCADE) and rolls back the
-// whole tap â€” so after purging one item, EVERY subsequent decision in that
-// collection would 500.
-//
-// This exercises the REAL path un-mocked: the decisions route -> controller ->
-// PreferenceStateService -> ScoringService -> repos -> ephemeral Postgres, with
-// a real ItemPurgeService purge in the middle. Mocks ONLY the true boundaries:
-// auth (to drive the curator), getDb, and @vercel/blob's `del`.
 // @vitest-environment node
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
@@ -82,7 +67,6 @@ describeDb("recompute never resurrects a purged item (route -> service -> DB) â€
     const sortSession = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // Triage all three â€” each recompute plants a preference row (comparisonCount 1).
     for (const [item, result] of [
       [itemA, "top"],
       [itemB, "high"],
@@ -103,22 +87,15 @@ describeDb("recompute never resurrects a purged item (route -> service -> DB) â€
     const before = new Map(
       (await prefRepo.findByCollection(collectionId, ownerId)).map((p) => [p.itemId, p]),
     );
-    // Non-vacuous: all three items got a preference row.
     expect(before.has(itemA.id)).toBe(true);
     expect(before.has(itemB.id)).toBe(true);
     expect(before.has(itemC.id)).toBe(true);
 
-    // Hard-purge item A. Its preference row goes with it, but its triage
-    // decision_event survives (append-only) â€” the resurrection hazard.
     await ItemPurgeService.fromDb(db).purge(itemA, ownerId);
     expect(await prefRowCount(itemA.id)).toBe(0);
-    // Proof the hazard is live: A's decision_event is still in the log.
     const survivingEvents = await new DecisionEventRepository(db).findBySession(sortSession.id);
     expect(survivingEvents.some((e) => (e.decision as { itemId?: string }).itemId === itemA.id)).toBe(true);
 
-    // Trigger a fresh recompute by recording another decision for a LIVE item.
-    // Pre-fix this 500s on an FK violation (the recompute tries to re-insert A's
-    // preference row); post-fix it succeeds and A is never resurrected.
     const res = await postDecision(
       decisionReq(sortSession.id, {
         type: "pairwise_compare",
@@ -129,10 +106,8 @@ describeDb("recompute never resurrects a purged item (route -> service -> DB) â€
     );
     expect(res.status).toBe(201);
 
-    // No ghost preference row for the purged item.
     expect(await prefRowCount(itemA.id)).toBe(0);
 
-    // Survivors keep their triage scores (the purge changed nothing for them).
     const after = new Map(
       (await prefRepo.findByCollection(collectionId, ownerId)).map((p) => [p.itemId, p]),
     );

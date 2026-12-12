@@ -1,17 +1,8 @@
 // @vitest-environment node
-//
-// Unit tests for the shared errorResponse helper (src/server/api/http-errors.ts).
-// Every branch gets a test: SyntaxError→400, ZodError→400 with flatten details,
-// each typed state error→409, UnauthorizedError→401, plain "Unauthorized" message→401,
-// generic Error→500, non-Error unknown→500.
-//
-// These are pure unit tests — no DB, no mocks needed beyond the helpers themselves.
-// @/lib/auth is mocked to prevent nodemailer from being required transitively.
 
 import { describe, expect, it, vi } from "vitest";
 import { ZodError, z } from "zod";
 
-// Hoist the class definition so it is available inside the vi.mock factory.
 const { UnauthorizedError } = vi.hoisted(() => {
   class UnauthorizedError extends Error {
     constructor(message = "Unauthorized") {
@@ -22,7 +13,6 @@ const { UnauthorizedError } = vi.hoisted(() => {
   return { UnauthorizedError };
 });
 
-// Mock @/lib/auth to prevent nodemailer from being required transitively.
 vi.mock("@/lib/auth", () => ({
   getSession: vi.fn(),
   requireAuth: vi.fn(),
@@ -67,13 +57,6 @@ describe("errorResponse", () => {
     expect(res.status).toBe(400);
     const b = (await body(res)) as { error: string; details: unknown };
     expect(b.error).toBe("Invalid input");
-    // Literal pin of the 400-body `details` contract (asserting against
-    // err.flatten() would auto-adapt across zod majors and hide wire-format
-    // changes). It fired at the zod 3→4 flip exactly as designed; the delta
-    // was message TEXT only, structure identical — accepted deliberately
-    // (details is developer-facing; no client renders it, see docs/API.md
-    // error-bodies section). These are zod 4's literal strings; the pin stays
-    // armed against the next format change.
     expect(b.details).toEqual({
       formErrors: [],
       fieldErrors: {
@@ -118,9 +101,6 @@ describe("errorResponse", () => {
     expect(await body(res)).toEqual({ error: "That piece can't be placed here." });
   });
 
-  // These five mappings are what let every route's catch delegate here unconditionally.
-  // Without them the routes' own statuses (409 / 400 / error.status) silently become a
-  // generic 500 — so each one is the regression guard for its route.
   it("maps PreferenceExistsError → 409 with the error message", async () => {
     const res = errorResponse(new PreferenceExistsError());
     expect(res.status).toBe(409);
@@ -159,11 +139,6 @@ describe("errorResponse", () => {
     expect(await body(res)).toEqual({ error: "File too large" });
   });
 
-  // purses-hiez: an unmapped error carries driver text (relation names, constraint
-  // names, sometimes column values). The caller only ever gets curated copy + an
-  // errorId to hand to a developer. (The no-leak guarantee under production is pinned
-  // in "errorResponse 500 body in production" below — here NODE_ENV is "test", i.e.
-  // local, so the detail is deliberately inlined.)
   it("maps a generic Error → 500 with generic copy, never the error message", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const err = new Error('duplicate key value violates unique constraint "users_email_key"');
@@ -186,10 +161,6 @@ describe("errorResponse", () => {
   });
 });
 
-// THE REGRESSION GUARD on the original leak (purses-hiez). Vercel sets
-// NODE_ENV=production for PREVIEW deploys too, so gating the inline detail on
-// NODE_ENV (not VERCEL_ENV) is what keeps driver text off every shareable
-// preview URL. If someone loosens that gate, this test fails.
 describe("errorResponse 500 body in production", () => {
   it("returns ONLY { error, errorId } — no detail, no stack, no driver text", async () => {
     vi.stubEnv("NODE_ENV", "production");
@@ -239,7 +210,7 @@ describe("errorResponse 500 diagnostics", () => {
   it("logs name/message/stack (non-enumerable — a naive JSON.stringify(error) yields {})", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const err = new Error("boom");
-    expect(JSON.stringify(err)).toBe("{}"); // the classic trap this must avoid
+    expect(JSON.stringify(err)).toBe("{}");
     errorResponse(err);
 
     const logged = JSON.parse((spy.mock.calls[0] as [string, string])[1]) as {
@@ -293,8 +264,6 @@ describe("errorResponse 500 diagnostics", () => {
     spy.mockRestore();
   });
 
-  // A curated 4xx is intentional, safe copy — it must NOT grow an errorId or a
-  // detail block. Adding either would be the regression.
   it("never adds errorId/detail to a curated 4xx", async () => {
     expect(await body(errorResponse(new HttpError("File too large", 413)))).toEqual({
       error: "File too large",

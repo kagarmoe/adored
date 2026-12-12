@@ -13,7 +13,6 @@ export async function POST(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // requireApiCapability resolves-then-authorizes: 404 absent, 403 not owner.
     const access = await requireApiCapability(db, id, user.id, "collection:manage");
     if (access instanceof NextResponse) return access;
 

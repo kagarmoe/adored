@@ -86,9 +86,6 @@ export class ItemDispositionRepository {
       .where(eq(itemDispositionsTable.collectionId, collectionId));
   }
 
-  // Purge-only (account deletion): remove every disposition for the given
-  // curator across ALL collections. Not in the interface — used by
-  // AccountDeletionService to clear the curator's borrowed-collection slice.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db
       .delete(itemDispositionsTable)

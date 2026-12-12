@@ -1,16 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Regression test for purses-hiez: hand-rolled route catches used to echo the raw
-// error.message (driver text, constraint names) to the caller. GET /api/users/me is
-// the representative case — the routes now go through errorResponse.
 const { mockGetSession, mockGetDb, mockGetCurrentUser } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
   mockGetDb: vi.fn(),
   mockGetCurrentUser: vi.fn(),
 }));
 
-// Fully mocked: importing the real @/lib/auth pulls in env validation.
-// errorResponse needs UnauthorizedError from this module, so stub it too.
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   UnauthorizedError: class UnauthorizedError extends Error {},
@@ -32,9 +27,6 @@ describe("GET /api/users/me", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  // Deployed (NODE_ENV=production — which on Vercel covers PREVIEW too, not just prod)
-  // the body is curated copy + an errorId only. The full detail is inlined ONLY when
-  // running locally; see src/server/api/http-errors.test.ts.
   it("does not leak the underlying error message on an unexpected failure", async () => {
     vi.stubEnv("NODE_ENV", "production");
     mockGetCurrentUser.mockRejectedValue(new Error(INTERNAL));

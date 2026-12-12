@@ -11,18 +11,6 @@ interface ArchivedNoticeProps {
   id: string;
 }
 
-// The undo half of the archive flow (an item from its panel, a collection from its card):
-// the archiving surface lands on the list with ?removed=<id>; this notice
-// offers the existing restore endpoint as an immediate way back. Focus moves to
-// the notice on mount — an aria-live region server-rendered into a freshly
-// navigated page is NOT announced (live regions announce mutations, not initial
-// content), so the focus move is what tells an AT user the archive happened and
-// where the way back is. Dismissing strips only the `removed` param, so any
-// co-present filters (?status=…) survive. A stale/foreign id just 404s into the
-// gentle retry line. The restore URL is built HERE from kind + an id-shaped, encoded id —
-// never passed in — so a hostile ?removed= (e.g. "../collections/x/archive#") renders
-// nothing and cannot aim Undo at another route.
-// The copy points at the Archived pill, one tap away on this list.
 export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -40,8 +28,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
     return qs ? `${pathname}?${qs}` : pathname;
   }
 
-  // The notice unmounts as the URL loses ?removed=; focus goes to the list's heading
-  // first so it is never dropped to <body>.
   function leave() {
     router.replace(hrefWithoutRemoved());
     document.querySelector<HTMLElement>("main h1")?.focus();
@@ -49,7 +35,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
 
   async function restore() {
     const safe = encodeURIComponent(id);
-    // Literal paths (not a joined segment) so the UI-route connectivity scan can verify both wires.
     const res =
       kind === "item"
         ? await fetch(`/api/items/${safe}/restore`, { method: "POST" })
@@ -58,7 +43,6 @@ export function ArchivedNotice({ kind, id }: ArchivedNoticeProps) {
     leave();
   }
 
-  // Defense in depth behind each page's own check.
   if (!isIdShaped(id)) return null;
 
   return (

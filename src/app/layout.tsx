@@ -6,8 +6,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import "./globals.css";
 
-// Playfair Display (display) for the tender moments; Inter (body) for everything
-// functional. Exposed as CSS variables consumed by globals.css.
 const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["500", "600"],
@@ -42,7 +40,6 @@ export default function RootLayout({
         {children}
         <SpeedInsights />
         <Analytics />
-        {/* Google Tag Manager: the same container as kimberlygarmoe.com, so one GA4 property covers every site. */}
         <GoogleAnalytics />
       </body>
     </html>

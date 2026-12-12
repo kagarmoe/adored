@@ -1,23 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the collection-invitations routes:
-// real GET/POST /api/collections/[id]/invitations handlers -> requireApiCollectionAccess
-// + InvitationController -> InvitationRepository -> ephemeral Postgres. Mocks ONLY the two
-// true boundaries: auth (so we can drive owner / member / stranger) and getDb -> the test
-// db. This route touches no blob store, so no @vercel/blob mock. The invitation email
-// send is a no-op stub (invitations.ts resendInvitation TODO), so nothing to mock there.
-//
-// AUTHZ as-implemented (requireApiCollectionAccess — collection-access.ts):
-//   - 401 unauthenticated; 404 absent collection; 403 neither member nor owner; else the
-//     collection is returned and access proceeds. The gate is MEMBER-OR-OWNER — it does
-//     NOT consult any per-permission flag.
-//
-// PINNED GAPS (do not fix — purses-4wj2; purses-pv9 authz epic):
-//   - GAP B (validation → 500 not 400): a missing/invalid email makes the controller's Zod
-//     parse throw, which the POST handler maps to 500 (the only non-401 catch branch), not a
-//     400. Pinned below.
-//
-// Every "0 / absent after" assertion is paired with a "present / non-zero before" read so a
-// never-seeded row can't make the suite vacuously pass.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -31,7 +12,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -96,9 +76,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
     await closeDb();
   });
 
-  // =========================================================================
-  // GET /api/collections/[id]/invitations
-  // =========================================================================
   describe("GET", () => {
     it("401s an unauthenticated caller", async () => {
       const collectionId = await seedBareCollection(ownerId);
@@ -117,7 +94,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
 
     it("403s a non-member — and does not leak the collection's invitations", async () => {
       const collectionId = await seedBareCollection(ownerId);
-      // Non-vacuous: there IS an invitation that a leak would expose.
       await seedInvitation(collectionId);
       const strangerId = await seedUserRow("stranger");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
@@ -130,7 +106,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
       const collectionId = await seedBareCollection(ownerId);
       const otherCollectionId = await seedBareCollection(ownerId);
       const { id: mineId } = await seedInvitation(collectionId, "mine@adored.test");
-      // Cross-tenant leak guard: an invitation on a DIFFERENT collection must NOT appear.
       await seedInvitation(otherCollectionId, "other@adored.test");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
@@ -154,9 +129,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
     });
   });
 
-  // =========================================================================
-  // POST /api/collections/[id]/invitations
-  // =========================================================================
   describe("POST", () => {
     it("401s an unauthenticated caller — and creates no invitation", async () => {
       const { db } = getTestDb();
@@ -167,7 +139,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
         params: Promise.resolve({ id: collectionId }),
       } as any);
       expect(res.status).toBe(401);
-      // Non-vacuous: a real collection it could have created an invitation in.
       expect(await new InvitationRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
 
@@ -191,7 +162,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
         params: Promise.resolve({ id: collectionId }),
       } as any);
       expect(res.status).toBe(403);
-      // The collection exists but no invitation was created in it.
       expect(await new InvitationRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
 
@@ -217,7 +187,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
       const collectionId = await seedBareCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Non-vacuous guard: no invitations before the create.
       expect(await new InvitationRepository(db).findByCollection(collectionId)).toHaveLength(0);
 
       const res = await POST(
@@ -229,7 +198,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
       expect(typeof body.token).toBe("string");
       expect(body.token.length).toBeGreaterThan(0);
 
-      // The row is real, read back via the repo, scoped to this collection.
       const persisted = await new InvitationRepository(db).findById(body.id);
       expect(persisted).not.toBeNull();
       expect(persisted!.collectionId).toBe(collectionId);
@@ -238,8 +206,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
       expect(persisted!.status).toBe("pending");
     });
 
-    // purses-4wj2-A (closed): invitations:manage = owner. A curator member (non-owner)
-    // may NOT create invitations — 403 and no row created.
     it("403s a curator member (non-owner) creating an invitation — no row created (4wj2-A)", async () => {
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
@@ -250,7 +216,6 @@ describeDb("collection invitations routes (route -> repo -> DB)", () => {
         params: Promise.resolve({ id: collectionId }),
       } as any);
       expect(res.status).toBe(403);
-      // State: no invitation was created.
       const created = await new InvitationRepository(db).findByCollection(collectionId);
       expect(created).toHaveLength(0);
     });

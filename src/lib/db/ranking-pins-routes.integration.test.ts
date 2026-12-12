@@ -1,6 +1,4 @@
 // @vitest-environment node
-// The live ranking's hand placement (spec §4 "Adjusting"), un-mocked: route ->
-// RankingController -> SortResultService -> repos -> Postgres. Mocks only auth + db.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection } from "../../../e2e/fixtures/seed";
@@ -68,11 +66,9 @@ describeDb("ranking pins (route -> service -> DB)", () => {
     const open = await drafts(collectionId);
     expect(open).toHaveLength(1);
     expect(open[0].name).toBe("Still deciding");
-    expect(await pinsOf(open[0].id)).toEqual(new Map([[itemIds[2], 0], [itemIds[0], 2]])); // manualRank is 0-based
+    expect(await pinsOf(open[0].id)).toEqual(new Map([[itemIds[2], 0], [itemIds[0], 2]]));
   });
 
-  // Regression (AR1): with every piece pinned, a move down used to wrap the displaced
-  // piece into the gap above instead of shifting the pieces it passed.
   it("a move in a fully pinned list shifts the pieces it passes, as the list showed", async () => {
     const { collectionId, itemIds } = await seedRanked(["top", "high", "medium"]);
     for (const [i, itemId] of itemIds.entries()) await pin(req("PUT", { position: i + 1 }), ctx(collectionId, itemId));

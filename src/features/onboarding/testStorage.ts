@@ -1,6 +1,3 @@
-// jsdom here does not expose a working localStorage on file:// URLs (see
-// StartSessionForm.test / round-preference.test). Install a minimal Map-backed
-// Storage so dismissal assertions run against a real getItem/setItem round-trip.
 export function installStorage() {
   const map = new Map<string, string>();
   Object.defineProperty(window, "localStorage", {

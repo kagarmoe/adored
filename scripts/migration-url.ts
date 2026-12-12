@@ -1,12 +1,3 @@
-// Migrations need Neon's direct endpoint: the pooler silently drops lock_timeout as a
-// startup parameter (observed 2026-10-03). Keyed on the pooled host, not on presence:
-// a Vercel var pulled into .env.local must never override a local/test DATABASE_URL
-// and migrate the real database (purses-w7ss.8). For a "-pooler" DATABASE_URL, a
-// POSTGRES_URL_NON_POOLING naming the same endpoint, database and user is used as-is;
-// otherwise the direct host is derived by dropping "-pooler" (Neon's convention, same
-// credentials), with a warning when a supplied var was ignored. A derived URL can only
-// ever reach the database DATABASE_URL already names. Warnings name the mismatched
-// part only — never a URL or credential.
 type MigrationUrl = {
   url: string;
   kind: "DATABASE_URL" | "non-pooling" | "derived-direct";

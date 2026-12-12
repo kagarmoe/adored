@@ -2,11 +2,6 @@ import type { DecisionEvent } from "@/types";
 import type { SessionRepository } from "@/server/repositories/implementations/SessionRepository";
 import type { DecisionEventRepository } from "@/server/repositories/implementations/DecisionEventRepository";
 
-// THE definition of "the curator's decision log" — the recompute and the round
-// page provably read the same log (spec §2.6). Body is the former private
-// PreferenceStateService.loadDecisionEvents, verbatim: the curator's non-deleted
-// sessions' decision events, fetched in one query
-// (findByCollectionAndCurator yields the same session set the scorer scopes to).
 export async function loadCuratorDecisionEvents(
   sessionRepo: SessionRepository,
   decisionRepo: DecisionEventRepository,

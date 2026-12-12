@@ -6,9 +6,6 @@ import { dbRelevant } from "./test-db-if-changed";
 
 const root = new URL("../", import.meta.url).pathname;
 
-// DB tests do render pages, but the components/features a page pulls in are
-// excluded from the list by design (backstop: build, unit, e2e, and db-tests on
-// every main push). Stubbing pages keeps their server-side imports in scope via routes.
 const stubPageRenders: Plugin = {
   name: "stub-page-renders",
   setup(b) {
@@ -18,7 +15,6 @@ const stubPageRenders: Plugin = {
 
 describe("DB test path filter", () => {
   it("covers every file the DB suite and the CI DB-job scripts can load", async () => {
-    // Routes are imported dynamically by the enumeration tests, so list them as entries.
     const entryPoints = [
       ...globSync("src/lib/db/**/*.test.ts", { cwd: root }),
       ...globSync("src/app/**/route.ts", { cwd: root }),

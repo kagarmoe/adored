@@ -43,8 +43,6 @@ export class SessionRepository {
       deletedAt: null,
     };
 
-    // Auto-allocate MAX+1, retry on the UNIQUE(collection_id, number) race
-    // (a retry-able insert — simpler than locking the max; a transaction is available but unnecessary here).
     return allocateWithRetry(async () => {
       const number = await this.getNextSessionNumber(data.collectionId);
       try {
@@ -54,13 +52,6 @@ export class SessionRepository {
           .returning();
         return this.mapToSession(session);
       } catch (error) {
-        // The (collection, curator) slot is held by an IN-PROGRESS session
-        // (active or paused, not soft-deleted) — the only rows the partial
-        // sessions_active_unique index covers after migration 0009. Terminal
-        // and soft-deleted rows free the slot and don't collide. Surface a
-        // gentle, typed 409 instead of a raw 500. Not retried — a fresh number
-        // won't free a slot held by the curator's live session (and the retry
-        // predicate below matches only the number conflict, so it propagates).
         if (isCurrentSessionConflict(error)) throw new CurrentSessionExistsError();
         throw error;
       }
@@ -101,9 +92,6 @@ export class SessionRepository {
   }
 
   async getNextSessionNumber(collectionId: string): Promise<number> {
-    // MAX over ALL rows (incl. soft-deleted) — a deleted session still holds its
-    // number in the UNIQUE(collection_id, number) index, so reusing it would
-    // collide. Resolution (findByCollectionAndNumber) excludes deleted rows.
     const [row] = await this.db
       .select({ max: sql<number | null>`max(${sessionsTable.number})` })
       .from(sessionsTable)
@@ -126,9 +114,6 @@ export class SessionRepository {
     return session ? this.mapToSession(session) : null;
   }
 
-  // The in-progress session (active OR paused, not soft-deleted) holding the
-  // partial-index slot — mirrors findActive but widens status to match the
-  // partial predicate so restore's pre-check sees a paused holder too.
   async findInProgress(collectionId: string, curatorId: string): Promise<Session | null> {
     const [session] = await this.db
       .select()
@@ -152,8 +137,6 @@ export class SessionRepository {
     return sessions.map((s) => this.mapToSession(s));
   }
 
-  // purses-t9l: each user sorts independently — the sort list/dashboard show only
-  // the current user's own sessions, never another curator's.
   async findByCollectionAndCurator(
     collectionId: string,
     curatorId: string,
@@ -180,11 +163,6 @@ export class SessionRepository {
         .returning();
       return this.mapToSession(session);
     } catch (error) {
-      // The THIRD in-progress writer. A terminal→in-progress transition
-      // (e.g. PATCH a completed session back to active/paused) re-enters the
-      // partial sessions_active_unique predicate; if a newer in-progress
-      // session already holds the slot, the partial index raises 23505. Surface
-      // the gentle, typed 409 — mirrors create()/restore() — never a raw 500.
       if (isCurrentSessionConflict(error)) throw new CurrentSessionExistsError();
       throw error;
     }
@@ -208,11 +186,6 @@ export class SessionRepository {
         .returning();
       return this.mapToSession(session);
     } catch (error) {
-      // The partial index now lets a set-aside session be superseded: a newer
-      // in-progress session can occupy the slot while this one is soft-deleted.
-      // Re-activating this row would put TWO in-progress sessions in the slot,
-      // so the partial unique index raises 23505. Surface a gentle 409, not a
-      // raw 500. Mirrors create()'s conflict handling.
       if (isCurrentSessionConflict(error)) throw new CurrentSessionExistsError();
       throw error;
     }
@@ -222,8 +195,6 @@ export class SessionRepository {
     await this.db.delete(sessionsTable).where(eq(sessionsTable.collectionId, collectionId));
   }
 
-  // Delete every session belonging to the given curator (across all collections).
-  // Caller must have already deleted child decision_events. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(sessionsTable).where(eq(sessionsTable.curatorId, curatorId));
   }
@@ -244,13 +215,9 @@ export class SessionRepository {
 }
 
 function isSessionNumberConflict(error: unknown): boolean {
-  // Retry ONLY the UNIQUE(collection_id, number) race — any other unique
-  // violation is a real condition and must surface.
   return isUniqueViolation(error, "sessions_collection_number_unique");
 }
 
 function isCurrentSessionConflict(error: unknown): boolean {
-  // The UNIQUE(collection_id, curator_id) slot is occupied. Sibling of
-  // isSessionNumberConflict — NOT retried; mapped to a gentle 409.
   return isUniqueViolation(error, "sessions_active_unique");
 }

@@ -6,10 +6,6 @@ import { generateId } from "@/lib/id";
 import { allocateWithRetry } from "../allocateWithRetry";
 import { isUniqueViolation } from "../pg-conflict";
 
-// Optional ordering for findByCollection; omit it for the full, unordered read.
-// `orderBy: "number"` sorts number ASC with an id ASC tiebreaker (number is
-// nullable, so determinism can't rest on it alone); `number` is the only
-// supported order key for now.
 export interface FindByCollectionOptions {
   orderBy?: "number";
 }
@@ -49,7 +45,6 @@ export class ItemRepository {
       deletedAt: null,
     };
 
-    // Explicit number: single insert, let any conflict surface.
     if (data.number != null) {
       const [item] = await this.db
         .insert(itemsTable)
@@ -58,8 +53,6 @@ export class ItemRepository {
       return this.mapToItem(item);
     }
 
-    // Auto-allocate MAX+1, retry on the UNIQUE(collection_id, number) race
-    // (a retry-able insert — simpler than locking the max; a transaction is available but unnecessary here).
     return allocateWithRetry(async () => {
       const number = await this.getNextCatalogNumber(data.collectionId);
       const [item] = await this.db
@@ -86,10 +79,6 @@ export class ItemRepository {
     return item ? this.mapToItem(item) : null;
   }
 
-  // Non-deleted items of a collection. With no options this is the full,
-  // unordered read. `orderBy: "number"` sorts number ASC; number is nullable in
-  // schema (determinism rests on the app invariant that create always assigns
-  // one, not a DB constraint), so id ASC is the belt-and-suspenders tiebreaker.
   async findByCollection(
     collectionId: string,
     options?: FindByCollectionOptions,
@@ -105,7 +94,6 @@ export class ItemRepository {
     return (await ordered).map((i) => this.mapToItem(i));
   }
 
-  // Soft-deleted ("archived") items of a collection, most recently archived first.
   async findArchivedByCollection(collectionId: string): Promise<Item[]> {
     const rows = await this.db
       .select()
@@ -133,9 +121,6 @@ export class ItemRepository {
   }
 
   async getNextCatalogNumber(collectionId: string): Promise<number> {
-    // MAX over ALL rows (incl. soft-deleted) — a deleted item still holds its
-    // number in the UNIQUE(collection_id, number) index, so reusing it would
-    // collide. Resolution (findByCollectionAndNumber) excludes deleted rows.
     const [row] = await this.db
       .select({ max: sql<number | null>`max(${itemsTable.number})` })
       .from(itemsTable)
@@ -171,9 +156,6 @@ export class ItemRepository {
     await this.db.delete(itemsTable).where(eq(itemsTable.id, id));
   }
 
-  // Permanently DELETE every item of the collection (active AND soft-deleted),
-  // returning the affected count. Caller has already removed FK-referencing
-  // children (photos, result-items, preferences). Purge-only.
   async hardDeleteByCollection(collectionId: string): Promise<number> {
     const rows = await this.db
       .delete(itemsTable)
@@ -209,8 +191,5 @@ export class ItemRepository {
 }
 
 function isCatalogNumberConflict(error: unknown): boolean {
-  // Retry ONLY the UNIQUE(collection_id, number) race — any other unique
-  // violation is a real bug and must surface, not be masked by retries.
-  // Constraint name matches the Drizzle-generated unique index; update if renamed.
   return isUniqueViolation(error, "items_collection_number_unique");
 }

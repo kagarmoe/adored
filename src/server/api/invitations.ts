@@ -10,10 +10,6 @@ const CreateInvitationSchema = z.object({
   email: z.string().email(),
 });
 
-// Invitation flags are inert (DB-default only) and not mutable via PATCH — the
-// repo update allow-list writes only status/acceptedAt. An empty schema keeps the
-// member side and invitation side symmetric: an unknown flag key is stripped, not
-// a 400. (Flag columns/fields are dropped in the deferred contract migration.)
 const UpdateInvitationSchema = z.object({});
 
 
@@ -35,14 +31,11 @@ export class InvitationController {
     const parsed = CreateInvitationSchema.parse(data);
     const email = normalizeEmail(parsed.email);
     const token = randomBytes(32).toString("hex");
-    // Flags are not accepted from callers — DB column defaults govern all permissions.
     const invitation = await this.invitationRepo.create({
       collectionId,
       email,
       token,
     });
-    // The invitation itself is always created — email is best-effort delivery,
-    // so a transport miss (e.g. no RESEND_API_KEY) never fails the request.
     const { sent } = await sendInvitation({ to: email, token });
     return { ...invitation, token, emailSent: sent };
   }

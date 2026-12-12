@@ -22,8 +22,6 @@ export default async function MembersPage({ params }: MembersPageProps) {
   }
 
   const db = getDb();
-  // Owner-only page: members:manage = owner by role (purses-yqw). The owner gate
-  // also covers the invitee-email PII surfaced by the pending rows below.
   const collection = await requireCollectionOwnerPage(db, id, session.user.id);
 
   const members = await MemberController.fromDb(db).listMembers(collection.id);

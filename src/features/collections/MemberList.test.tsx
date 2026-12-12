@@ -110,13 +110,11 @@ describe("MemberList", () => {
 
   it("falls back gracefully when an accepted member has no name", () => {
     render(<MemberList members={[membership({ name: undefined, email: "noname@adored.test" })]} pending={[]} />);
-    // The email still renders; the row does not crash on a missing name.
     expect(screen.getByText("noname@adored.test")).toBeInTheDocument();
   });
 
   it("gives a pending invite a distinct avatar glyph, not a member initial", () => {
     render(<MemberList members={[]} pending={[invitation({ email: "zed@adored.test" })]} />);
-    // Pending avatars carry the ✦ mark, never the invitee's initial letter.
     expect(screen.getByText("✦")).toBeInTheDocument();
   });
 

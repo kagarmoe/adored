@@ -1,21 +1,4 @@
 // @vitest-environment node
-// Honest real-DB integration for the item routes: the real collection-scoped
-// item list/create handler (GET/POST /api/collections/[id]/items) and the real
-// top-level item handler (GET/PATCH/DELETE /api/items/[id]) -> ItemController ->
-// ItemRepository -> ephemeral Postgres. Mocks ONLY the two true boundaries: auth
-// (so we can drive owner / member / stranger) and getDb -> the test db. These
-// routes touch no blob store, so no @vercel/blob mock.
-//
-// AUTHZ (post-pv9 PR4) — both route families are capability-gated:
-//   - /api/collections/[id]/items uses requireApiCapability (items:read on GET,
-//     items:write on POST; 404 absent collection / 403 non-member) — the scoped gate.
-//   - /api/items/[id] uses requireApiItemCapability (resolves item -> collection,
-//     then items:read/write). The cross-tenant IDOR gap (purses-3al) is CLOSED: a
-//     non-member now gets 403/404, not silent access. Tests below assert the
-//     capability-gated behavior, not the old requireAuth-only gap.
-//
-// Every "gone after" / "unchanged" assertion is paired with a "present before" /
-// "non-zero before" read, so a never-seeded row can't make the suite vacuously pass.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
 import { seedBaseline, seedBareCollection, seedUserRow } from "../../../e2e/fixtures/seed";
@@ -27,7 +10,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace BOTH @/lib/auth exports from one spy (spread/importActual pulls nodemailer).
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -71,9 +53,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
     await closeDb();
   });
 
-  // =====================================================================
-  // GET/POST /api/collections/[id]/items — member-or-owner gate (correct)
-  // =====================================================================
   describe("GET /api/collections/[id]/items", () => {
     it("401s an unauthenticated caller", async () => {
       const collectionId = await seedBareCollection(ownerId);
@@ -92,7 +71,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const repo = new ItemRepository(db);
-      // Non-vacuous guard: the list starts empty, then we seed exactly two.
       expect(await repo.findByCollection(collectionId)).toHaveLength(0);
       const a = await repo.create({ collectionId, name: "Item A" });
       const b = await repo.create({ collectionId, name: "Item B" });
@@ -115,7 +93,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
         params: Promise.resolve({ id: collectionId }),
       } as any);
       expect(res.status).toBe(401);
-      // Non-vacuous: a real collection existed to create into; nothing was created.
       expect(await new ItemRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
 
@@ -143,7 +120,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Non-vacuous: empty before.
       expect(await new ItemRepository(db).findByCollection(collectionId)).toHaveLength(0);
 
       const res = await createItem(jsonReq("POST", { brand: "no name here" }) as any, {
@@ -151,7 +127,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       } as any);
       expect(res.status).toBe(400);
 
-      // No row written — validation fired before any DB write.
       expect(await new ItemRepository(db).findByCollection(collectionId)).toHaveLength(0);
     });
 
@@ -159,7 +134,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Non-vacuous guard: no items before the create.
       expect(await new ItemRepository(db).findByCollection(collectionId)).toHaveLength(0);
 
       const res = await createItem(
@@ -178,10 +152,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
     });
   });
 
-  // =====================================================================
-  // GET/PATCH/DELETE /api/items/[id] — requireApiItemCapability (items:read/write;
-  // purses-3al IDOR closed in PR4: resolves item -> collection, then authorizes)
-  // =====================================================================
   describe("GET /api/items/[id]", () => {
     it("401s an unauthenticated caller", async () => {
       const { db } = getTestDb();
@@ -193,9 +163,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
     });
 
     it("404s (NOT 500) for an absent item id", async () => {
-      // Regression for the 500-not-404 bug the u3p purge e2e found: getItem returns
-      // null for an absent/soft-deleted item, which the route maps to 404. Pair the
-      // absent case with a present case (below) so this is non-vacuous.
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const res = await getItem(jsonReq("GET") as any, { params: Promise.resolve({ id: "item-absent" }) } as any);
       expect(res.status).toBe(404);
@@ -212,8 +179,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
     });
 
     it("403s a stranger reading an item in a collection they cannot access", async () => {
-      // purses-3al: items/[id] GET is now scoped to collection access — a non-member
-      // gets 403 (the item still exists, the caller just lacks access).
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Owner's Bag" });
@@ -222,7 +187,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
 
       const res = await getItem(jsonReq("GET") as any, { params: Promise.resolve({ id: item.id }) } as any);
       expect(res.status).toBe(403);
-      // The item is untouched and still readable by the owner.
       expect(await new ItemRepository(db).findById(item.id)).not.toBeNull();
     });
   });
@@ -238,7 +202,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
         params: Promise.resolve({ id: item.id }),
       } as any);
       expect(res.status).toBe(401);
-      // Present-before pairing: the name is untouched.
       expect((await new ItemRepository(db).findById(item.id))!.name).toBe("Original");
     });
 
@@ -248,7 +211,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const item = await new ItemRepository(db).create({ collectionId, name: "Original" });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Present-before guard.
       expect((await new ItemRepository(db).findById(item.id))!.name).toBe("Original");
 
       const res = await patchItem(jsonReq("PATCH", { name: "Renamed", brand: "Gucci" }) as any, {
@@ -262,8 +224,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
     });
 
     it("403s a stranger patching an item they cannot access — and does NOT mutate", async () => {
-      // purses-3al: items/[id] PATCH is now scoped to collection access — a non-member
-      // gets 403 and the item is left unchanged.
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Owner's" });
@@ -274,7 +234,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
         params: Promise.resolve({ id: item.id }),
       } as any);
       expect(res.status).toBe(403);
-      // The name is untouched — the stranger's edit did not persist.
       expect((await new ItemRepository(db).findById(item.id))!.name).toBe("Owner's");
     });
 
@@ -283,7 +242,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Tote" });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Present-before guard: no story yet.
       expect((await new ItemRepository(db).findById(item.id))!.story).toBeNull();
 
       const story = "To my niece, who always borrowed it.";
@@ -301,32 +259,26 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Tote" });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Present-before guard: no story yet.
       expect((await new ItemRepository(db).findById(item.id))!.story).toBeNull();
 
       const res = await patchItem(jsonReq("PATCH", { story: "x".repeat(2001) }) as any, {
         params: Promise.resolve({ id: item.id }),
       } as any);
       expect(res.status).toBe(400);
-      // Unchanged — validation fired before any write.
       expect((await new ItemRepository(db).findById(item.id))!.story).toBeNull();
     });
 
     it("400s an invalid body (empty name) via errorResponse — and does NOT mutate (purses-pv9)", async () => {
-      // items/[id] PATCH calls ItemController.updateItem which UpdateItemSchema.parse()es
-      // the body; an empty name is a ZodError, now mapped to 400 by errorResponse (was 500).
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Original" });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
-      // Present-before guard.
       expect((await new ItemRepository(db).findById(item.id))!.name).toBe("Original");
 
       const res = await patchItem(jsonReq("PATCH", { name: "" }) as any, {
         params: Promise.resolve({ id: item.id }),
       } as any);
       expect(res.status).toBe(400);
-      // The name is unchanged — validation fired before any write.
       expect((await new ItemRepository(db).findById(item.id))!.name).toBe("Original");
     });
   });
@@ -336,7 +288,7 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Tote", brand: "Coach" });
-      expect((await new ItemRepository(db).findById(item.id))!.brand).toBe("Coach"); // present before
+      expect((await new ItemRepository(db).findById(item.id))!.brand).toBe("Coach");
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const res = await patchCollectionItem(
         jsonReq("PATCH", { height: 30, weight: 1.2, unit: "metric", brand: null }) as any,
@@ -357,7 +309,6 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
 
       const res = await deleteItem(jsonReq("DELETE") as any, { params: Promise.resolve({ id: item.id }) } as any);
       expect(res.status).toBe(401);
-      // Present-before pairing: still resolvable (not soft-deleted).
       expect(await new ItemRepository(db).findById(item.id)).not.toBeNull();
     });
 
@@ -367,31 +318,25 @@ describeDb("item routes (route -> ItemController -> repo -> DB)", () => {
       const item = await new ItemRepository(db).create({ collectionId, name: "ToDelete" });
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Present before.
       expect(await new ItemRepository(db).findById(item.id)).not.toBeNull();
 
       const res = await deleteItem(jsonReq("DELETE") as any, { params: Promise.resolve({ id: item.id }) } as any);
       expect(res.status).toBe(200);
 
-      // Gone after (findById filters soft-deleted rows).
       expect(await new ItemRepository(db).findById(item.id)).toBeNull();
     });
 
     it("403s a stranger deleting an item they cannot access — and does NOT delete", async () => {
-      // purses-3al: items/[id] DELETE is now scoped to collection access — a non-member
-      // gets 403 and the item is left intact.
       const { db } = getTestDb();
       const collectionId = await seedBareCollection(ownerId);
       const item = await new ItemRepository(db).create({ collectionId, name: "Owner's" });
       const strangerId = await seedUserRow("stranger");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
 
-      // Present before.
       expect(await new ItemRepository(db).findById(item.id)).not.toBeNull();
 
       const res = await deleteItem(jsonReq("DELETE") as any, { params: Promise.resolve({ id: item.id }) } as any);
       expect(res.status).toBe(403);
-      // Still present — the stranger's delete did not take effect.
       expect(await new ItemRepository(db).findById(item.id)).not.toBeNull();
     });
   });

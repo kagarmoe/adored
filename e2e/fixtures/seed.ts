@@ -16,8 +16,6 @@ import { MembershipRepository } from "@/server/repositories/implementations/Memb
 import { DecisionEventRepository } from "@/server/repositories/implementations/DecisionEventRepository";
 import { InvitationRepository } from "@/server/repositories/implementations/InvitationRepository";
 
-// A known Google-linked user every spec can authenticate as through a seeded
-// Better Auth session cookie.
 export const BASELINE_USER = {
   email: "e2e@adored.test",
   name: "E2E Tester",
@@ -111,7 +109,6 @@ export async function seedTriageScenario(ownerId: string): Promise<{
     isHero: true,
   });
   const session = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
-  // URLs resolve sessions by their per-collection number now (#purses-9hl), not the ULID.
   if (session.number == null) throw new Error("seedTriageScenario: session.number was not allocated");
   return { collectionId, slug, sessionNumber: session.number };
 }
@@ -215,7 +212,7 @@ export async function seedWorkspaceStates(ownerId: string): Promise<{
 
   async function addPoolPhoto(collectionId: string, n: number): Promise<void> {
     await photoRepo.create({
-      itemId: null, // loose in the pool — the workspace's pool-first signal
+      itemId: null,
       collectionId,
       blobKey: "e2e-placeholder",
       filename: `pool-${n}.jpg`,
@@ -306,7 +303,6 @@ export async function seedSortScenario(ownerId: string): Promise<{
       uploadedBy: ownerId,
       isHero: true,
     });
-    // Higher score = more loved, so createDraftResult ranks them top → low in order.
     await prefRepo.create({
       collectionId,
       curatorId: ownerId,
@@ -322,11 +318,6 @@ export async function seedSortScenario(ownerId: string): Promise<{
   const session = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
   if (session.number == null) throw new Error("seedSortScenario: session.number was not allocated");
 
-  // Epic S: usage answers so the Standing usage chip renders. item[0] becomes the
-  // hero (no chip); put "uses" on item[1] ("In your life" in the full ranking) and
-  // "not_uses" on item[2] ("Resting" in the Onward section). createDraftResult's
-  // deriveCuratorUsage reads these, so the draft snapshot + live Decide page both
-  // show the chips.
   const decisionRepo = new DecisionEventRepository(db);
   await decisionRepo.create({
     sessionId: session.id,
@@ -339,8 +330,6 @@ export async function seedSortScenario(ownerId: string): Promise<{
     decision: { itemId: itemIds[2], result: "not_uses" },
   });
 
-  // The correct path: the service reads the seeded preferences and materializes
-  // the ranked result items — same code the real finalize flow uses.
   const service = new SortResultService(
     new SortResultRepository(db),
     new SortResultItemRepository(db),
@@ -350,9 +339,6 @@ export async function seedSortScenario(ownerId: string): Promise<{
   const result = await service.createDraftResult(collectionId, ownerId, "E2E Sort Result");
   if (result.number == null) throw new Error("seedSortScenario: result.number was not allocated");
 
-  // Epic S: a FINALIZED result carrying the same usage snapshot, so the "Saved"
-  // result surface can show the chip too. Built the DB-layer way (mirrors
-  // seedRemovalScenario) so the existing draft stays intact.
   const resultRepo = new SortResultRepository(db);
   const resultItemRepo = new SortResultItemRepository(db);
   const finalized = await resultRepo.create({
@@ -500,8 +486,6 @@ export async function seedRemovalScenario(): Promise<{
   const photo = await new PhotoRepository(db).create({
     itemId: item.id,
     collectionId,
-    // A real http(s) URL so the purge blob `del` filter (startsWith "http")
-    // actually selects it — the workflow exercises the cleanup path end to end.
     blobKey: "https://blob.example/e2e-removal-hero.jpg",
     filename: "e2e-removal-hero.jpg",
     mimeType: "image/jpeg",
@@ -513,7 +497,6 @@ export async function seedRemovalScenario(): Promise<{
   const resultRepo = new SortResultRepository(db);
   const resultItemRepo = new SortResultItemRepository(db);
 
-  // DRAFT result holding the item — cleared by remove-from-sorts.
   const draftResult = await resultRepo.create({
     collectionId,
     curatorId: owner.id,
@@ -527,8 +510,6 @@ export async function seedRemovalScenario(): Promise<{
     computedBucket: "top",
   });
 
-  // FINALIZED result holding the same item — the hard purge block; survives
-  // remove-from-sorts (draft-only).
   const finalizedResult = await resultRepo.create({
     collectionId,
     curatorId: owner.id,
@@ -555,8 +536,6 @@ export async function seedRemovalScenario(): Promise<{
   };
 }
 
-// Two distinct real http blob keys used by seedFullCollection — exported so
-// tests that assert blob deletions can reference the same constants.
 export const FULL_SEED_HTTP_KEY_ACTIVE = "https://blob.example/active.jpg";
 export const FULL_SEED_HTTP_KEY_SOFT = "https://blob.example/soft.jpg";
 
@@ -621,7 +600,6 @@ export async function seedFullCollection(ownerId: string): Promise<FullSeedIds> 
     VALUES (${collectionId}, ${ownerId}, ${FULL_SEED_COLLECTION_NAME}, ${`slug-${collectionId}`}, 'active', now(), now())
   `);
 
-  // A 2nd member (curator) — not the owner.
   const memberId = await seedUserRow("member");
   await new MembershipRepository(db).create({
     collectionId,
@@ -722,12 +700,11 @@ export async function seedFullCollection(ownerId: string): Promise<FullSeedIds> 
   };
 }
 
-// Allow running directly (tsx e2e/fixtures/seed.ts) for manual verification.
 if (require.main === module) {
   (async () => {
     await resetDb();
     const id = await seedBaseline();
-    const idAgain = await seedBaseline(); // idempotency check
+    const idAgain = await seedBaseline();
     // eslint-disable-next-line no-console
     console.log(
       `seeded baseline user ${id}; second call returned ${idAgain} (idempotent: ${id === idAgain})`,

@@ -2,16 +2,11 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { Invitation } from "@/types";
 import type { InvitationRepository } from "@/server/repositories/implementations/InvitationRepository";
 
-// The email module is mocked so we assert the wiring (createInvitation /
-// resendInvitation call sendInvitation with the invited address + the token)
-// without any network I/O. The controller no longer builds the URL or touches
-// env.AUTH_URL — sendInvitation owns the URL build — so no env mock is needed.
 const sendInvitation = vi.fn(async () => ({ sent: true }));
 vi.mock("@/lib/email", () => ({
   sendInvitation: (args: { to: string; token: string }) => sendInvitation(args),
 }));
 
-// Minimal in-memory repo — enough to drive create/find without a DB.
 function makeRepo(seed: Invitation[] = []): InvitationRepository {
   const store = new Map<string, Invitation>(seed.map((i) => [i.id, i]));
   let n = 0;
@@ -73,10 +68,8 @@ describe("createInvitation — sends the invitation email", () => {
 
     expect(sendInvitation).toHaveBeenCalledTimes(1);
     const arg = sendInvitation.mock.calls[0][0];
-    // Sent ONLY to the invited (normalized) email — no other recipient.
     expect(arg.to).toBe("invitee@example.com");
     expect(arg.token).toBe(result.token);
-    // Existing behavior preserved: token returned to the API caller.
     expect(result.token).toEqual(expect.any(String));
     expect(result.token.length).toBeGreaterThan(0);
   });
@@ -88,7 +81,6 @@ describe("createInvitation — sends the invitation email", () => {
     const result = await controller.createInvitation("col_1", { email: "invitee@example.com" });
 
     const arg = sendInvitation.mock.calls[0][0];
-    // Only two keys: to + token. The controller no longer builds a URL.
     expect(Object.keys(arg).sort()).toEqual(["to", "token"]);
     expect(arg.token).toBe(result.token);
   });
@@ -111,7 +103,6 @@ describe("createInvitation — sends the invitation email", () => {
     const result = await controller.createInvitation("col_1", { email: "invitee@example.com" });
 
     expect(result.emailSent).toBe(false);
-    // The invitation itself is still created — email is best-effort delivery.
     expect(result.token).toEqual(expect.any(String));
     expect(await repo.findById(result.id)).not.toBeNull();
   });
@@ -138,8 +129,6 @@ describe("resendInvitation — re-sends the existing invitation link", () => {
     const arg = sendInvitation.mock.calls[0][0];
     expect(arg.to).toBe("invitee@example.com");
     expect(arg.token).toBe("EXISTING_TOKEN");
-    // Still returns a confirmation message (no longer a bare stub) and does NOT
-    // leak the token back to the client.
     expect(result.message).toEqual(expect.any(String));
     expect(JSON.stringify(result)).not.toContain("EXISTING_TOKEN");
   });

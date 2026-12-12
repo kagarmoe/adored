@@ -44,8 +44,6 @@ export class CollectionPurgeService {
       await new DecisionEventRepository(tx).deleteByCollection(collection.id);
       await new SessionRepository(tx).deleteByCollection(collection.id);
       await new CollectionPreferenceItemRepository(tx).deleteByCollection(collection.id);
-      // No ON DELETE CASCADE on the item_dispositions FK — clear it before the
-      // items hard-delete or that delete throws a 23503.
       await new ItemDispositionRepository(tx).deleteByCollection(collection.id);
       const keys = await new PhotoRepository(tx).hardDeleteByCollection(collection.id);
       const itemsDeleted = await new ItemRepository(tx).hardDeleteByCollection(collection.id);
@@ -63,8 +61,6 @@ export class CollectionPurgeService {
       return keys;
     });
 
-    // Best-effort, post-commit. Only http(s) keys are real blob URLs; a del
-    // rejection is logged, not fatal — the DB purge already committed.
     const results = await Promise.allSettled(
       blobKeys.filter((k) => k.startsWith("http")).map((k) => del(k)),
     );
@@ -74,7 +70,6 @@ export class CollectionPurgeService {
       }
     }
 
-    // Best-effort: sweep every persisted resized variant for the collection.
     await deleteVariants(variantPrefix(collection.id));
   }
 }

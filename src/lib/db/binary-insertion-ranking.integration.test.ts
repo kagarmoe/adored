@@ -79,9 +79,6 @@ describeDb("binary-insertion ranking — schema", () => {
     expect(rows.length).toBe(1);
   });
 
-  // The ONLY honest proof that these indexes are PARTIAL (not unconditional uniques)
-  // is the predicate in pg_indexes.indexdef. Behavioral insert/reject tests cannot
-  // distinguish partial from unconditional under Postgres' default NULLS DISTINCT.
   it("decision_events_client_key_unique is PARTIAL on client_key IS NOT NULL", async () => {
     const { db } = getTestDb();
     const rows = await db.execute(sql`
@@ -98,14 +95,6 @@ describeDb("binary-insertion ranking — schema", () => {
     expect((rows[0] as { indexdef: string }).indexdef).toContain("order_rank IS NOT NULL");
   });
 
-  // The third partial index. Unlike the two above it is NOT a NULLS-DISTINCT case,
-  // but it is the one whose predicate a serializer actually ATE once: drizzle-kit
-  // 0.20 could not emit index predicates, which is why migrations 0009/0011 were
-  // hand-authored. The squash to a single generated baseline re-runs that same
-  // codegen path, so pin the predicate rather than trust the tool.
-  // Without the WHERE, this collapses to an unconditional UNIQUE(collection_id,
-  // curator_id) — a curator could then never start a second sort in a collection,
-  // because a completed or set-aside session would still occupy the slot forever.
   it("sessions_active_unique is PARTIAL on deleted_at IS NULL AND status IN (active,paused)", async () => {
     const { db } = getTestDb();
     const rows = await db.execute(sql`
@@ -117,14 +106,6 @@ describeDb("binary-insertion ranking — schema", () => {
   });
 });
 
-// These behavioral cases prove that *a* unique constraint enforces uniqueness on the
-// non-null tuples and permits NULLs. They do NOT, on their own, prove the index is
-// PARTIAL: under Postgres' default NULLS DISTINCT, an UNCONDITIONAL unique on these
-// columns is behaviorally identical here — it also permits duplicate NULLs — so
-// insert/reject alone cannot distinguish partial from unconditional. The indexdef
-// assertions above (pg_indexes.indexdef contains `WHERE (... IS NOT NULL)`) are what
-// prove the predicate is partial. Rejection is asserted on the Postgres error code
-// 23505, not message text.
 describeDb("decision_events partial unique — (session_id, client_key) WHERE client_key IS NOT NULL", () => {
   let sessionId: string;
 
@@ -169,9 +150,6 @@ describeDb("preferences partial unique — (collection_id, curator_id, order_ran
   });
   afterAll(async () => { await closeDb(); });
 
-  // A fresh item per row: preferences_item_curator_unique (item_id, curator_id)
-  // is UNCONDITIONAL, so two rows must use DIFFERENT items to isolate the
-  // order_rank predicate we're actually testing here.
   async function insertPreference(orderRank: number | null): Promise<void> {
     const { db } = getTestDb();
     const itemId = await new ItemRepository(db).create({ collectionId }).then((i) => i.id);
@@ -193,17 +171,12 @@ describeDb("preferences partial unique — (collection_id, curator_id, order_ran
   });
 });
 
-// The repository is the seam that persists/reads order_rank as a plain integer
-// (no numeric-string coercion) and clears it in bulk for a curator's collection.
 describeDb("preference orderRank persistence", () => {
   beforeAll(async () => { await resetDb(); });
   afterAll(async () => { await closeDb(); });
 
   it("round-trips orderRank and clears it in bulk", async () => {
     const { db } = getTestDb();
-    // seedFullCollection(ownerId) returns FullSeedIds { collectionId, itemAId, itemBId, ... };
-    // the owner (curatorId) has NO preference row seeded (the fixture's only pref is
-    // the 2nd member's on itemB), so we create the owner's own row here.
     const curatorId = await seedBaseline();
     const { collectionId, itemAId } = await seedFullCollection(curatorId);
     const repo = new CollectionPreferenceItemRepository(db);
@@ -227,14 +200,6 @@ describeDb("preference orderRank persistence", () => {
   });
 });
 
-// Task 7: recalculatePreferences runs the pure binary-insertion engine over the
-// curator's pairwise comparisons and assigns a dense order_rank (0 = most loved)
-// to comparable items. Real seam, no mocks beyond the DB boundary: two items,
-// one pairwise decision, then the materialized preference rows are re-read and
-// their order_rank asserted.
-//
-// Local recordTriage/recordPairwise INSERT real decision_events rows (id via
-// generateId, type + decision jsonb matching TriageDecision / PairwiseDecision).
 async function recordTriage(
   db: Database,
   sessionId: string,
@@ -278,10 +243,9 @@ describeDb("recalculate assigns orderRank via insertion", () => {
     const b = await itemRepo.create({ collectionId });
     const session = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
 
-    // Both triaged "top" (co-bucketed, same score); one pairwise: B more loved than A.
     await recordTriage(db, session.id, a.id, "top");
     await recordTriage(db, session.id, b.id, "top");
-    await recordPairwise(db, session.id, a.id, b.id, "item_b"); // B > A
+    await recordPairwise(db, session.id, a.id, b.id, "item_b");
 
     await PreferenceController.fromDb(db).recalculatePreferences(collectionId, ownerId);
 
@@ -291,16 +255,11 @@ describeDb("recalculate assigns orderRank via insertion", () => {
     );
     const rankOf = (id: string) => prefs.find((p) => p.itemId === id)!.orderRank;
 
-    // B is more loved => slot 0; A => slot 1.
     expect(rankOf(b.id)).toBe(0);
     expect(rankOf(a.id)).toBe(1);
   });
 });
 
-// Task 9: the decisions route is idempotent on a repeated clientKey. Retrying the
-// SAME (sessionId, clientKey) must return the ORIGINAL event (200), not insert a
-// second row or 500 on the partial unique violation. Real seam: route -> repos ->
-// pg; only auth + getDb are mocked (curator drives the session).
 describeDb("decisions route — idempotency on clientKey (route -> repo -> DB)", () => {
   let ownerId: string;
   let sessionId: string;
@@ -335,7 +294,7 @@ describeDb("decisions route — idempotency on clientKey (route -> repo -> DB)",
 
     const body1 = (await first.json()) as { id: string };
     const body2 = (await second.json()) as { id: string };
-    expect(body2.id).toBe(body1.id); // same event, not a new one
+    expect(body2.id).toBe(body1.id);
 
     const { db } = getTestDb();
     const rows = await db.execute(
@@ -382,19 +341,14 @@ describeDb("decisions route — idempotency on clientKey (route -> repo -> DB)",
     expect(b?.orderRank).toBeNull();
   });
 
-  // Fix 3: a pairwise_compare retried with the SAME clientKey returns the ORIGINAL
-  // event, inserts NO duplicate comparison, and does not double-count the pair's
-  // comparisonCount (a duplicate comparison would corrupt the ranking).
   it("is idempotent on a repeated clientKey for pairwise_compare (no double-counted comparison)", async () => {
     const { db } = getTestDb();
-    // A second item to compare against — the seeded `itemId` is item A.
     const collRow = await db.execute(
       sql`select collection_id from sessions where id = ${sessionId}`,
     );
     const collectionId = (collRow[0] as { collection_id: string }).collection_id;
     const itemB = (await new ItemRepository(db).create({ collectionId, name: "Bag B" })).id;
 
-    // Both loved so the pairwise counts toward their comparisonCount.
     await postDecision(sessionId, { type: "triage", decision: { itemId, result: "top" }, clientKey: "t-a" });
     await postDecision(sessionId, { type: "triage", decision: { itemId: itemB, result: "top" }, clientKey: "t-b" });
 
@@ -413,18 +367,14 @@ describeDb("decisions route — idempotency on clientKey (route -> repo -> DB)",
     expect(retry.status).toBeLessThan(300);
     const b1 = (await first.json()) as { id: string };
     const b2 = (await retry.json()) as { id: string };
-    expect(b2.id).toBe(b1.id); // same event, not a second comparison
+    expect(b2.id).toBe(b1.id);
 
-    // Exactly ONE pairwise_compare event persisted for this session.
     const evtRows = await db.execute(
       sql`select count(*)::int as n from decision_events
           where session_id = ${sessionId} and type = 'pairwise_compare'`,
     );
     expect((evtRows[0] as { n: number }).n).toBe(1);
 
-    // comparisonCount counts evidence per item = 1 triage + 1 compare = 2. The
-    // idempotent retry must NOT push it to 3 (a duplicate compare would corrupt
-    // confidence/ordering). Two is the correct un-double-counted value here.
     const prefs = await new CollectionPreferenceItemRepository(db).findByCollection(collectionId, ownerId);
     expect(prefs.find((p) => p.itemId === itemId)!.comparisonCount).toBe(2);
     expect(prefs.find((p) => p.itemId === itemB)!.comparisonCount).toBe(2);

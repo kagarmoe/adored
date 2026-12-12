@@ -6,9 +6,6 @@ import { usePathname } from "next/navigation";
 import { quietLink } from "@/lib/design/quiet-link";
 import { dismissNotice, getNoticeSet, noticeKey, subscribeNoticeSet, type FlushNotice } from "./decisionFlusher";
 
-// Person-side copy for flush notices (spec §3.2/F9). Exported constants so
-// tests assert the exact strings; TONE.md register — never "error"/"failed"/
-// "invalid". Final wording is a TONE-review item (spec draft copy).
 export const REJECTED_NOTICE =
   "One piece isn't in this collection anymore, so that answer wasn't needed";
 export const QUARANTINE_NOTICE =
@@ -20,7 +17,6 @@ export const CLOSED_SESSION_DISCARDED_NOTICE =
   "A sort that was wrapped up somewhere else still had a few answers waiting, and those didn't make it in";
 export const DISPOSITION_SUPERSEDED_NOTICE = "Anything that already had a feeling from you stays where you placed it";
 
-// Every kind the engine can raise has words, or this does not compile (purses-w7ss.33).
 const NOTICE_COPY: Record<FlushNotice["kind"], string> = {
   rejected_unknown_item: REJECTED_NOTICE,
   quarantined: QUARANTINE_NOTICE,
@@ -30,10 +26,6 @@ const NOTICE_COPY: Record<FlushNotice["kind"], string> = {
   auth_required: AUTH_REQUIRED_NOTICE,
 };
 
-// A line belongs to the collection whose answers raised it (one with no collection predates
-// stamping and shows anywhere); a conflict also names its sort. Two lines are global and show on
-// every surface: auth_required (signing in is per person) and closed_session_discarded (answers that
-// are gone must never wait for a page the person may not open) (purses-w7ss.31).
 function isForThisSurface(notice: FlushNotice, collectionId: string, sessionId: string | undefined): boolean {
   if (notice.kind === "auth_required" || notice.kind === "closed_session_discarded") return true;
   if (notice.collectionId !== undefined && notice.collectionId !== collectionId) return false;
@@ -58,14 +50,10 @@ function isForThisSurface(notice: FlushNotice, collectionId: string, sessionId: 
  * voice. `PendingDecisionsGate` reuses the same slot.
  */
 export function PendingNotices({ collectionId, sessionId }: { collectionId: string; sessionId?: string }) {
-  // Read at render (no mount-effect gap); a clear (a 2xx, dismissNotice) removes
-  // the line from every mounted surface.
   const notices = useSyncExternalStore(subscribeNoticeSet, getNoticeSet, getNoticeSet);
   const pathname = usePathname();
   const visible = notices.filter((notice) => isForThisSurface(notice, collectionId, sessionId));
 
-  // ONE region, mounted empty, so a line that lands is announced (a live region that appears
-  // with its text is not). aria-atomic=false: only the new line is read, not the whole set.
   return (
     <div role="status" aria-live="polite" aria-atomic="false" className="space-y-2 empty:mb-0">
       {visible.map((notice) => (

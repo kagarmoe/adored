@@ -31,12 +31,9 @@ export async function POST(
     const { id } = await params;
     const user = await requireAuth();
     const db = getDb();
-    // Authz BEFORE body parse: an unauthorized caller must get 403/404, never a
-    // body-shape 400 that leaks the result's existence (§3.4 oracle posture).
     const access = await requireApiResultAccess(db, id, user.id);
     if (access instanceof NextResponse) return access;
     const { expiresAt } = CreateShareSchema.parse(await request.json());
-    // Under the curator lock (purses-w7ss.18): never between a deletion's shares and results deletes.
     const share = await SortResultService.fromDb(db).createShare(id, expiresAt ? new Date(expiresAt) : undefined);
     if (!share) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json(share, { status: 201 });

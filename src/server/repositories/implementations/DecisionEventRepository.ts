@@ -58,8 +58,6 @@ export class DecisionEventRepository {
     return events.map((e) => this.mapToDecisionEvent(e));
   }
 
-  // Delete every decision of this collection's sessions (decisions have no
-  // collection_id — scope via the parent sessions). Purge-only.
   async deleteByCollection(collectionId: string): Promise<void> {
     await this.db.delete(decisionEventsTable).where(
       inArray(
@@ -72,8 +70,6 @@ export class DecisionEventRepository {
     );
   }
 
-  // Delete every decision_event whose parent session belongs to the given curator.
-  // Child-first prerequisite for deleteByCurator on sessions. Account-deletion only.
   async deleteByCurator(curatorId: string): Promise<void> {
     await this.db.delete(decisionEventsTable).where(
       inArray(

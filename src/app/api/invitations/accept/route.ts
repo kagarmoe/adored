@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Token check first — cheap early return for malformed URLs (no auth cost).
     const token = request.nextUrl.searchParams.get("token");
     if (!token) {
       return NextResponse.json(
@@ -41,7 +40,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Require session — POST accept must know who is accepting.
     const session = await getSession();
     const userId = session?.user?.id;
     if (!userId) {
@@ -52,8 +50,6 @@ export async function POST(request: NextRequest) {
     const { collectionId } = await InvitationAcceptService.fromDb(db).accept(token, userId);
     return NextResponse.json({ message: "Invitation accepted successfully", collectionId });
   } catch (error) {
-    // errorResponse passes InvitationAcceptError's curated copy + status through,
-    // and logs+hides anything internal.
     return errorResponse(error);
   }
 }

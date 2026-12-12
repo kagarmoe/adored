@@ -3,8 +3,6 @@ import { Card, CardImage } from "@/components/ui";
 import { itemDisplayName, itemInitial } from "@/lib/items";
 import { BringBackButton } from "./BringBackButton";
 
-// An archived item has no panel (its route resolves live items only), so the card
-// offers the way back instead of a link.
 export function ArchivedItemCard({ item, coverUrl }: { item: Item; coverUrl?: string }) {
   return (
     <Card variant="card" padding="none" className="flex h-full flex-col overflow-hidden">

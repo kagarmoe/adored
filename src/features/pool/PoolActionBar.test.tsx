@@ -46,7 +46,6 @@ describe("PoolActionBar", () => {
   it('uses the "Group into an item" label as the primary action', () => {
     renderBar();
     expect(screen.getByRole("button", { name: /group into an item/i })).toBeInTheDocument();
-    // Old copy is gone.
     expect(screen.queryByRole("button", { name: /^make an item$/i })).not.toBeInTheDocument();
   });
 
@@ -140,7 +139,6 @@ describe("PoolActionBar", () => {
 
   it('uses short mobile labels "One item" / "One each"', () => {
     renderBar({ count: 2 });
-    // Full phrasing still carried by the aria-label for screen readers.
     expect(screen.getByRole("button", { name: /group into an item/i })).toHaveTextContent("One item");
     expect(screen.getByRole("button", { name: /each photo its own item/i })).toHaveTextContent("One each");
   });

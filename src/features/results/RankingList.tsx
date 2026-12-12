@@ -40,7 +40,6 @@ function move<T>(list: readonly T[], from: number, to: number): T[] {
 export function RankingList({ collectionId, rows }: { collectionId: string; rows: RankingRow[] }) {
   const router = useRouter();
   const [order, setOrder] = useState(rows);
-  // A refresh brings the server's order: take it.
   const [seen, setSeen] = useState(rows);
   if (rows !== seen) {
     setSeen(rows);
@@ -49,16 +48,11 @@ export function RankingList({ collectionId, rows }: { collectionId: string; rows
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
   const [announce, setAnnounce] = useState("");
-  // Shown on screen as well as spoken: a list that silently snaps back reads as a glitch.
   const [notice, setNotice] = useState("");
-  // The move and Unpin buttons stay enabled while a request is out (disabling the focused
-  // button drops focus to <body>); this ref is the double-tap guard instead.
   const inFlight = useRef(false);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const refocus = useRef<{ itemId: string; dir: Direction } | null>(null);
 
-  // Reordering moves <li> nodes, which drops focus; put it back on the same
-  // piece's button (or its other one, once it has reached an end).
   useEffect(() => {
     const target = refocus.current;
     if (!target) return;
@@ -108,7 +102,6 @@ export function RankingList({ collectionId, rows }: { collectionId: string; rows
       const res = await fetch(`/api/collections/${collectionId}/ranking/pins/${row.itemId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("unpin");
       setAnnounce(`${row.name} is back in its suggested place.`);
-      // The Unpin button leaves with the refresh; land on the piece's move button.
       refocus.current = { itemId: row.itemId, dir: "up" };
       router.refresh();
     } catch {
@@ -132,7 +125,6 @@ export function RankingList({ collectionId, rows }: { collectionId: string; rows
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>
-      {/* Always mounted (empty when idle) so the text is announced when it lands. */}
       <p role="status" aria-live="polite" className="text-sm text-ink-soft">
         {notice}
       </p>
@@ -151,7 +143,6 @@ export function RankingList({ collectionId, rows }: { collectionId: string; rows
             onDragEnd={() => setDragging(null)}
             className={`flex items-center gap-2 rounded-card border border-rim bg-glass p-2 sm:gap-3${dragging === i ? " opacity-60" : ""}`}
           >
-            {/* Phone: the grip gives way (drag is a tablet nicety); a small ordinal stays. */}
             <span aria-hidden className="hidden h-11 w-6 shrink-0 cursor-grab items-center justify-center text-lg text-ink-soft sm:flex">
               ⠿
             </span>

@@ -1,15 +1,3 @@
-// src/lib/db/sort-pipeline.integration.test.ts
-//
-// Task 12: characterize the sort pipeline across the real DB seam (always-on
-// db-tests tier). Two slices:
-//   1) A triage decision recorded through the REAL decisions route persists a
-//      CollectionPreferenceItem in the RIGHT bucket (persistence + bucket
-//      direction only — ScoringService's unit tests own the score arithmetic).
-//   2) SortResultService.createDraftResult materializes one SortResultItem per
-//      preference, ranked by score.
-//
-// Mirrors triage-decision.integration.test.ts: describeDb / resetDb / seedBaseline,
-// real repos across the seam, mocking only the two true boundaries (auth + db).
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -30,9 +18,6 @@ const { mockGetSession, UnauthorizedError } = vi.hoisted(() => {
   }
   return { mockGetSession: vi.fn(), UnauthorizedError };
 });
-// Flat-replace form: the spread form pulls in uninstalled nodemailer and errors.
-// requireAuth mirrors the real impl (getSession -> user, else throw) so routes
-// that gate via requireAuth (e.g. the DELETE handler) work under the same mock.
 vi.mock("@/lib/auth", () => ({
   getSession: mockGetSession,
   requireAuth: async () => {
@@ -44,7 +29,6 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// Routes imported via the @/ alias ([id] is a real dir).
 import { POST as recordDecision } from "@/app/api/sessions/[id]/decisions/route";
 import { POST as createResult } from "@/app/api/sort-results/route";
 import { DELETE as deleteResultRoute } from "@/app/api/sort-results/[id]/route";
@@ -88,8 +72,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     const { db } = getTestDb();
     const { collectionId, itemId, sessionId } = await seedCollectionItemSession(ownerId);
 
-    // Record a "top" triage through the REAL route (route -> ScoringService ->
-    // PreferenceStateService -> repo), crossing the seam un-mocked.
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
     const res = await recordDecision(
       decisionReq({ type: "triage", decision: { itemId, result: "top" } }) as any,
@@ -97,8 +79,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     );
     expect(res.status).toBe(201);
 
-    // Persisted row + bucket DIRECTION only. A "top" triage must land in the "top"
-    // bucket; the exact score is ScoringService's unit-test territory, not ours.
     const pref = await new CollectionPreferenceItemRepository(db).findByItem(itemId, ownerId);
     expect(pref).not.toBeNull();
     expect(pref!.collectionId).toBe(collectionId);
@@ -106,11 +86,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
   });
 
   it("live POST /api/sort-results ranks the pairwise winner above the loser (triage + compare)", async () => {
-    // End-to-end across the real seam, BOTH decision types: triage seeds itemA and
-    // itemB into the SAME tier (so triage alone leaves them tied), then a pairwise
-    // compare with itemA the winner breaks the tie. The live POST /api/sort-results
-    // must then materialize result items whose computed ranks reflect that order:
-    // the winner outranks the loser. computedRank is 0-based (0 = best).
     const { db } = getTestDb();
     const collectionId = generateId("col");
     await db.execute(sql`
@@ -124,7 +99,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
 
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // Triage both into the SAME tier ("high") — tied on triage alone.
     for (const itemId of [itemA.id, itemB.id]) {
       const triageRes = await recordDecision(
         decisionReq({ type: "triage", decision: { itemId, result: "high" } }) as any,
@@ -133,7 +107,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
       expect(triageRes.status).toBe(201);
     }
 
-    // Pairwise compare breaks the tie: itemA wins over itemB.
     const compareRes = await recordDecision(
       decisionReq({
         type: "pairwise_compare",
@@ -143,7 +116,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     );
     expect(compareRes.status).toBe(201);
 
-    // Drive the live POST /api/sort-results route (the repaired seam).
     const res = await createResult(
       new Request("http://localhost/api/sort-results", {
         method: "POST",
@@ -161,11 +133,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
   });
 
   it("createDraftResult materializes one item per preference, ranked by orderRank within a bucket", async () => {
-    // Characterizes the INTENDED-but-unwired service path: SortResultService is
-    // orphaned (the live POST /api/sort-results route never calls it — see the
-    // RED seam tripwire in sort-results-authz.integration.test.ts). This is the
-    // future-repair target the live seam should eventually delegate to, NOT the
-    // live-seam guard. We exercise the service directly with real repos.
     const { db } = getTestDb();
     const collectionId = generateId("col");
     await db.execute(sql`
@@ -176,10 +143,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     const lowItem = await itemRepo.create({ collectionId });
     const highItem = await itemRepo.create({ collectionId });
 
-    // Two co-bucketed "top" preferences sharing a score, ordered ONLY by
-    // orderRank: highItem (0) outranks lowItem (1). Same bucket + same score, so
-    // the finalize order is decided purely by orderRank (Epic 0 Task 10), not by
-    // the retired score sort.
     const prefRepo = new CollectionPreferenceItemRepository(db);
     await prefRepo.create({
       collectionId, curatorId: ownerId, itemId: lowItem.id,
@@ -200,11 +163,9 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     );
     const result = await service.createDraftResult(collectionId, ownerId, "Draft");
 
-    // One SortResultItem per preference...
     const items = await new SortResultItemRepository(db).findByResult(result.id);
     expect(items).toHaveLength(2);
 
-    // ...ranked by orderRank: orderRank 0 is computedRank 0.
     const byRank = [...items].sort((a, b) => a.computedRank - b.computedRank);
     expect(byRank[0].itemId).toBe(highItem.id);
     expect(byRank[0].computedRank).toBe(0);
@@ -213,16 +174,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
   });
 
   it("createDraftResult rolls back the whole materialization when an item INSERT fails (atomicity)", async () => {
-    // AUTHORITATIVE un-mocked transactional-rollback proof. We seed ONE real
-    // item + a real high-score preference for it, and feed the service a
-    // SECOND, lower-score preference whose itemId is fabricated and does NOT
-    // exist in `items`. Both rows go in one multi-row sort_result_items INSERT,
-    // which trips the item_id FK (23503) after the result row is written, on attempt 1 (23503 is NOT a number conflict, so it
-    // propagates, no retry). The fabricated preference is an in-memory object,
-    // never persisted: preferences.item_id is itself a hard FK to items.id, so
-    // a dangling preference row is impossible at the DB level. Only the
-    // upstream preference READ is faked; the entire WRITE path (result row +
-    // the item INSERT) runs on the REAL db/tx with real tx-bound repos.
     const { db } = getTestDb();
     const collectionId = generateId("col");
     await db.execute(sql`
@@ -231,17 +182,15 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     `);
     const realItem = await new ItemRepository(db).create({ collectionId });
 
-    const ghostItemId = generateId("item"); // never inserted into `items`
+    const ghostItemId = generateId("item");
     const now = new Date();
     const fakePreferenceRepo = {
       findByCollection: async (): Promise<CollectionPreferenceItem[]> => [
-        // Higher score → computedRank 0 → a valid row in the multi-row INSERT.
         {
           id: generateId("pref"), collectionId, curatorId: ownerId,
           itemId: realItem.id, score: 0.9, confidence: 1, rankBucket: "top",
           comparisonCount: 0, lastSeen: now, createdAt: now, updatedAt: now,
         },
-        // Lower score → computedRank 1 → its dangling item_id fails the INSERT (23503).
         {
           id: generateId("pref"), collectionId, curatorId: ownerId,
           itemId: ghostItemId, score: 0.1, confidence: 1, rankBucket: "low",
@@ -261,8 +210,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
       service.createDraftResult(collectionId, ownerId, "Doomed draft"),
     ).rejects.toThrow();
 
-    // Nothing committed: no result row for the collection, and no item rows.
-    // Collection-scoped emptiness — the call threw, so there is no returned id.
     expect(await new SortResultRepository(db).findByCollection(collectionId)).toEqual([]);
     const [{ count }] = await db.execute(sql`
       SELECT COUNT(*)::int AS count
@@ -274,8 +221,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
   });
 
   it("supersedeResult clones a finalized result's items into a new draft", async () => {
-    // Un-mocked clone proof across the real DB seam: a finalized result's items
-    // must be copied verbatim into a fresh draft. Same item count, status "draft".
     const { db } = getTestDb();
     const collectionId = generateId("col");
     await db.execute(sql`
@@ -303,7 +248,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
       db,
     );
 
-    // Populate a draft, finalize it, then supersede it.
     const draft = await service.createDraftResult(collectionId, ownerId, "To finalize");
     const sourceItems = await new SortResultItemRepository(db).findByResult(draft.id);
     expect(sourceItems).toHaveLength(2);
@@ -314,7 +258,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     expect(revision!.status).toBe("draft");
     expect(revision!.id).not.toBe(draft.id);
 
-    // The revision is a fresh draft carrying the SAME item count as the source.
     const revisionItems = await new SortResultItemRepository(db).findByResult(revision!.id);
     expect(revisionItems).toHaveLength(sourceItems.length);
   });
@@ -354,8 +297,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     const { db } = getTestDb();
     const draft = await seedPopulatedDraft();
 
-    // The draft is populated and shared before deletion (neither FK cascades, so a
-    // bare result delete fails unless the children are removed first).
     expect((await new SortResultItemRepository(db).findByResult(draft.id)).length).toBeGreaterThan(0);
     await new SortResultShareRepository(db).create({ sortResultId: draft.id, shareToken: `share-tok-${generateId("tok")}` });
 
@@ -365,17 +306,12 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     }) as any, { params: Promise.resolve({ id: draft.id }) });
     expect(res.status).toBe(200);
 
-    // Result row gone AND no orphaned child items left behind.
     expect(await new SortResultRepository(db).findById(draft.id)).toBeNull();
     expect(await new SortResultItemRepository(db).findByResult(draft.id)).toEqual([]);
     expect(await new SortResultShareRepository(db).findByResult(draft.id)).toEqual([]);
   });
 
   it("deleteResult rolls back the child deletes when the result delete fails (atomicity)", async () => {
-    // Un-mocked transactional-rollback proof for the DELETE path: deleteResult
-    // removes the children (shares, items) FIRST, then the result — so a failure
-    // on the result row lands AFTER the child deletes. With withTransaction
-    // wrapping all of them, the whole thing rolls back and the items survive.
     const { db } = getTestDb();
     const draft = await seedPopulatedDraft();
 
@@ -394,11 +330,8 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     await expect(service.deleteResult(draft.id)).rejects.toThrow("result delete failed");
     spy.mockRestore();
 
-    // The point: the transaction rolled back, so EVERY item row still exists
-    // (the children delete ran, then the result delete FK-failed → full undo).
     const after = await itemRepo.findByResult(draft.id);
     expect(after).toHaveLength(before.length);
-    // And the result row itself survives too.
     expect(await new SortResultRepository(db).findById(draft.id)).not.toBeNull();
   });
 
@@ -420,7 +353,6 @@ describeDb("sort pipeline (route/service -> DB)", () => {
     }) as any, { params: Promise.resolve({ id: draft.id }) });
     expect(res.status).toBe(409);
 
-    // Finalized result must survive a delete attempt.
     expect(await new SortResultRepository(db).findById(draft.id)).not.toBeNull();
   });
 });

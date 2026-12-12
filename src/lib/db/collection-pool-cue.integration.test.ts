@@ -7,16 +7,6 @@ import { PhotoRepository } from "@/server/repositories/implementations/PhotoRepo
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Un-mocked seam test for the /collections "Photos waiting" cue (Task 7): real
-// PhotoRepository -> the local test DB, no mocks. The cue method is the ONLY new
-// data access on the collection list, and the whole point of the task is that it
-// can never leak another user's pool state. These tests prove:
-//   - the result is a BOUNDED aggregate (a Set of collection ids — at most one
-//     row per input id, never photo rows);
-//   - it reflects pool state ONLY for the collection ids it is handed (the
-//     page hands it the authenticated user's already-access-filtered ids), so a
-//     second user's pooled photos never appear;
-//   - it counts only genuinely pooled photos (item_id IS NULL, not deleted).
 describeDb("collection-list pool cue (repo -> DB)", () => {
   let userA: string;
   let userB: string;
@@ -73,8 +63,6 @@ describeDb("collection-list pool cue (repo -> DB)", () => {
   it("returns a bounded Set of collection ids (aggregate signal, not photo rows)", async () => {
     const colWithPool = await seedCollection("col_cue_pool", userA);
     const colEmpty = await seedCollection("col_cue_empty", userA);
-    // many pooled photos in one collection — the cue must collapse to ONE entry,
-    // proving it is an aggregate signal and not a per-photo read.
     for (let i = 0; i < 7; i++) {
       await seedPhoto({ collectionId: colWithPool, blobKey: `pool-${i}` });
     }
@@ -85,24 +73,22 @@ describeDb("collection-list pool cue (repo -> DB)", () => {
     ]);
 
     expect(result).toBeInstanceOf(Set);
-    expect([...result]).toEqual([colWithPool]); // collapsed to one id, not 7 rows
-    expect(result.size).toBeLessThanOrEqual(2); // at most one row per input id
+    expect([...result]).toEqual([colWithPool]);
+    expect(result.size).toBeLessThanOrEqual(2);
     for (const entry of result) expect(typeof entry).toBe("string");
   });
 
   it("never reflects another user's pool state, even when that user has pooled photos", async () => {
     const colA = await seedCollection("col_cue_a", userA);
     const colB = await seedCollection("col_cue_b", userB);
-    // user A's collection has NO pooled photos; user B's collection is full of them.
     for (let i = 0; i < 5; i++) {
       await seedPhoto({ collectionId: colB, blobKey: `b-pool-${i}` });
     }
 
-    // The page only ever hands the cue user A's accessible collection ids.
     const result = await photoRepo().findCollectionIdsWithPooledPhotos([colA]);
 
-    expect(result.has(colA)).toBe(false); // A has no pool
-    expect(result.has(colB)).toBe(false); // B's pool state never leaks in
+    expect(result.has(colA)).toBe(false);
+    expect(result.has(colB)).toBe(false);
     expect(result.size).toBe(0);
   });
 

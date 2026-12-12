@@ -23,8 +23,6 @@ export function InviteForm({ collectionId, onSuccess }: InviteFormProps) {
   const [emailNotSent, setEmailNotSent] = useState(false);
   const [email, setEmail] = useState("");
 
-  // Auto-reset the success view after 3s, cleaning the timer up on unmount so we
-  // never call setSuccess on an unmounted component (purses-th14).
   useEffect(() => {
     if (!success) return;
     const t = setTimeout(() => setSuccess(false), 3000);
@@ -47,8 +45,6 @@ export function InviteForm({ collectionId, onSuccess }: InviteFormProps) {
       setSuccess(true);
       setEmailNotSent(result.emailSent === false);
       setEmail("");
-      // The members page is a server component; refresh so the new pending
-      // row (with its Copy link button) appears while this notice is visible.
       router.refresh();
       onSuccess?.();
     } catch (err: any) {
@@ -66,14 +62,6 @@ export function InviteForm({ collectionId, onSuccess }: InviteFormProps) {
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
       {error && <ErrorMessage message={error} />}
 
-      {/* Persistent live region: pre-existing in the DOM so the text change on
-          success is announced reliably (a region mounted together with its text
-          is frequently skipped by screen readers). Both the success message and
-          the (rarer) email-not-sent notice share this one region.
-          `emailNotSent` is intentionally NOT gated on `success` here: the plain
-          success message auto-resets after 3s, but the email-not-sent notice
-          must stay visible — there's still a Copy link the user needs — until
-          the next submit begins (cleared there, same beat as `error`). */}
       <div role="status" aria-live="polite">
         {success && (
           <div className="bg-success-soft border border-success-soft rounded-control px-4 py-3 text-success-deep">

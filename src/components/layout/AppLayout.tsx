@@ -28,10 +28,6 @@ export function AppLayout({ breadcrumbs, actions, reserveActionBar, children }: 
           {(breadcrumbs || actions) && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : <span />}
-              {/* shrink-0: a long, scrolling breadcrumb must not squeeze or wrap
-                  the action (e.g. "Pause") on a tablet-width row. The
-                  bottom margin stays on Breadcrumbs so the 19 action-less pages
-                  keep their exact spacing. */}
               {actions && (
                 <div className="mb-6 flex w-full shrink-0 justify-start sm:w-auto sm:justify-end">
                   {actions}

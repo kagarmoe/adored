@@ -6,7 +6,6 @@ const noSlug = { id: "col-2", slug: null, name: "Winter Coats" };
 const item = { name: "Red Clutch", number: 4 };
 const result = { number: 2, name: "Second pass" };
 
-// Every builder exercised once, so the well-formedness invariant covers them all.
 const allTrails: Record<string, { label: string; href?: string }[]> = {
   collections: trail.collections(),
   collectionNew: trail.collectionNew(),

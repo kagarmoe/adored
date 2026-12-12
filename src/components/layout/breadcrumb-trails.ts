@@ -13,7 +13,6 @@ export interface TrailCollection {
 
 export interface TrailItem {
   name: string | null;
-  // Nullable to match the domain model; only feeds itemDisplayName's "#n" label.
   number: number | null;
 }
 
@@ -24,9 +23,6 @@ export interface TrailResult {
 
 const base = (c: TrailCollection) => `/collections/${c.slug ?? c.id}`;
 
-// Linked-crumb constructors: every non-leaf level goes through one of these,
-// so the back-arrow invariant (non-last crumbs always have an href) holds by
-// construction. Each trail below is a parent prefix + an unlinked leaf.
 const collectionsCrumb: Crumb = { label: "Collections", href: "/collections" };
 const collectionPrefix = (c: TrailCollection): Crumb[] => [
   collectionsCrumb,

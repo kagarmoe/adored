@@ -19,9 +19,6 @@ const { signInSocial, getSearchParams, setSearchParams, routerPush, routerReplac
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => getSearchParams(),
-  // No component under test calls useRouter today — this mock exists so that
-  // if one ever does, the "never navigates the raw callbackUrl" assertions
-  // below have something to catch it with.
   useRouter: () => ({ push: routerPush, replace: routerReplace }),
 }));
 vi.mock("@/lib/auth-client", () => ({
@@ -32,10 +29,6 @@ vi.mock("@/lib/auth-client", () => ({
 
 import LoginPage from "./page";
 
-// jsdom refuses real cross-origin navigation (it logs "Not implemented: navigation
-// to another Document" and leaves window.location.href unchanged), which would let
-// a `window.location.href = callbackUrl` regression pass silently. Stub location
-// with a plain, writable object so an assignment is actually observable.
 const originalLocation = window.location;
 
 beforeEach(() => {
@@ -121,10 +114,6 @@ describe("LoginPage", () => {
   });
 
   describe("hostile callbackUrl — validated sink only", () => {
-    // better-auth's origin-check (trustedOrigins, auth-server.ts) is what actually
-    // rejects a hostile callbackUrl. That guarantee only holds if THIS component
-    // never short-circuits it by navigating to the raw param itself — it must hand
-    // callbackUrl to signIn.social and nothing else. See bead purses-15vu.
     it.each([
       ["protocol-relative", "//evil.com"],
       ["absolute", "https://evil.com"],

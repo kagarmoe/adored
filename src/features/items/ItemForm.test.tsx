@@ -3,10 +3,6 @@ import "@testing-library/jest-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-// Boundary mocks only: next/navigation (router push/back) and fetch. ItemForm
-// submits through the REAL @/lib/api-client (apiPost/apiPatch) and the REAL zod
-// schema — those are exercised, not mocked. Mocking fetch lets us assert the
-// exact request the api-client builds.
 const push = vi.fn();
 const back = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -15,9 +11,6 @@ vi.mock("next/navigation", () => ({
 
 import { ItemForm } from "./ItemForm";
 
-// Inputs in ItemForm carry no id/name/htmlFor, so getByLabelText cannot link
-// them. The wrapper renders <label>{text}</label> followed by the control as
-// siblings; grab the control that follows the label text.
 function controlFor(labelText: string): HTMLElement {
   const label = screen.getByText(labelText, { selector: "label" });
   const control = label.parentElement?.querySelector("input, textarea");
@@ -47,7 +40,6 @@ describe("ItemForm", () => {
     type("Item name", "Hobo Bag");
     type("Brand", "Coach");
     type("Color", "Tan");
-    // Governed label (spec §9): sentence-case "Add item", not Title-Case "Add Item".
     expect(screen.queryByRole("button", { name: "Add Item" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 
@@ -63,22 +55,15 @@ describe("ItemForm", () => {
     expect(body.name).toBe("Hobo Bag");
     expect(body.brand).toBe("Coach");
     expect(body.color).toBe("Tan");
-    // Untouched optional fields go out as empty strings (zod .optional() keeps them).
     expect(body.style).toBe("");
   });
 
   it("create: a blank required name blocks submission — no fetch, no navigation", async () => {
-    // The Item name input carries HTML `required`. Clicking submit with it empty
-    // triggers native constraint validation, which blocks the submit event, so
-    // handleSubmit never runs. (The zod `name` guard inside handleSubmit is a
-    // redundant backstop that is unreachable via normal UI submission.)
     (fetch as any).mockResolvedValue({ ok: true, json: async () => ({}) });
 
     render(<ItemForm collectionId="coll_01ULID" />);
-    // Leave Item name empty; submit.
     fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 
-    // The required field reports invalid and nothing is sent.
     expect((controlFor("Item name") as HTMLInputElement).validity.valueMissing).toBe(true);
     await waitFor(() => expect(fetch).not.toHaveBeenCalled());
     expect(push).not.toHaveBeenCalled();

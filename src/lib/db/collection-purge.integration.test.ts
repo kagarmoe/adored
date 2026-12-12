@@ -1,16 +1,3 @@
-// Un-mocked WHOLE-COLLECTION purge proof: real POST /api/collections/[id]/purge
-// route -> CollectionPurgeService -> real repos -> ephemeral Postgres. Mocks ONLY
-// the external boundaries: auth (so we can drive owner / member / stranger),
-// @vercel/blob's `del` (so the blob store isn't hit — we assert it WAS called with
-// the right keys), and getDb -> the test db.
-//
-// This is the authoritative proof of the cascade. The hard-delete proof is
-// `CollectionRepository.findByIdIncludingDeleted` returning null after purge:
-// findById filters deletedAt, so a null from it is non-distinguishing (a soft
-// delete also nulls it). Only the including-deleted lookup proves the row is gone.
-//
-// Every "empty after" assertion is guarded by a "non-empty before" assertion in
-// case 1, so a table that was never seeded can't make the suite vacuously pass.
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
@@ -37,8 +24,6 @@ const { mockGetSession, mockBlobDel, mockBlobList } = vi.hoisted(() => ({
   mockBlobDel: vi.fn(),
   mockBlobList: vi.fn(),
 }));
-// Shared fixture: replaces the auth exports (spread form pulls in nodemailer) and
-// supplies UnauthorizedError, which http-errors instanceof-checks.
 vi.mock("@/lib/auth", () => mockAuth(mockGetSession));
 vi.mock("@vercel/blob", () => ({ del: mockBlobDel, list: mockBlobList }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
@@ -47,9 +32,6 @@ import { POST as purge } from "@/app/api/collections/[id]/purge/route";
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// Two DISTINCT real http blob keys: one on an active photo, one on a soft-deleted
-// photo. The service del's every http key regardless of soft-delete, so BOTH must
-// be del'd — the soft-deleted photo's blob is the regression this pins.
 const HTTP_KEY_ACTIVE = "https://blob.example/active.jpg";
 const HTTP_KEY_SOFT = "https://blob.example/soft.jpg";
 
@@ -68,10 +50,6 @@ interface FullSeed {
 describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeCollection", () => {
   let ownerId: string;
 
-  // ---- count helpers ---------------------------------------------------------
-  // Direct WHERE collection_id where the column exists; subquery form for the
-  // three tables that lack it (decision_events via sessions, sort_result_items /
-  // sort_result_shares via sort_results).
   const countOf = (table: string) => (cid: string) =>
     getTestDb()
       .db.execute(sql`SELECT count(*)::int AS n FROM ${sql.raw(table)} WHERE collection_id = ${cid}`)
@@ -154,8 +132,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       VALUES (${collectionId}, ${ownerId}, ${COLLECTION_NAME}, ${`slug-${collectionId}`}, 'active', now(), now())
     `);
 
-    // A 2nd member (curator) — not the owner. Its preference + membership row must
-    // both be erased by the total purge.
     const memberId = await seedUserRow("member");
     await new MembershipRepository(db).create({
       collectionId,
@@ -188,9 +164,8 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       uploadedBy: ownerId,
       isHero: false,
     });
-    await photoRepo.softDelete(softPhoto.id); // soft-deleted, but its blob must STILL be del'd
+    await photoRepo.softDelete(softPhoto.id);
 
-    // Session (owner) + one decision event under it.
     const session = await new SessionRepository(db).create({ collectionId, curatorId: ownerId });
     await new DecisionEventRepository(db).create({
       sessionId: session.id,
@@ -198,8 +173,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       decision: { itemId: itemA.id, result: "top" },
     });
 
-    // The 2nd member's preference (on item B — the owner has none, so no
-    // (item, curator) unique-index conflict).
     await new CollectionPreferenceItemRepository(db).create({
       collectionId,
       curatorId: memberId,
@@ -210,9 +183,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       comparisonCount: 0,
     });
 
-    // The owner's disposition on item A. The item_dispositions FK has NO cascade,
-    // so a leftover row would block the items hard-delete — the whole-collection
-    // purge must erase it too.
     await new ItemDispositionRepository(db).upsert({
       collectionId,
       curatorId: ownerId,
@@ -220,7 +190,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       disposition: "set_aside",
     });
 
-    // A DRAFT result + 1 result-item.
     const resultRepo = new SortResultRepository(db);
     const resultItemRepo = new SortResultItemRepository(db);
     const draft = await resultRepo.create({
@@ -236,7 +205,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       computedBucket: "top",
     });
 
-    // A FINALIZED result + 1 result-item + 1 share.
     const finalized = await resultRepo.create({
       collectionId,
       curatorId: ownerId,
@@ -254,7 +222,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       shareToken: generateId("tok"),
     });
 
-    // One pending invitation.
     await new InvitationRepository(db).create({
       collectionId,
       email: "invitee@adored.test",
@@ -289,8 +256,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     const seed = await seedFullCollection();
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // NON-VACUOUS GUARD: every table is populated BEFORE the purge, so a later
-    // "is 0" assertion proves a delete happened, not that nothing was ever there.
     const before = await allCounts(seed.collectionId);
     expect(before).toEqual({
       items: 2,
@@ -314,7 +279,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     });
     expect(res.status).toBe(200);
 
-    // ALL ten child tables empty for the collection.
     const after = await allCounts(seed.collectionId);
     expect(after).toEqual({
       items: 0,
@@ -330,13 +294,10 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
       memberships: 0,
     });
 
-    // The collection itself is physically gone (hard delete, not soft).
     expect(
       await new CollectionRepository(db).findByIdIncludingDeleted(seed.collectionId),
     ).toBeNull();
 
-    // Exactly ONE audit row, written inside the purge tx, with the session actor
-    // and metadata counting the actual photos/items erased.
     const audit = await new AuditLogRepository(db).findByCollection(seed.collectionId);
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
@@ -348,12 +309,10 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     });
     expect(audit[0].metadata).toEqual({ photosDeleted: 2, itemsDeleted: 2 });
 
-    // del called once per http key — the active AND the soft-deleted photo's blob.
     const delledKeys = mockBlobDel.mock.calls.map((c) => c[0]).sort();
     expect(delledKeys).toEqual([HTTP_KEY_ACTIVE, HTTP_KEY_SOFT].sort());
     expect(mockBlobDel).toHaveBeenCalledTimes(2);
 
-    // Persisted resized variants for the whole collection are swept post-commit.
     expect(mockBlobList).toHaveBeenCalledWith({
       prefix: `variants/${seed.collectionId}/`,
       cursor: undefined,
@@ -364,10 +323,8 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     const { db } = getTestDb();
     const seed = await seedFullCollection();
 
-    // The canonical path: a collection is soft-deleted first, then purged. The
-    // route resolves it via findByIdIncludingDeleted, so the purge still finds it.
     await new CollectionRepository(db).softDelete(seed.collectionId);
-    expect(await new CollectionRepository(db).findById(seed.collectionId)).toBeNull(); // soft-gone
+    expect(await new CollectionRepository(db).findById(seed.collectionId)).toBeNull();
 
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
     const res = await purge(purgeReq({ confirm: seed.name }) as any, {
@@ -390,9 +347,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
 
     const before = await allCounts(seed.collectionId);
 
-    // Named injection at the LAST destructive step before the audit insert. The
-    // service constructs `new CollectionRepository(tx)` inside the tx, so spying
-    // the prototype intercepts the tx-bound instance. Proves rollback, not content.
     const spy = vi
       .spyOn(CollectionRepository.prototype, "hardDelete")
       .mockRejectedValueOnce(new Error("boom"));
@@ -400,17 +354,14 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     const res = await purge(purgeReq({ confirm: seed.name }) as any, {
       params: Promise.resolve({ id: seed.collectionId }),
     });
-    expect(res.status).toBe(500); // the throw propagates
+    expect(res.status).toBe(500);
 
-    // The whole tx rolled back: EVERY child row survives at its seeded count.
     const after = await allCounts(seed.collectionId);
     expect(after).toEqual(before);
-    // The collection is still present, and NO audit row was written.
     expect(
       await new CollectionRepository(db).findByIdIncludingDeleted(seed.collectionId),
     ).not.toBeNull();
     expect(await new AuditLogRepository(db).findByCollection(seed.collectionId)).toHaveLength(0);
-    // No blob was del'd — the post-commit step never ran.
     expect(mockBlobDel).not.toHaveBeenCalled();
 
     spy.mockRestore();
@@ -465,8 +416,6 @@ describeDb("POST /api/collections/[id]/purge (route -> service -> DB) — purgeC
     const seed = await seedFullCollection();
     mockGetSession.mockResolvedValue({ user: { id: seed.memberId } });
 
-    // A non-owner gets 403 even with a wrong confirm — the authz gate runs BEFORE
-    // body parsing, so a member can't probe the collection's name via a 400.
     const res = await purge(purgeReq({ confirm: "wrong" }) as any, {
       params: Promise.resolve({ id: seed.collectionId }),
     });

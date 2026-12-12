@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockRedirect, collectionRepo, membershipRepo } = vi.hoisted(() => ({
-  // redirect() in Next stops execution by throwing — emulate that with a
-  // sentinel so the helper can't fall through after a redirect.
   mockRedirect: vi.fn(() => {
     throw new Error("REDIRECT");
   }),

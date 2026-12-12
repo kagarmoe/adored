@@ -14,9 +14,6 @@ interface KeepSortingButtonProps {
   fullWidth?: boolean;
 }
 
-// The collection's one sort action (spec §4.1): "Keep sorting" resumes the open
-// sort (reactivating a paused one); otherwise "Start sorting" opens a new one with
-// the server's defaults. A 409 means a sort was opened elsewhere — just join it.
 export function KeepSortingButton({ collectionId, curatorId, sortHref, session, fullWidth }: KeepSortingButtonProps) {
   const router = useRouter();
   return (
@@ -36,8 +33,7 @@ export function KeepSortingButton({ collectionId, curatorId, sortHref, session, 
           });
           if (!res.ok && res.status !== 409) throw new Error("start");
         }
-        router.push(sortHref); // stays busy through the navigation
-        // Start sorting sits on the sort URL itself; a same-URL push may not re-render it.
+        router.push(sortHref);
         router.refresh();
       }}
     />

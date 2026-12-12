@@ -1,13 +1,3 @@
-// Real-DB integration tests for the UI-wired core routes (Group E).
-// Route → controller/repo → ephemeral Postgres. Mocks ONLY:
-//   - getSession / requireAuth (via mockAuth factory)
-//   - @/lib/db → getTestDb
-// No @vercel/blob mock needed (none of these routes touch blob storage).
-//
-// authz gap (pv9): items POST (/api/items?collectionId=...) does NOT verify
-// that the authenticated user is a member of the target collection — any
-// authenticated user can insert items into any collection. Flagged; not fixed here.
-//
 // @vitest-environment node
 
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,18 +9,14 @@ import { CollectionRepository } from "@/server/repositories/implementations/Coll
 import { ItemRepository } from "@/server/repositories/implementations/ItemRepository";
 import { MembershipRepository } from "@/server/repositories/implementations/MembershipRepository";
 
-// ---- hoisted spies ---------------------------------------------------------
 const { mockGetSession } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
 }));
 
-// Flat-replace BOTH auth exports from one factory — never importActual (pulls nodemailer).
 vi.mock("@/lib/auth", () => mockAuth(mockGetSession));
 
-// Route handlers see the test DB via this mock.
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// ---- route imports (after mocks) -------------------------------------------
 import { GET as collectionsGet, POST as collectionsPost } from "@/app/api/collections/route";
 import {
   GET as collectionGet,
@@ -40,7 +26,6 @@ import {
 import { PATCH as itemPatch } from "@/app/api/collections/[id]/items/[itemId]/route";
 import { POST as itemsPost } from "@/app/api/items/route";
 
-// ---- helpers ---------------------------------------------------------------
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
@@ -56,7 +41,6 @@ function nextReq(
   });
 }
 
-// ============================================================================
 describeDb("Group E — core route integration tests (real DB)", () => {
   let ownerId: string;
 
@@ -70,9 +54,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     await closeDb();
   });
 
-  // ==========================================================================
-  // GET /api/collections
-  // ==========================================================================
   describe("GET /api/collections", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -83,7 +64,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     it("returns only the caller's own collections", async () => {
       const otherId = await seedUserRow("other-owner");
 
-      // Owner has a full seeded collection; other user has their own
       const seed = await seedFullCollection(ownerId);
       const otherId2 = await seedBareCollection(otherId);
 
@@ -93,14 +73,10 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       const collections = await res.json();
       const ids = collections.map((c: any) => c.id);
       expect(ids).toContain(seed.collectionId);
-      // Should not contain the other owner's collection
       expect(ids).not.toContain(otherId2);
     });
   });
 
-  // ==========================================================================
-  // POST /api/collections
-  // ==========================================================================
   describe("POST /api/collections", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -119,17 +95,14 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       const body = await res.json();
       expect(body.id).toBeDefined();
       expect(body.name).toBe("My New Collection");
-      // ownerId must come from session, not body
       expect(body.ownerId).toBe(ownerId);
 
-      // Assert DB row
       const { db } = getTestDb();
       const collectionRepo = new CollectionRepository(db);
       const row = await collectionRepo.findById(body.id);
       expect(row).not.toBeNull();
       expect(row!.ownerId).toBe(ownerId);
 
-      // Assert owner membership row
       const membershipRepo = new MembershipRepository(db);
       const membership = await membershipRepo.findByUser(ownerId, body.id);
       expect(membership).not.toBeNull();
@@ -141,7 +114,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       const { db } = getTestDb();
       const before = await new CollectionRepository(db).findByOwner(ownerId);
 
-      // Spy on MembershipRepository.prototype.create to reject once
       const { MembershipRepository: MR } = await import(
         "@/server/repositories/implementations/MembershipRepository"
       );
@@ -154,7 +126,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       );
       expect(res.status).toBe(500);
 
-      // No orphan collection
       const after = await new CollectionRepository(db).findByOwner(ownerId);
       expect(after).toHaveLength(before.length);
 
@@ -162,8 +133,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
 
     it("returns 400 for missing name — no collection created (purses-pv9)", async () => {
-      // CollectionController.createCollection CreateCollectionSchema.parse()es the body;
-      // a missing name is a ZodError, now mapped to 400 by errorResponse (was 500).
       const { db } = getTestDb();
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const before = await new CollectionRepository(db).findByOwner(ownerId);
@@ -171,14 +140,10 @@ describeDb("Group E — core route integration tests (real DB)", () => {
         nextReq("POST", "http://localhost/api/collections", {}),
       );
       expect(res.status).toBe(400);
-      // No collection was created for the owner.
       expect(await new CollectionRepository(db).findByOwner(ownerId)).toHaveLength(before.length);
     });
   });
 
-  // ==========================================================================
-  // GET /api/collections/[id]
-  // ==========================================================================
   describe("GET /api/collections/[id]", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -190,9 +155,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
 
     it("404s an absent collection id (resolve-then-authorize)", async () => {
-      // purses-55c: GET /api/collections/[id] now runs requireApiCollectionAccess,
-      // which resolves the collection first — an absent id is a clean 404 (was a
-      // 500 from the controller throwing "Collection not found").
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const res = await collectionGet(
         nextReq("GET", "http://localhost/api/collections/col-absent"),
@@ -203,7 +165,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
 
     it("returns the collection for a member of the collection", async () => {
       const seed = await seedFullCollection(ownerId);
-      // Log in as the member (not the owner) — a member may read the collection.
       mockGetSession.mockResolvedValue({ user: { id: seed.memberId } });
       const res = await collectionGet(
         nextReq("GET", `http://localhost/api/collections/${seed.collectionId}`),
@@ -216,9 +177,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
   });
 
-  // ==========================================================================
-  // PATCH /api/collections/[id]
-  // ==========================================================================
   describe("PATCH /api/collections/[id]", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -245,7 +203,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       const body = await res.json();
       expect(body.name).toBe("Renamed Collection");
 
-      // Assert the DB row changed
       const { db } = getTestDb();
       const repo = new CollectionRepository(db);
       const row = await repo.findById(seed.collectionId);
@@ -253,7 +210,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
 
     it("returns 403 for a curator member (collection:manage = owner only)", async () => {
-      // collection:manage requires owner role — a curator member always gets 403.
       const seed = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: seed.memberId } });
       const res = await collectionPatch(
@@ -266,9 +222,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
 
     it("owner gets 400 on an invalid body (bad status enum) via errorResponse — no mutation (purses-pv9)", async () => {
-      // updateCollection UpdateCollectionSchema.parse()es the body; an out-of-enum
-      // status is a ZodError, now mapped to 400 by errorResponse (was 500). The 403
-      // owner guard runs BEFORE the parse, so authz is unchanged.
       const seed = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
       const { db } = getTestDb();
@@ -281,16 +234,12 @@ describeDb("Group E — core route integration tests (real DB)", () => {
         { params: Promise.resolve({ id: seed.collectionId }) },
       );
       expect(res.status).toBe(400);
-      // Unchanged: name and status are exactly as seeded.
       const after = await new CollectionRepository(db).findById(seed.collectionId);
       expect(after!.name).toBe(before!.name);
       expect(after!.status).toBe(before!.status);
     });
   });
 
-  // ==========================================================================
-  // DELETE /api/collections/[id]
-  // ==========================================================================
   describe("DELETE /api/collections/[id]", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -311,7 +260,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       );
       expect(res.status).toBe(403);
 
-      // Collection still exists
       const { db } = getTestDb();
       const repo = new CollectionRepository(db);
       const row = await repo.findById(seed.collectionId);
@@ -329,7 +277,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       const body = await res.json();
       expect(body.message).toBe("Collection deleted");
 
-      // findById filters deletedAt; findByIdIncludingDeleted proves soft-delete
       const { db } = getTestDb();
       const repo = new CollectionRepository(db);
       expect(await repo.findById(seed.collectionId)).toBeNull();
@@ -340,9 +287,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
 
   });
 
-  // ==========================================================================
-  // PATCH /api/collections/[id]/items/[itemId]
-  // ==========================================================================
   describe("PATCH /api/collections/[id]/items/[itemId]", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -358,11 +302,9 @@ describeDb("Group E — core route integration tests (real DB)", () => {
 
     it("returns 404 when item does not belong to the collection", async () => {
       const seed = await seedFullCollection(ownerId);
-      // Create a second collection to get an item with a different collectionId
       const seed2 = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-      // Ensure the owner has membership in seed2 collection too
       const { db } = getTestDb();
       const membershipRepo = new MembershipRepository(db);
       await membershipRepo.create({
@@ -371,7 +313,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
         role: "owner",
       });
 
-      // itemAId belongs to seed, not seed2
       const res = await itemPatch(
         nextReq("PATCH", `http://localhost/api/collections/${seed2.collectionId}/items/${seed.itemAId}`, {
           name: "Wrong Collection Item",
@@ -383,7 +324,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
 
 
     it("curator member can update item metadata (items:write = curator, full-curator model)", async () => {
-      // items:write = curator — any collection member may edit metadata (canEditMetadata flag is inert).
       const seed = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: seed.memberId } });
       const res = await itemPatch(
@@ -400,7 +340,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       expect(body.brand).toBe("TestBrand");
       expect(body.color).toBe("Red");
 
-      // Assert real DB column change
       const { db } = getTestDb();
       const itemRepo = new ItemRepository(db);
       const row = await itemRepo.findById(seed.itemBId);
@@ -411,7 +350,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
 
     it("owner can update their own item metadata", async () => {
       const seed = await seedFullCollection(ownerId);
-      // Owner needs a membership row so requireApiCapability finds them as member-or-owner.
       const { db } = getTestDb();
       const membershipRepo = new MembershipRepository(db);
       await membershipRepo.create({
@@ -435,9 +373,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
   });
 
-  // ==========================================================================
-  // POST /api/items
-  // ==========================================================================
   describe("POST /api/items", () => {
     it("returns 401 when unauthenticated", async () => {
       mockGetSession.mockResolvedValue(null);
@@ -478,7 +413,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
       expect(body.collectionId).toBe(seed.collectionId);
       expect(body.name).toBe("Created Via Route");
 
-      // Assert the real DB row exists
       const { db } = getTestDb();
       const itemRepo = new ItemRepository(db);
       const row = await itemRepo.findById(body.id);
@@ -488,9 +422,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
     });
 
     it("403s a stranger (authenticated, not a member) — and creates no item", async () => {
-      // purses-3al: POST /api/items now gates the query-param collectionId via
-      // requireApiCollectionAccess before createItem — a non-member gets 403 and
-      // nothing is written into the foreign collection.
       const seed = await seedFullCollection(ownerId);
       const strangerId = await seedUserRow("stranger-items");
       mockGetSession.mockResolvedValue({ user: { id: strangerId } });
@@ -505,7 +436,6 @@ describeDb("Group E — core route integration tests (real DB)", () => {
         ),
       );
       expect(res.status).toBe(403);
-      // No row added to the foreign collection.
       const after = await new ItemRepository(db).findByCollection(seed.collectionId);
       expect(after).toHaveLength(before.length);
     });
@@ -519,12 +449,10 @@ describeDb("Group E — core route integration tests (real DB)", () => {
         nextReq(
           "POST",
           `http://localhost/api/items?collectionId=${seed.collectionId}`,
-          {}, // no name field — zod requires min(1)
+          {},
         ),
       );
-      // ZodError is now caught by errorResponse and mapped to 400.
       expect(res.status).toBe(400);
-      // No row written.
       expect(await new ItemRepository(db).findByCollection(seed.collectionId)).toHaveLength(before.length);
     });
   });

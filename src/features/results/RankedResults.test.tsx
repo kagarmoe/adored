@@ -30,8 +30,6 @@ describe("RankedResults — shared hero + ranking + Onward", () => {
     for (const label of ["Love", "Like", "Maybe"]) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
-    // purses-w7ss.22: ItemCard's bucket badge is the tier mark; a second glyph pill floated above
-    // each card. Two tail rows → two marks.
     const ranking = screen.getByRole("heading", { name: /the full ranking/i }).closest("section")!;
     expect(within(ranking).getAllByRole("img")).toHaveLength(2);
   });
@@ -45,7 +43,6 @@ describe("RankedResults — shared hero + ranking + Onward", () => {
   });
 
   it("a manual override to low moves a computed-high row to Onward (effectiveBucket)", () => {
-    // Proves the shared component honors the same effectiveBucket a snapshot uses.
     const loved = [row("a", "top")];
     const onward = [row("m", "high", "low")];
     render(<RankedResults loved={loved} onward={onward} collectionId="c" coverUrl={noCover} />);

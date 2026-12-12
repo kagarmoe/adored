@@ -12,6 +12,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const item = await requireApiItemCapability(db, itemId, session.user.id, "preferences:write");
   if (item instanceof NextResponse) return item;
   if (item.collectionId !== id) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  await DispositionController.fromDb(db).bringBack(itemId, session.user.id); // idempotent → 200
+  await DispositionController.fromDb(db).bringBack(itemId, session.user.id);
   return NextResponse.json({ message: "Brought back" });
 }

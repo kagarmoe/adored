@@ -12,18 +12,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
-// ===== BETTER-AUTH CORE TABLES (canonical — better-auth owns them) =====
-//
-// better-auth's four core models under their DEFAULT table names (Cutover Pass
-// 2b-ii collapsed the old two-table `user`↔`ba_user` split into this single
-// canonical set — NextAuth is gone, so there is no name collision). better-auth
-// matches its model FIELDS by the Drizzle *property key* (camelCase:
-// `emailVerified`, `accountId`, …), NOT the SQL column-name string — so the
-// property keys are canonical and must not be renamed. Shape verified against
-// `npx @better-auth/cli generate` for better-auth 1.6.x.
-//
-// `user` is the ONE canonical user table: every domain FK below resolves to it.
-// The credential password lives in `account.password` (NOT on `user`).
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -92,7 +80,6 @@ export const verification = pgTable(
   }),
 );
 
-// ===== COLLECTIONS =====
 export const collectionsTable = pgTable(
   "collections",
   {
@@ -114,7 +101,6 @@ export const collectionsTable = pgTable(
   }),
 );
 
-// ===== ITEMS =====
 export const itemsTable = pgTable(
   "items",
   {
@@ -150,7 +136,6 @@ export const itemsTable = pgTable(
   }),
 );
 
-// ===== PHOTOS =====
 export const photosTable = pgTable(
   "photos",
   {
@@ -178,7 +163,6 @@ export const photosTable = pgTable(
   }),
 );
 
-// ===== SESSIONS =====
 export const sessionsTable = pgTable(
   "sessions",
   {
@@ -211,7 +195,6 @@ export const sessionsTable = pgTable(
   }),
 );
 
-// ===== DECISION EVENTS =====
 export const decisionEventsTable = pgTable(
   "decision_events",
   {
@@ -232,11 +215,6 @@ export const decisionEventsTable = pgTable(
   }),
 );
 
-// ===== AUDIT LOG (append-only; permanent-purge trail) =====
-// No foreign keys: the targets (item, collection) are being deleted, so rows
-// reference them by id as a standalone historical record. Append-only — no
-// UPDATE/DELETE path. Index orders the only read query and is a TOTAL order
-// (id tie-breaks same-millisecond createdAt) so a future keyset cursor is safe.
 export const auditLogTable = pgTable(
   "audit_log",
   {
@@ -258,7 +236,6 @@ export const auditLogTable = pgTable(
   }),
 );
 
-// ===== COLLECTION PREFERENCE ITEMS =====
 export const preferencesTable = pgTable(
   "preferences",
   {
@@ -296,7 +273,6 @@ export const preferencesTable = pgTable(
   }),
 );
 
-// ===== ITEM DISPOSITIONS (curator-scoped: 'set_aside' = Not Mine, 'deferred' = Not Yet) =====
 export const itemDispositionsTable = pgTable(
   "item_dispositions",
   {
@@ -310,7 +286,7 @@ export const itemDispositionsTable = pgTable(
     itemId: text("item_id")
       .notNull()
       .references(() => itemsTable.id),
-    disposition: text("disposition").notNull(), // 'set_aside' | 'deferred'
+    disposition: text("disposition").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -326,7 +302,6 @@ export const itemDispositionsTable = pgTable(
   }),
 );
 
-// ===== SORT RESULTS =====
 export const sortResultsTable = pgTable(
   "sort_results",
   {
@@ -343,8 +318,6 @@ export const sortResultsTable = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     finalizedAt: timestamp("finalized_at"),
-    // Idempotency key of the Save-and-share that finalized this row (spec §4.4).
-    // NULL for drafts and for rankings saved before PR 2.
     saveKey: text("save_key"),
   },
   (table) => ({
@@ -354,10 +327,6 @@ export const sortResultsTable = pgTable(
       table.collectionId,
       table.number,
     ),
-    // Spec §4.3: one open draft per curator per collection. The ranking writers hold
-    // the (collection, curator) advisory lock (SortResultService.inCuratorTx); this
-    // index is the backstop, never the serializer. Rename and owner purge-prep are
-    // still unlocked (purses-w7ss.6) — neither creates a draft.
     openDraftUnique: uniqueIndex("sort_results_open_draft_unique")
       .on(table.collectionId, table.curatorId)
       .where(sql`${table.status} = 'draft'`),
@@ -367,7 +336,6 @@ export const sortResultsTable = pgTable(
   }),
 );
 
-// ===== SORT RESULT ITEMS =====
 export const sortResultItemsTable = pgTable(
   "sort_result_items",
   {
@@ -382,10 +350,6 @@ export const sortResultItemsTable = pgTable(
     computedBucket: text("computed_bucket").notNull(),
     manualRank: integer("manual_rank"),
     manualBucket: text("manual_bucket"),
-    // Epic S: usage standing snapshotted AT materialization ('uses'|'not_uses'|
-    // NULL). Nullable text, no CHECK — matches the manualBucket plain-text
-    // precedent; deriveUsage's typed output guards writes. A pre-Epic-S row (all
-    // NULL) means "unknown at snapshot time" and renders no chip.
     usage: text("usage"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -395,7 +359,6 @@ export const sortResultItemsTable = pgTable(
   }),
 );
 
-// ===== SORT RESULT SHARES =====
 export const sortResultSharesTable = pgTable(
   "sort_result_shares",
   {
@@ -410,17 +373,10 @@ export const sortResultSharesTable = pgTable(
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => ({
-    // NO uniqueIndex on shareToken: the column's .unique() above already emits a
-    // constraint (sort_result_shares_share_token_unique) and Postgres backs it with
-    // an index. An explicit second unique index here differs only in NAME, so both
-    // survived — two btrees maintained on every share insert, for one guarantee.
-    // Dropped while the DB is being rebuilt from scratch, which is the only moment
-    // it is free. (The invitations twin had the SAME name and so was a fatal 42P07.)
     resultIdx: index("sort_shares_result_id_idx").on(table.sortResultId),
   }),
 );
 
-// ===== INVITATIONS =====
 export const invitationsTable = pgTable(
   "invitations",
   {
@@ -437,16 +393,10 @@ export const invitationsTable = pgTable(
   },
   (table) => ({
     collectionIdx: index("invitations_collection_id_idx").on(table.collectionId),
-    // NO uniqueIndex on `token` here: the column's .unique() above already emits a
-    // constraint named `invitations_token_unique`, and an explicit index of that
-    // name collides with it. drizzle-kit 0.20 emitted CREATE UNIQUE INDEX IF NOT
-    // EXISTS, so the duplicate silently no-op'd; 0.31 drops the IF NOT EXISTS and
-    // it is a fatal 42P07. The constraint is what actually exists in the DB.
     emailIdx: index("invitations_email_idx").on(table.email),
   }),
 );
 
-// ===== COLLECTION MEMBERSHIPS =====
 export const membershipsTable = pgTable(
   "memberships",
   {
@@ -466,10 +416,6 @@ export const membershipsTable = pgTable(
       table.collectionId,
       table.userId,
     ),
-    // Ported from migration 0006, which added this by hand: drizzle-orm 0.30 had
-    // no check() API, so the constraint lived ONLY in migration SQL and was
-    // invisible to `drizzle-kit generate`. Declaring it here is what stops the
-    // squashed baseline from silently shipping `role` as free text.
     roleCheck: check("memberships_role_check", sql`${table.role} in ('owner', 'curator')`),
   }),
 );

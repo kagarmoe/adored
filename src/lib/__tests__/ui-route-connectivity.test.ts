@@ -15,9 +15,6 @@ import * as ts from "typescript";
 import * as fs from "fs";
 import * as path from "path";
 
-// ---------------------------------------------------------------------------
-// Dependency-free recursive directory walk (replaces glob transitive dep)
-// ---------------------------------------------------------------------------
 
 /**
  * Recursively collect all files under `dir` whose names match `ext`.
@@ -40,9 +37,6 @@ function walkFiles(dir: string, ext: RegExp): string[] {
   return results;
 }
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 interface ApiCall {
   url: string;
@@ -58,13 +52,10 @@ interface UnresolvedCall {
 }
 
 interface RouteEntry {
-  pattern: string; // normalised, e.g. /api/collections/[param]/items
+  pattern: string;
   methods: Set<string>;
 }
 
-// ---------------------------------------------------------------------------
-// URL normalisation
-// ---------------------------------------------------------------------------
 
 /**
  * Normalise a URL for matching:
@@ -74,33 +65,24 @@ interface RouteEntry {
  *   - drop trailing slash
  */
 function normalizeUrl(raw: string): string {
-  // strip query string
   let u = raw.split("?")[0];
-  // template placeholders → [param]
   u = u.replace(/\$\{[^}]*\}/g, "[param]");
-  // Next.js dynamic segments → [param]
   u = u.replace(/\[[^\]]+\]/g, "[param]");
-  // drop trailing slash
   u = u.replace(/\/$/, "");
   return u;
 }
 
-// ---------------------------------------------------------------------------
-// Route table builder
-// ---------------------------------------------------------------------------
 
 /**
  * Derive the URL pattern from a route.ts file path.
  * e.g. src/app/api/collections/[id]/items/route.ts → /api/collections/[param]/items
  */
 function routePatternFromFile(filePath: string): string {
-  // normalise to forward-slashes and find the segment after src/app
   const normalised = filePath.replace(/\\/g, "/");
   const marker = "src/app/";
   const idx = normalised.indexOf(marker);
   if (idx === -1) throw new Error(`Cannot derive route pattern from ${filePath}`);
   let segment = normalised.slice(idx + marker.length);
-  // strip trailing /route.ts
   segment = segment.replace(/\/route\.ts$/, "");
   return normalizeUrl("/" + segment);
 }
@@ -115,14 +97,12 @@ function methodsFromRoute(src: string): string[] {
   const methods = new Set<string>();
   const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
-  // export (async )? function METHOD
   const fnRe = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g;
   let m: RegExpExecArray | null;
   while ((m = fnRe.exec(src)) !== null) {
     methods.add(m[1]);
   }
 
-  // export { handler as GET, handler as POST }
   const reExportRe = /export\s*\{([^}]+)\}/g;
   while ((m = reExportRe.exec(src)) !== null) {
     const inner = m[1];
@@ -131,11 +111,9 @@ function methodsFromRoute(src: string): string[] {
     while ((a = aliasRe.exec(inner)) !== null) {
       methods.add(a[1]);
     }
-    // also handle `GET` exported directly without alias
     for (const method of HTTP_METHODS) {
       const directRe = new RegExp(`\\b${method}\\b`);
       if (directRe.test(inner) && !inner.includes(`as ${method}`)) {
-        // e.g. export { GET, POST } — direct name
         const directNameRe = new RegExp(`(?:^|[,{\\s])${method}(?:[,}\\s]|$)`);
         if (directNameRe.test(inner)) methods.add(method);
       }
@@ -158,9 +136,6 @@ function buildRouteTable(repoRoot: string): RouteEntry[] {
   });
 }
 
-// ---------------------------------------------------------------------------
-// AST-based call extractor
-// ---------------------------------------------------------------------------
 
 /**
  * Extract all /api/* call sites from a single source file.
@@ -188,12 +163,9 @@ function extractCalls(
   const scriptKind = filePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true, scriptKind);
 
-  // --- First pass: collect top-level / function-body const bindings of string/template ---
-  // Map from identifier name → normalised URL pattern string
   const constBindings = new Map<string, string>();
 
   function collectBindings(node: ts.Node) {
-    // const <name> = <StringLiteral | TemplateLiteral>
     if (ts.isVariableDeclaration(node) && node.initializer) {
       const init = node.initializer;
       if (ts.isIdentifier(node.name)) {
@@ -208,7 +180,6 @@ function extractCalls(
   }
   collectBindings(sf);
 
-  // --- Helper: resolve a TS node to a normalised URL string, or null ---
   function resolveStringNode(node: ts.Node): string | null {
     if (ts.isStringLiteral(node)) {
       return normalizeUrl(node.text);
@@ -217,7 +188,6 @@ function extractCalls(
       return normalizeUrl(node.text);
     }
     if (ts.isTemplateExpression(node)) {
-      // head + spans; replace every ${expr} with [param]
       let result = node.head.text;
       for (const span of node.templateSpans) {
         result += "[param]" + span.literal.text;
@@ -231,13 +201,11 @@ function extractCalls(
     return sf.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   }
 
-  // --- Second pass: walk CallExpressions ---
   function walk(node: ts.Node) {
     if (ts.isCallExpression(node)) {
       const expr = node.expression;
       const args = node.arguments;
 
-      // fetch(url, opts?)
       if (ts.isIdentifier(expr) && expr.text === "fetch" && args.length >= 1) {
         const urlArg = args[0];
         const line = getLine(node);
@@ -245,7 +213,6 @@ function extractCalls(
         let resolvedUrl: string | null = null;
 
         if (ts.isIdentifier(urlArg)) {
-          // identifier — look up const binding
           const bound = constBindings.get(urlArg.text);
           if (bound !== undefined) {
             resolvedUrl = bound;
@@ -268,7 +235,6 @@ function extractCalls(
         }
 
         if (resolvedUrl !== null && resolvedUrl.startsWith("/api/")) {
-          // Extract method from 2nd arg object literal { method: "X" }
           let method = "GET";
           if (args.length >= 2 && ts.isObjectLiteralExpression(args[1])) {
             for (const prop of args[1].properties) {
@@ -286,7 +252,6 @@ function extractCalls(
         }
       }
 
-      // apiGet(url) / apiPost(url, body) / apiPatch(url, body)
       if (
         ts.isIdentifier(expr) &&
         (expr.text === "apiGet" || expr.text === "apiPost" || expr.text === "apiPatch") &&
@@ -330,7 +295,6 @@ function extractCalls(
         }
       }
 
-      // upload(name, body, { handleUploadUrl: "/api/..." })  — @vercel/blob/client
       if (ts.isIdentifier(expr) && expr.text === "upload" && args.length >= 3) {
         const optsArg = args[2];
         const line = getLine(node);
@@ -343,7 +307,6 @@ function extractCalls(
             ) {
               const resolvedUrl = resolveStringNode(prop.initializer);
               if (resolvedUrl === null) {
-                // identifier check
                 if (ts.isIdentifier(prop.initializer)) {
                   const bound = constBindings.get(prop.initializer.text);
                   if (bound !== undefined) {
@@ -380,9 +343,6 @@ function extractCalls(
   return { calls, unresolved };
 }
 
-// ---------------------------------------------------------------------------
-// Matching
-// ---------------------------------------------------------------------------
 
 function matchesRoute(
   call: { url: string; method: string },
@@ -396,9 +356,6 @@ function matchesRoute(
   return false;
 }
 
-// ---------------------------------------------------------------------------
-// Unit fixture tests (Step 1 + 2)
-// ---------------------------------------------------------------------------
 
 describe("extractCalls — unit fixtures", () => {
   it("fetch with explicit DELETE method", () => {
@@ -533,13 +490,8 @@ describe("routePatternFromFile — unit fixtures", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Guardrail proof (Step 4)
-// ---------------------------------------------------------------------------
 
 describe("matchesRoute — guardrail", () => {
-  // Hand-crafted route table — self-contained so this test can't become a no-op
-  // if someone later adds a real /api/does-not-exist route.
   const FIXED_ROUTES: RouteEntry[] = [
     { pattern: "/api/collections", methods: new Set(["GET", "POST"]) },
     { pattern: "/api/collections/[param]/items", methods: new Set(["GET", "POST"]) },
@@ -562,21 +514,15 @@ describe("matchesRoute — guardrail", () => {
   it("returns true for a real route in the live route table (sanity check)", () => {
     const REPO_ROOT = path.resolve(__dirname, "../../..");
     const routes = buildRouteTable(REPO_ROOT);
-    // /api/collections is definitely real
     const hit = matchesRoute({ url: "/api/collections", method: "POST" }, routes);
     expect(hit).toBe(true);
   });
 });
 
-// ---------------------------------------------------------------------------
-// Repo-scan test (Step 3)
-// ---------------------------------------------------------------------------
 
 describe("repo-scan: every UI /api/ call matches a route+method", () => {
   const REPO_ROOT = path.resolve(__dirname, "../../..");
 
-  // Walk "use client" files in src/components, src/features, src/app
-  // Uses dependency-free recursive walk — no glob dep.
   const USE_CLIENT_RE = /^\s*["']use client["']/;
   function getClientFiles(): string[] {
     const dirs = [
@@ -587,7 +533,6 @@ describe("repo-scan: every UI /api/ call matches a route+method", () => {
     const tsExt = /\.(ts|tsx)$/;
     const files = dirs.flatMap((d) => (fs.existsSync(d) ? walkFiles(d, tsExt) : []));
     return files.filter((abs) => {
-      // Strip leading BOM (﻿) before testing the directive.
       const content = fs.readFileSync(abs, "utf-8").replace(/^﻿/, "");
       return USE_CLIENT_RE.test(content);
     });
@@ -637,7 +582,6 @@ describe("repo-scan: every UI /api/ call matches a route+method", () => {
       );
     }
 
-    // Also sanity-check we actually found some calls (guard against an empty scan)
     expect(allCalls.length).toBeGreaterThan(0);
     expect(mismatches).toHaveLength(0);
   });

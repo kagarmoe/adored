@@ -4,8 +4,6 @@ interface RoleBadgeProps {
   role: "owner" | "curator";
 }
 
-// Roles are identity, not a value-ramp: each maps to its own role Badge variant,
-// never the tier tokens. Any non-owner role is shown as Curator.
 export function RoleBadge({ role }: RoleBadgeProps) {
   const isOwner = role === "owner";
   return (

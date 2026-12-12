@@ -1,5 +1,3 @@
-// DAL capability map: role model core (purses-89g).
-// ownerId is the SOLE owner source; membership.role is a display label only.
 
 export type Role = "owner" | "curator";
 
@@ -19,8 +17,6 @@ export type Operation =
   | "sessions:write"
   | "preferences:write";
 
-// Compile-exhaustive map: every Operation has a minimum required Role.
-// owner satisfies all operations; curator satisfies only curator-level ones.
 export const CAPABILITIES: Record<Operation, Role> = {
   "collection:read": "curator",
   "members:read": "curator",
@@ -38,15 +34,10 @@ export const CAPABILITIES: Record<Operation, Role> = {
   "items:purge": "owner",
 };
 
-// owner satisfies every role (including owner); curator satisfies curator only.
 export function roleSatisfies(effective: Role, required: Role): boolean {
   return effective === "owner" || effective === required;
 }
 
-// Resolve the caller's effective role for a collection.
-// collection.ownerId is canonical and sole — membership.role is never read here.
-// Returns "owner" if the caller is the collection owner, "curator" if they have
-// a membership row, null if they are not a member at all.
 export function resolveEffectiveRole(
   collection: { ownerId: string },
   membership: { id: string } | null,

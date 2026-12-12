@@ -23,12 +23,6 @@ interface TrackedFile {
   error?: string;
 }
 
-// The screen-reader announcement for a batch (purses-orsx). ONE coarse sentence,
-// rewritten in place — never the per-file list. `role="status"` is implicitly
-// aria-atomic, so the region is re-read IN FULL on every change: a live region
-// wrapped around the N-row list would re-announce all N filenames on all ~3N
-// status transitions. The visible list keeps the per-file detail (and its list
-// semantics) for browsing; this says only what changed at the batch level.
 function uploadSummary(files: TrackedFile[]): string {
   if (files.length === 0) return "";
   const photos = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
@@ -66,17 +60,12 @@ async function fetchPoolCount(collectionId: string): Promise<number | null> {
   }
 }
 
-// Pooled rows are written by Blob's async completion callback, which lands a
-// beat after upload() resolves — so refreshing immediately can show an empty
-// pool. Wait until the server reflects the new rows (or a timeout) before
-// refreshing, so the grid never looks empty right after a successful add.
 async function waitForPooledRows(
   collectionId: string,
   baseline: number | null,
   expectedNew: number,
 ): Promise<void> {
   if (baseline === null) {
-    // Couldn't read a baseline; give the callback a moment, then refresh anyway.
     await delay(FALLBACK_DELAY_MS);
     return;
   }
@@ -89,10 +78,6 @@ async function waitForPooledRows(
   }
 }
 
-// Item mode: uploads go through the pool exactly as usual, then the rows we just
-// created — matched by blob pathname, which the Blob callback stores as `filename` —
-// move onto the item via the existing reassign route. Returns how many moved; any
-// that didn't simply stay in the pool.
 async function attachToItem(
   collectionId: string,
   itemId: string,
@@ -133,8 +118,6 @@ export function PoolUpload({ collectionId, attachToItemId }: PoolUploadProps) {
 
   const uploadAll = async (selected: File[]) => {
     const { accepted, skipped } = partitionPoolFiles(selected);
-    // surface skipped files gently (so the person sees why nothing happened for
-    // them) — a pre-flight skip is not a failure, so it renders muted, not red.
     if (skipped.length > 0) {
       setFiles((prev) => [
         ...skipped.map((s) => ({
@@ -149,8 +132,6 @@ export function PoolUpload({ collectionId, attachToItemId }: PoolUploadProps) {
     if (accepted.length === 0) return;
 
     setBusy(true);
-    // Baseline before any rows are written, so we can detect when the async
-    // completion callbacks have caught up.
     const baseline = await fetchPoolCount(collectionId);
     const tracked: TrackedFile[] = accepted.map((f, i) => ({
       key: `${Date.now()}-${i}-${f.name}`,
@@ -161,8 +142,6 @@ export function PoolUpload({ collectionId, attachToItemId }: PoolUploadProps) {
 
     let succeeded = 0;
     const uploaded: string[] = [];
-    // Sequential keeps the UI legible and avoids hammering the token endpoint;
-    // switch to a small concurrency pool later if needed.
     for (let i = 0; i < accepted.length; i++) {
       const file = accepted[i];
       const t = tracked[i];
@@ -179,17 +158,12 @@ export function PoolUpload({ collectionId, attachToItemId }: PoolUploadProps) {
         succeeded += 1;
         uploaded.push(blob.pathname);
       } catch (err) {
-        // The thrown message is machine-register ("Vercel Blob: Failed to retrieve the
-        // client token") and is now SPOKEN, not just shown — keep the raw text for the
-        // console and give the person a sentence from their side (TONE).
         console.error("pool upload failed", err);
         update(t.key, { status: "error", error: "This one didn't make it — you can try again." });
       }
     }
 
     if (succeeded > 0) {
-      // Wait for Blob's async completion callbacks to persist the rows, then
-      // refresh so the pool grid reflects what was just added.
       await waitForPooledRows(collectionId, baseline, succeeded);
       if (attachToItemId) {
         const moved = await attachToItem(collectionId, attachToItemId, uploaded);
@@ -255,17 +229,12 @@ export function PoolUpload({ collectionId, attachToItemId }: PoolUploadProps) {
           </p>
         )}
       </div>
-      {/* Spoken via the status region below; this copy is the visible one. */}
       {note && (
         <p aria-hidden className="text-sm text-ink-soft">
           {note}
         </p>
       )}
 
-      {/* Mounted for the component's whole life, NOT gated on files.length (purses-orsx):
-          a live region must already exist when its text changes, or AT never observes the
-          mutation. Born-with-content regions are the classic silent-live-region bug — and
-          the drop-only-unsupported-files path never mutates again after mount. */}
       <p role="status" className="sr-only">
         {[uploadSummary(files), note].filter(Boolean).join(" ")}
       </p>

@@ -54,7 +54,6 @@ export default async function RankingPage({ params }: RankingPageProps) {
     PreferenceController.fromDb(db).listItemPreferences(collection.id, curatorId),
     DispositionController.fromDb(db).listDispositions(collection.id, curatorId),
     ItemController.fromDb(db).listItems(collection.id),
-    // Server-side only: folded into a small usage map, never sent to the client (DATA-6).
     DecisionController.fromDb(db).listForCurator(collection.id, curatorId),
     RankingController.fromDb(db).listPins(collection.id, curatorId),
     SessionController.fromDb(db).listByCollectionAndCurator(collection.id, curatorId),
@@ -100,7 +99,6 @@ export default async function RankingPage({ params }: RankingPageProps) {
 
   return (
     <AppLayout breadcrumbs={trail.results(collection)}>
-      {/* Queued answers land before the ranking is read. */}
       <PendingDecisionsGate curatorId={curatorId} collectionId={collection.id}>
         <div className="space-y-8">
           <PendingNotices collectionId={collection.id} />

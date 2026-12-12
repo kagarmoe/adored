@@ -10,8 +10,6 @@ import {
 import { POOL_CAP_MESSAGE } from "@/lib/pool-limits";
 import { errorResponse } from "@/server/api/http-errors";
 
-// Unified "Move to…": reassigns selected photos to an existing item, a new item,
-// or back to the pool. photos:write = curator (full-curator model).
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await getSession();
@@ -20,7 +18,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const db = getDb();
-  // photos:write = curator — any curator may reassign photos (full-curator model).
   const access = await requireApiCapability(db, id, session.user.id, "photos:write");
   if (access instanceof NextResponse) return access;
 

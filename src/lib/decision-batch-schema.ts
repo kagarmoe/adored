@@ -1,7 +1,3 @@
-// Shared client/server batch schema (spec §2.1) — no server-only imports. The
-// client pre-validates with this exact module, so the two sides can never
-// drift. Regexes are the spec's, verbatim — lowercase Crockford base32 ULIDs,
-// items carrying the repository's `item_` prefix.
 import { z } from "zod";
 
 export const ClientKey = z

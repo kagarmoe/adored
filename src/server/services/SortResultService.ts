@@ -151,9 +151,6 @@ export class SortResultService {
     const preferences = await this.preferenceRepo.findByCollection(collectionId, curatorId);
     const items = rankPreferencesToItems(preferences);
     const usageByItemId = await this.deriveCuratorUsage(collectionId, curatorId, items);
-    // One open draft per (collection, curator) (sort_results_open_draft_unique): the
-    // prior draft is reaped INSIDE the same locked transaction, before the insert,
-    // so the index never sees two and a failure leaves the old draft in place.
     return this.inCuratorTx(collectionId, curatorId, "materialize_result", async (tx) => {
       await this.deleteDrafts(tx, collectionId, curatorId);
       return this.insertResultWithItems(tx, collectionId, curatorId, name, items, usageByItemId);
@@ -213,12 +210,6 @@ export class SortResultService {
     }
   }
 
-  // Invariant: tx-bound repos only — a write on this.sortResultRepo would not roll back.
-  // One multi-row insert under the curator lock (purses-w7ss.23); `slots` pins rows at insert
-  // (a revision's saved loved order — distinct slots, see savedOrderPositions).
-  // ponytail: one createMany binds ~10 params per row, so it breaks past ~6,500 rows (Postgres'
-  // 65,535-param limit) — saveAndShare has the same ceiling; collections are hundreds of pieces.
-  // Chunk the insert if a collection ever nears it.
   private async insertResultWithItems(
     tx: Database,
     collectionId: string,
@@ -269,7 +260,6 @@ export class SortResultService {
         const row =
           rows.find((r) => r.itemId === movedId) ??
           (await itemRepo.create({ sortResultId: draft.id, itemId: movedId, computedRank: slot - 1, computedBucket: pref.rankBucket }));
-        // manualRank is 0-based (existing convention); a slot is 1-based.
         await itemRepo.update(row.id, { manualRank: slot - 1, manualBucket: null });
       }
     });
@@ -295,7 +285,6 @@ export class SortResultService {
    */
   async saveAndShare(collectionId: string, curatorId: string, name: string, saveKey: string): Promise<SavedRanking> {
     return this.inCuratorTx(collectionId, curatorId, "save_and_share", async (tx) => {
-      // Same key in two collections takes two curator locks; this one serializes them so the loser 409s, not 500s.
       await lockSaveKey(tx, curatorId, saveKey);
       const resultRepo = new SortResultRepository(tx);
       const shareRepo = new SortResultShareRepository(tx);
@@ -329,8 +318,6 @@ export class SortResultService {
         })),
       );
       const result = await resultRepo.markSaved(draft.id, name, saveKey);
-      // The saved draft is finalized now, so the open-draft index admits a new one.
-      // Only the explicit pins travel — the rest keep flowing with later answers.
       const keptPins = loved.flatMap((entry, slot) => (entry.pinned ? [{ entry, slot }] : []));
       if (keptPins.length > 0) {
         const next = await this.getOrCreateOpenDraft(tx, collectionId, curatorId);
@@ -373,8 +360,6 @@ export class SortResultService {
    * (the finalized-immutability TOCTOU guard).
    */
   async finalizeResult(id: string): Promise<SortResult> {
-    // The pre-tx read only supplies the lock key (collection and curator never change);
-    // status is re-asserted under the lock, so a concurrent save serializes ahead of us.
     const owner = await this.sortResultRepo.findById(id);
     if (!owner) throw new Error("Result not found");
     return this.inCuratorTx(owner.collectionId, owner.curatorId, "finalize_result", async (tx) => {
@@ -403,21 +388,13 @@ export class SortResultService {
     if (!source) return null;
     if (source.status !== "finalized") throw new SupersedeStateError();
 
-    // Source is finalized/immutable, so reading its items pre-tx is benign.
     const sourceItems = await this.sortResultItemRepo.findByResult(id);
     const items = cloneItemsFrom(sourceItems);
     const usageByItemId = await this.deriveCuratorUsage(source.collectionId, source.curatorId, items);
-    // Spec §4.4 "Make a revision opens a new copy to adjust": the copy becomes THE open
-    // draft (replacing any other) with the saved loved order pinned, so the live
-    // Ranking shows the saved order until the person moves or unpins something.
-    // When that other draft holds hand placements the revision would move, the
-    // person confirms first (`discardPins`).
     const slots = savedOrderPositions(sourceItems);
     const outcome = await this.inCuratorTx<{ pinsLost: number } | { revision: SortResult }>(source.collectionId, source.curatorId, "supersede_result", async (tx) => {
       const itemRepo = new SortResultItemRepository(tx);
       if (!opts.discardPins) {
-        // Checked before any write, so returning early commits nothing. A sentinel, not a
-        // throw: withTransaction logs every throw as a DB error, and this is a prompt.
         let lost = 0;
         for (const draft of await new SortResultRepository(tx).findDrafts(source.collectionId, source.curatorId)) {
           lost += pinsLostToRevision(await itemRepo.findByResult(draft.id), slots);
@@ -449,7 +426,6 @@ export class SortResultService {
     if (!result) return false;
     if (result.status !== "draft") throw new DeleteResultStateError();
 
-    // Status re-asserted under the lock: a save that finalized this draft meanwhile wins.
     return this.inCuratorTx(result.collectionId, result.curatorId, "delete_result", async (tx) => {
       const resultRepo = new SortResultRepository(tx);
       const locked = await resultRepo.findByIdForUpdate(id);
@@ -498,7 +474,6 @@ export class SortResultService {
     return withTransaction(
       this.db,
       async (tx) => {
-        // Crosses curators, so it serializes with EVERY curator's pin/save/revision.
         await lockCollectionCurators(tx, collectionId);
         const repo = new SortResultItemRepository(tx);
         const removed = await repo.deleteByItemInDraftResults(itemId);

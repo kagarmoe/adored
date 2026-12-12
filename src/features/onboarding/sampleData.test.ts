@@ -13,7 +13,6 @@ import {
   type TriageOutcome,
 } from "./sampleData";
 
-// Wrap plain tier choices as typed triage outcomes (brief helper).
 const tiers = (t: Record<string, Tier>): Record<string, TriageOutcome> =>
   Object.fromEntries(
     Object.entries(t).map(([id, tier]) => [id, { kind: "tier", tier } as TriageOutcome]),
@@ -157,7 +156,7 @@ describe("toItem", () => {
   });
 
   it("fills every metadata field with null and uses fixed unit/dates", () => {
-    const item = toItem(SAMPLE_ITEMS[4]); // the renamed cushion
+    const item = toItem(SAMPLE_ITEMS[4]);
     expect(item.unit).toBe("in");
     expect(item.createdAt).toEqual(new Date(0));
     expect(item.updatedAt).toEqual(new Date(0));
@@ -238,7 +237,6 @@ describe("sample content", () => {
   });
 });
 
-// Type-level guard: the outcome unions must stay exhaustive for later beats.
 const _outcomes: (CompareOutcome | TriageOutcome)[] = [
   { kind: "win", winnerId: "cushion" },
   { kind: "tie" },

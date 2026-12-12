@@ -1,18 +1,3 @@
-// src/lib/db/triage-decision.integration.test.ts
-//
-// purses-t9l: triage decisions. RULE — each user sorts INDEPENDENTLY; you may only
-// record decisions in your OWN session. Cross-curator triage is forbidden.
-//
-// Original bug: a session's curatorId is its creator, but the decisions route
-// recomputed preferences for the TRIAGING user and the triage page reads preferences
-// for the triaging user, while ScoringService.computePreferences gathers decisions
-// only from sessions where curatorId === that user. So a member triaging an owner's
-// session wrote a decision_event but produced no preference for themselves and the
-// item never advanced (201, silent). The fix enforces the rule: the decisions route
-// 403s a non-curator, so cross-curator triage can't happen at all.
-//
-// Drives the REAL POST /api/sessions/[id]/decisions handler against the ephemeral
-// Postgres, mocking only the two true boundaries (auth + db).
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";
@@ -25,11 +10,9 @@ import { CollectionPreferenceItemRepository } from "@/server/repositories/implem
 import { DecisionEventRepository } from "@/server/repositories/implementations/DecisionEventRepository";
 
 const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn() }));
-// Flat-replace form: the spread form pulls in uninstalled nodemailer and errors.
 vi.mock("@/lib/auth", () => ({ getSession: mockGetSession }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
 
-// Route imported via the @/ alias ([id] is a real dir).
 import { POST } from "@/app/api/sessions/[id]/decisions/route";
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
@@ -97,20 +80,16 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
       params: Promise.resolve({ id: sessionId }),
     });
 
-    // Route status
     expect(res.status).toBe(201);
 
-    // decision_events row written for this session
     const events = await new DecisionEventRepository(db).findBySession(sessionId);
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("triage");
 
-    // preferences row exists for (collection, owner, item)
     const pref = await new CollectionPreferenceItemRepository(db).findByItem(itemId, ownerId);
     expect(pref).not.toBeNull();
     expect(pref!.rankBucket).toBe("top");
 
-    // The triage page's untriaged predicate now EXCLUDES the item.
     const untriaged = await untriagedItemIds(collectionId, ownerId);
     expect(untriaged).not.toContain(itemId);
     expect(untriaged).toHaveLength(0);
@@ -135,11 +114,9 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
 
   it("B) MEMBER triages an OWNER-created session: BLOCKED (403), nothing written", async () => {
     const { db } = getTestDb();
-    // Session curator is the OWNER.
     const { collectionId, itemId, sessionId } = await seedCollectionItemSession(ownerId);
     const memberId = await addMember(collectionId);
 
-    // The MEMBER attempts to triage the OWNER's session — forbidden by the rule.
     mockGetSession.mockResolvedValue({ user: { id: memberId } });
     const res = await POST(decisionReq({ type: "triage", decision: { itemId, result: "top" } }) as any, {
       params: Promise.resolve({ id: sessionId }),
@@ -147,8 +124,6 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
 
     expect(res.status).toBe(403);
 
-    // Nothing is written: no decision_events on the owner's session, no preference
-    // for the member OR the owner from this blocked attempt.
     const events = await new DecisionEventRepository(db).findBySession(sessionId);
     expect(events).toHaveLength(0);
     expect(await new CollectionPreferenceItemRepository(db).findByItem(itemId, memberId)).toBeNull();
@@ -157,8 +132,6 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
 
   it("C) MEMBER triages their OWN session: independent sort works (preference created, item advances)", async () => {
     const { db } = getTestDb();
-    // Owner already has a session in the collection; the member creates THEIRS
-    // (sessions_active_unique is per (collection, curator), so both can coexist).
     const { collectionId, itemId } = await seedCollectionItemSession(ownerId);
     const memberId = await addMember(collectionId);
     const memberSession = await new SessionRepository(db).create({ collectionId, curatorId: memberId });
@@ -172,8 +145,6 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
     const events = await new DecisionEventRepository(db).findBySession(memberSession.id);
     expect(events).toHaveLength(1);
 
-    // The member's OWN preference is created and the item advances for them, while
-    // the owner's independent sort is untouched.
     const memberPref = await new CollectionPreferenceItemRepository(db).findByItem(itemId, memberId);
     expect(memberPref).not.toBeNull();
     expect(memberPref!.rankBucket).toBe("high");
@@ -181,9 +152,6 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
     expect(await new CollectionPreferenceItemRepository(db).findByItem(itemId, ownerId)).toBeNull();
   });
 
-  // ---- decisions-route branch gap (was sibling-only): 401 / 404 / 500 -------
-  // The deleted unit sibling reached these branches via fake repos; reproduce them
-  // here against real rows so deleting it loses no coverage.
 
   it("D) 401s an unauthenticated caller — and writes no decision", async () => {
     const { db } = getTestDb();
@@ -195,7 +163,6 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
     });
     expect(res.status).toBe(401);
 
-    // Non-vacuous: a real session existed it could have written a decision to.
     expect(await new DecisionEventRepository(db).findBySession(sessionId)).toHaveLength(0);
   });
 
@@ -209,16 +176,12 @@ describeDb("triage decision flow (route -> DB) — purses-t9l", () => {
 
   it("F) 400s when the decision payload is missing — boundary validation, not a mid-write 500 (sxfo) — author is curator", async () => {
     const { db } = getTestDb();
-    // Curator-owned session so authz passes; the body is the only thing at fault.
     const { sessionId } = await seedCollectionItemSession(ownerId);
     mockGetSession.mockResolvedValue({ user: { id: ownerId } });
 
-    // A triage decision with no `decision` object fails the boundary Zod schema →
-    // 400 BEFORE the transaction (it used to reach the NOT NULL insert and 500).
     const res = await POST(decisionReq({ type: "triage" }) as any, { params: Promise.resolve({ id: sessionId }) });
     expect(res.status).toBe(400);
 
-    // Nothing persisted — rejected before any write.
     expect(await new DecisionEventRepository(db).findBySession(sessionId)).toHaveLength(0);
   });
 });

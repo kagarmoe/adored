@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bucketMs, logDbSlow, SLOW_OP_THRESHOLD_MS } from "./db-slow-log";
 
-// logDbSlow is the production DB latency sink: structured console only, ids
-// only, and never allowed to break or slow the request.
 
 describe("SLOW_OP_THRESHOLD_MS", () => {
   it("is 1000ms", () => {

@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Regression test for purses-2eoy: this route is PUBLIC (unauthenticated callers
-// reach it), and its catch block used to echo the raw error.message — leaking
-// driver text / constraint names / values to a stranger.
 const { mockGetDb, mockViewSharedResult } = vi.hoisted(() => ({
   mockGetDb: vi.fn(),
   mockViewSharedResult: vi.fn(),

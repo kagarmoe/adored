@@ -38,7 +38,7 @@ describe("partitionRanked", () => {
   it("splits low (effective) into onward, keeps the rest loved, preserving order", () => {
     const items = [
       { id: "a", manualBucket: null, computedBucket: "top" },
-      { id: "b", manualBucket: "low", computedBucket: "high" }, // manual override → onward
+      { id: "b", manualBucket: "low", computedBucket: "high" },
       { id: "c", manualBucket: null, computedBucket: "medium" },
       { id: "d", manualBucket: null, computedBucket: "low" },
     ] as const;

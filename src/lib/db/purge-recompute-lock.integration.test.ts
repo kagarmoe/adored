@@ -1,23 +1,3 @@
-// purses-7x7m regression: purge must take the SAME (collection, curator)
-// advisory lock the decision/disposition writers take, for EVERY curator who
-// could recompute the collection.
-//
-// The recompute (PreferenceStateService.recalculatePreferences) is a
-// check-then-act: it reads the collection's LIVE items, then bulk-upserts
-// preference rows for them. Under READ COMMITTED a purge that commits between
-// those two statements deletes an item the upsert is about to reference —
-// preferences.item_id has no ON DELETE CASCADE, so the curator's tap dies on a
-// 23503 (500 mid-decision). The writers serialize on
-// lockCollectionCurator(tx, collectionId, curatorId); purge took no lock at all.
-//
-// An advisory lock only works if BOTH sides take it, in the same tx scope, on
-// the same key — so this test holds the REAL writer lock (as an in-flight
-// recompute would) on a separate connection and asserts the purge BLOCKS. A
-// mocked lock would be a tautology; only a real Postgres lock proves this.
-//
-// The lock key is per-CURATOR but purge is collection-wide, so the case that
-// matters (and that an actor-keyed lock would miss) is a COLLABORATOR
-// recomputing while the OWNER purges — that is what both cases below exercise.
 // @vitest-environment node
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
@@ -49,9 +29,6 @@ import { POST as postRecalculate } from "@/app/api/collections/[id]/preferences/
 
 const describeDb = process.env.RUN_DB_TESTS === "1" ? describe : describe.skip;
 
-// The shared fixture client is max:1, and a blocked purge would occupy it — so
-// the lock holder and the "is the row still there?" probe each need their own
-// connection.
 function extraClient() {
   return postgres(TEST_DATABASE_URL, { max: 1 });
 }
@@ -112,7 +89,6 @@ describeDb("purge serializes against recompute on the writers' advisory lock —
       .then(() => "done" as const);
 
     await new Promise((r) => setTimeout(r, 750));
-    // Pre-fix the purge has already committed here and the item is gone.
     expect(await itemCount()).toBe(1);
 
     await holder.unsafe("COMMIT");
@@ -139,11 +115,6 @@ describeDb("purge serializes against recompute on the writers' advisory lock —
     expect(await itemCount()).toBe(0);
   }, 20_000);
 
-  // The purge's lock only serializes parties that ALSO take it. The standalone
-  // recompute route ran on the raw db — no transaction, no lock — so its
-  // read-then-upsert still straddled a purge commit and could FK-500 (23503 on
-  // preferences.item_id). Holding the (collection, curator) lock a purge takes
-  // and asserting the route BLOCKS is the only real proof it now participates.
   it("POST /collections/[id]/preferences/recalculate blocks on the purge's lock", async () => {
     mockGetSession.mockResolvedValue({ user: { id: memberId } });
     await new ItemRepository(getTestDb().db).create({ collectionId, name: "Contested bag" });
@@ -182,7 +153,6 @@ describeDb("account deletion and share creation serialize on the member's curato
     mockBlobDel.mockResolvedValue(undefined);
     ownerId = await seedBaseline();
     memberId = await seedUserRow("collaborator");
-    // Two borrowed collections, so a lock on only the first membership cannot pass.
     collectionIds = [await seedBareCollection(ownerId), await seedBareCollection(ownerId)];
     for (const collectionId of collectionIds) {
       await new MembershipRepository(getTestDb().db).create({ collectionId, userId: memberId, role: "curator" });
@@ -220,9 +190,6 @@ describeDb("account deletion and share creation serialize on the member's curato
     return rows[0].n;
   }
 
-  // Phase 2 erases the member's curator rows in every borrowed collection. A pin holding this lock
-  // mid-write adds sort_result_items under a draft; the FK has no cascade, so an unlocked Phase 2
-  // died on 23503 (500, retryable) — or killed the pin the same way.
   it("AccountDeletionService waits on the member's writer lock in every borrowed collection before erasing, then completes", async () => {
     const { db } = getTestDb();
     await holdWriterLock(await lastLockedCollection());
@@ -232,7 +199,6 @@ describeDb("account deletion and share creation serialize on the member's curato
       .then(() => "done" as const);
 
     await new Promise((r) => setTimeout(r, 750));
-    // Pre-fix (or a lock on only the first membership) Phase 2 has already committed here.
     expect(await membershipCount()).toBe(2);
 
     await holder.unsafe("COMMIT");
@@ -240,8 +206,6 @@ describeDb("account deletion and share creation serialize on the member's curato
     expect(await membershipCount()).toBe(0);
   }, 20_000);
 
-  // Phase 2 (and a purge, and a draft delete) deletes sort_result_shares before sort_results; a
-  // share inserted in between 23503s the sort_results delete. Creation takes the same lock.
   it("SortResultService.createShare waits on its result's curator lock, then inserts the share", async () => {
     const { db } = getTestDb();
     const [collectionId] = collectionIds;
@@ -253,7 +217,6 @@ describeDb("account deletion and share creation serialize on the member's curato
     const created = SortResultService.fromDb(db).createShare(result.id);
 
     await new Promise((r) => setTimeout(r, 750));
-    // Pre-fix the share has already been inserted here.
     const before = await probe<{ n: number }[]>`
       select count(*)::int as n from sort_result_shares where sort_result_id = ${result.id}`;
     expect(before[0].n).toBe(0);

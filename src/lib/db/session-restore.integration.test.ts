@@ -1,7 +1,3 @@
-// Un-mocked DB-integration proof for Epic C PR3: a set-aside (soft-deleted)
-// session is unreachable via findById (it filters isNull(deletedAt)), so undo
-// needs an include-deleted lookup + a restore. Real repo -> ephemeral Postgres;
-// mocks ONLY the @/lib/db boundary (-> test db).
 // @vitest-environment node
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getTestDb, resetDb } from "../../../e2e/fixtures/db";

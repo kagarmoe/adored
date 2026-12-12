@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isUniqueViolation } from "./pg-conflict";
 
-// The shape drizzle 0.45 actually throws: a generic Error whose message names the
-// QUERY, not the constraint, with the real PostgresError demoted to `.cause`.
-// Reading `error.code` on this returns undefined — which is the regression.
 const wrapped = Object.assign(new Error("Failed query: insert into \"sessions\" ..."), {
   cause: Object.assign(new Error('duplicate key value violates unique constraint "sessions_active_unique"'), {
     code: "23505",
@@ -17,9 +14,6 @@ describe("isUniqueViolation", () => {
   });
 
   it("does not fire for a DIFFERENT unique index on the same table", () => {
-    // The slot conflict must not be mistaken for the MAX+1 number race: one is a
-    // gentle 409, the other is retried. Confusing them either retries forever or
-    // 409s a recoverable race.
     expect(isUniqueViolation(wrapped, "sessions_collection_number_unique")).toBe(false);
   });
 

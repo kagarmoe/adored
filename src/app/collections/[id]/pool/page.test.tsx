@@ -49,9 +49,6 @@ describe("pool page workspace mode chips", () => {
   it("marks Build as the current section — aria-current='true', not 'page' (the chip links to the workspace root)", async () => {
     render(await PoolPage({ params: Promise.resolve({ id: "summer-bags" }) }));
 
-    // Page-owned facts only: chips wired with the right mode + non-exact
-    // aria-current. Chip internals (hrefs, register) are pinned by
-    // WorkspaceModeChips.test.tsx.
     const nav = screen.getByRole("navigation", { name: "Workspace mode" });
     expect(within(nav).getByRole("link", { name: "Build" })).toHaveAttribute(
       "aria-current",

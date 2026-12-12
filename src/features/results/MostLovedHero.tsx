@@ -16,7 +16,6 @@ export function MostLovedHero({ item, collectionId, heroPhotoUrl }: MostLovedHer
     <Link href={`/collections/${collectionId}/items/${item.number}`} className="group block">
       <Card interactive padding="none" className="overflow-hidden">
         <div className="flex flex-col md:flex-row">
-          {/* The photograph is the loudest thing on screen. */}
           <div className="relative aspect-4/3 md:aspect-auto md:w-2/5 md:self-stretch bg-content-soft flex items-center justify-center overflow-hidden">
             <CardImage
               src={heroPhotoUrl}
@@ -29,7 +28,6 @@ export function MostLovedHero({ item, collectionId, heroPhotoUrl }: MostLovedHer
             />
           </div>
 
-          {/* The affirmation, held in calm. */}
           <div className="flex flex-1 flex-col justify-center gap-3 p-6 sm:p-10">
             <div className="flex items-center gap-2">
               <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-spark" aria-hidden="true" />

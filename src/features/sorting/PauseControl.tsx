@@ -4,9 +4,6 @@ import { useRouter } from "next/navigation";
 import { AsyncActionButton } from "./AsyncActionButton";
 import { patchSessionStatus } from "./sessionStatusPatch";
 
-// Spec §4.2: Pause returns home with the sort paused; nothing is lost and Keep
-// sorting picks it up. No confirm — stepping away is reversible (TONE). The PATCH
-// best-effort pre-flushes queued answers but never waits on a slow network.
 export function PauseControl({
   curatorId,
   sessionId,

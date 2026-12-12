@@ -16,9 +16,6 @@ export async function POST(
 
   const db = getDb();
 
-  // Authz before existence (purses-ct0): the collection is in the URL, so a
-  // non-curator never learns whether the item/photo exists.
-  // photos:write = curator — any curator may set hero (full-curator model).
   const access = await requireApiCapability(db, id, session.user.id, "photos:write");
   if (access instanceof NextResponse) return access;
 
@@ -36,8 +33,6 @@ export async function POST(
     await photoCtrl.setHero(photoId, itemId);
     return NextResponse.json({ success: true });
   } catch (error) {
-    // Expected failures return explicitly above; anything here is unexpected and its
-    // message carries driver text — errorResponse logs it, returns generic (purses-hiez).
     return errorResponse(error);
   }
 }

@@ -1,10 +1,5 @@
 import { monotonicFactory } from "ulid";
 
-// One process-wide monotonic factory: base ulid() randomizes within a millisecond,
-// and items/collections carry JS-ms createdAt, so same-ms rows tied and
-// compareByCreatedAtThenId ordered them by chance (purses-w7ss.16). Monotonic
-// within this process only — rows minted concurrently on two instances stay
-// unordered, which is honest: they were concurrent.
 const nextUlid = monotonicFactory();
 
 export function generateId(prefix: string): string {

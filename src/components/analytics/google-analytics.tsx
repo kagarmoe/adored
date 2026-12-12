@@ -1,7 +1,5 @@
 import Script from "next/script";
 
-// Production only: dev servers, preview deploys and e2e runs would otherwise
-// count as visitors in the GA4 property shared with kimberlygarmoe.com.
 export function GoogleAnalytics() {
   if (process.env.VERCEL_ENV !== "production") return null;
 
