@@ -41,8 +41,8 @@ jobs:
               type: succeeded
         task:
           type: model_method
-          modelIdOrName: adored-links
-          methodName: crawl
+          modelIdOrName: verify
+          methodName: verifyRuntime
       - name: no-broken-links
         dependsOn:
           - step: crawl
@@ -51,16 +51,32 @@ jobs:
         task:
           type: assert
           expr: >-
-            int(data.latest("adored-links", "audit-adored.kimberlygarmoe.com").attributes.brokenCount) == 0
+            int(data.latest("verify", "runtime").attributes.brokenCount) == 0
           message: >-
-            ${{ data.latest("adored-links", "audit-adored.kimberlygarmoe.com").attributes.brokenCount }} broken targets on adored.kimberlygarmoe.com
+            ${{ data.latest("verify", "runtime").attributes.brokenCount }} broken targets on adored.kimberlygarmoe.com
+      - name: arch-lint
+        task:
+          type: model_method
+          modelIdOrName: determinism
+          methodName: lintArchitecture
+      - name: arch-ok
+        dependsOn:
+          - step: arch-lint
+            condition:
+              type: succeeded
+        task:
+          type: assert
+          expr: >-
+            int(data.latest("determinism", "archAudit").attributes.violationCount) == 0
+          message: >-
+            ${{ data.latest("determinism", "archAudit").attributes.violationCount }} determinism violations in adored
   - name: tests
     steps:
       - name: coverage
         task:
           type: model_method
-          modelIdOrName: adored-tests
-          methodName: coverage
+          modelIdOrName: verify
+          methodName: runCoverage
       - name: coverage-ok
         dependsOn:
           - step: coverage
@@ -69,10 +85,10 @@ jobs:
         task:
           type: assert
           expr: >-
-            data.latest("adored-tests", "coverage-total").attributes.testsPassed == true
-            && data.latest("adored-tests", "coverage-total").attributes.belowFloor == false
+            data.latest("verify", "coverage").attributes.passed == true
+            && data.latest("verify", "coverage").attributes.belowFloor == false
           message: >-
-            Unit tests failed or line coverage ${{ data.latest("adored-tests", "coverage-total").attributes.lines.pct }}% is under the floor
+            Unit tests failed or line coverage ${{ data.latest("verify", "coverage").attributes.lines.pct }}% is under the floor
       - name: e2e
         dependsOn:
           - step: coverage-ok
@@ -80,8 +96,10 @@ jobs:
               type: succeeded
         task:
           type: model_method
-          modelIdOrName: adored-tests
-          methodName: e2e
+          modelIdOrName: verify
+          methodName: runGate
+          inputs:
+            gate: e2e-tablet
       - name: e2e-green
         dependsOn:
           - step: e2e
@@ -89,8 +107,6 @@ jobs:
               type: succeeded
         task:
           type: assert
-          expr: >-
-            data.latest("adored-tests", "e2e-latest").attributes.exitCode == 0
-            && int(data.latest("adored-tests", "e2e-latest").attributes.failed) == 0
+          expr: data.latest("verify", "e2e-tablet").attributes.passed == true
           message: >-
-            ${{ data.latest("adored-tests", "e2e-latest").attributes.failed }} Playwright failures
+            Playwright e2e-tablet failed (exit ${{ data.latest("verify", "e2e-tablet").attributes.exitCode }})

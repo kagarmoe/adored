@@ -1,0 +1,22 @@
+type: "@kagarmoe/harness-guard/determinism"
+typeVersion: 2026.12.11.1
+id: f36fbf15-05c8-4ec5-bf0d-9c298f839b20
+name: determinism
+version: 1
+tags: {}
+globalArguments:
+  instructionFiles: ["CLAUDE.md", "AGENTS.md"]
+  featureMapPath: feature-map.json
+  noInlineComments: false
+  archRules:
+    - id: no-client-server-import
+      description: UI components must not import directly from src/server
+      includeGlobs: ["src/components/**/*.ts", "src/components/**/*.tsx"]
+      pattern: "from\\s+[\"'](@/server|\\.\\.?/.*server/)"
+      fixHint: Call a route handler or server controller instead of importing src/server in UI components.
+    - id: no-console-log-in-server
+      description: Server code should use structured logging instead of console.log
+      includeGlobs: ["src/server/**/*.ts"]
+      pattern: "\\bconsole\\.log\\("
+      fixHint: Replace console.log with the server logger or remove debug logging.
+methods: {}

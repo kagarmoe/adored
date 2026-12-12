@@ -54,6 +54,6 @@ jobs:
               type: succeeded
         task:
           type: model_method
-          modelIdOrName: adored-links
-          methodName: crawl
+          modelIdOrName: verify
+          methodName: verifyRuntime
 version: 1
