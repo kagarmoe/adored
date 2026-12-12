@@ -4,29 +4,105 @@
   "title": "Design System: PurseInator",
   "extensions": {
     "colorMeta": {
-      "primary": { "role": "primary", "displayName": "Teal (action anchor)", "canonical": "#004a67", "tonalRamp": ["#013a51", "#004a67", "#3c7e96", "#79afe0", "#98cedd", "#cae4e1"] },
-      "accent-cornflower": { "role": "accent", "displayName": "Cornflower (content)", "canonical": "#79afe0", "tonalRamp": ["#3c7e96", "#79afe0", "#98cedd", "#cae4e1"] },
-      "spark": { "role": "secondary", "displayName": "Citron (lone spark)", "canonical": "#c9bf29", "tonalRamp": ["#7e5616", "#c9bf29", "#e6dd6a"] },
-      "decor": { "role": "accent", "displayName": "Soft mauve (decoration)", "canonical": "#d9c7d1", "tonalRamp": ["#a98ea0", "#d9c7d1", "#efe1ea"] },
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#16242b", "tonalRamp": ["#16242b", "#5b6b73", "#9fb3bc", "#eceff1", "#ffffff"] },
-      "ground": { "role": "neutral", "displayName": "Ground (neutral white / deep dark)", "canonical": "#ffffff", "tonalRamp": ["#081016", "#14202a", "#eceff1", "#ffffff"] }
+      "primary": {
+        "role": "primary",
+        "displayName": "Teal (action anchor)",
+        "canonical": "#004a67",
+        "tonalRamp": [
+          "#013a51",
+          "#004a67",
+          "#3c7e96",
+          "#79afe0",
+          "#98cedd",
+          "#cae4e1"
+        ]
+      },
+      "accent-cornflower": {
+        "role": "accent",
+        "displayName": "Cornflower (content)",
+        "canonical": "#79afe0",
+        "tonalRamp": ["#3c7e96", "#79afe0", "#98cedd", "#cae4e1"]
+      },
+      "spark": {
+        "role": "secondary",
+        "displayName": "Citron (lone spark)",
+        "canonical": "#c9bf29",
+        "tonalRamp": ["#7e5616", "#c9bf29", "#e6dd6a"]
+      },
+      "decor": {
+        "role": "accent",
+        "displayName": "Soft mauve (decoration)",
+        "canonical": "#d9c7d1",
+        "tonalRamp": ["#a98ea0", "#d9c7d1", "#efe1ea"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#16242b",
+        "tonalRamp": ["#16242b", "#5b6b73", "#9fb3bc", "#eceff1", "#ffffff"]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground (neutral white / deep dark)",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#081016", "#14202a", "#eceff1", "#ffffff"]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display (Playfair Display)", "purpose": "The decision question, collection names, the item under decision. Display sizes only." },
-      "headline": { "displayName": "Headline (Playfair Display)", "purpose": "Section headings. Neutral ink, never coloured." },
-      "title": { "displayName": "Title (Inter)", "purpose": "Card titles, list-row leads, dialog titles." },
-      "body": { "displayName": "Body (Inter)", "purpose": "All prose and descriptions. Measure capped ~68ch." },
-      "label": { "displayName": "Label (Inter)", "purpose": "Buttons, field labels, badges, metadata." }
+      "display": {
+        "displayName": "Display (Playfair Display)",
+        "purpose": "The decision question, collection names, the item under decision. Display sizes only."
+      },
+      "headline": {
+        "displayName": "Headline (Playfair Display)",
+        "purpose": "Section headings. Neutral ink, never coloured."
+      },
+      "title": {
+        "displayName": "Title (Inter)",
+        "purpose": "Card titles, list-row leads, dialog titles."
+      },
+      "body": {
+        "displayName": "Body (Inter)",
+        "purpose": "All prose and descriptions. Measure capped ~68ch."
+      },
+      "label": {
+        "displayName": "Label (Inter)",
+        "purpose": "Buttons, field labels, badges, metadata."
+      }
     },
     "shadows": [
-      { "name": "lift", "value": "0 1px 2px oklch(0.4 0.05 230 / 0.05), 0 6px 18px oklch(0.4 0.05 230 / 0.08)", "purpose": "Resting interactive cards on white; soft, cool. Dark theme uses a hairline + glow instead." },
-      { "name": "raised", "value": "0 10px 28px oklch(0.4 0.05 230 / 0.12), 0 20px 48px oklch(0.4 0.05 230 / 0.12)", "purpose": "Dialogs, popovers, the active card mid-decision." },
-      { "name": "float", "value": "0 16px 40px oklch(0.4 0.05 230 / 0.16)", "purpose": "Highest layer; used sparingly." }
+      {
+        "name": "lift",
+        "value": "0 1px 2px oklch(0.4 0.05 230 / 0.05), 0 6px 18px oklch(0.4 0.05 230 / 0.08)",
+        "purpose": "Resting interactive cards on white; soft, cool. Dark theme uses a hairline + glow instead."
+      },
+      {
+        "name": "raised",
+        "value": "0 10px 28px oklch(0.4 0.05 230 / 0.12), 0 20px 48px oklch(0.4 0.05 230 / 0.12)",
+        "purpose": "Dialogs, popovers, the active card mid-decision."
+      },
+      {
+        "name": "float",
+        "value": "0 16px 40px oklch(0.4 0.05 230 / 0.16)",
+        "purpose": "Highest layer; used sparingly."
+      }
     ],
     "motion": [
-      { "name": "ease-gentle", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Default ease-out for state transitions." },
-      { "name": "duration-state", "value": "180ms", "purpose": "Most state changes (hover, selection, focus)." },
-      { "name": "duration-reveal", "value": "240ms", "purpose": "Entrances and reveals; the ceiling for in-flow motion." }
+      {
+        "name": "ease-gentle",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default ease-out for state transitions."
+      },
+      {
+        "name": "duration-state",
+        "value": "180ms",
+        "purpose": "Most state changes (hover, selection, focus)."
+      },
+      {
+        "name": "duration-reveal",
+        "value": "240ms",
+        "purpose": "Entrances and reveals; the ceiling for in-flow motion."
+      }
     ],
     "breakpoints": [
       { "name": "tablet", "value": "768px" },
@@ -94,12 +170,36 @@
       "Surfaces lift by soft cool shadow + a hairline (light) or a hairline + glow (dark); gentle 150-250ms motion."
     ],
     "rules": [
-      { "name": "Brand never speaks Danger", "body": "Safety-coded hues (red, amber, yellow, green) are reserved for their conventional meanings (ANSI Z535 / learned UX). The expressive palette never poaches them, and they are never decorative. Red appears only on genuinely destructive, irreversible actions.", "section": "colors" },
-      { "name": "One Spark", "body": "Citron is the only bright accent and appears rarely; warmth otherwise comes from the soft mauve and gentle copy. Nothing else competes with it.", "section": "colors" },
-      { "name": "Colour is never the sole signal", "body": "Buckets and states pair hue with a label, icon, or position — never hue alone. The Love/Like/Maybe/Onward tier ramp reads as ordered even in greyscale.", "section": "colors" },
-      { "name": "Display-for-soul, Sans-for-sense", "body": "Playfair Display appears only where feeling belongs — names, headings, the item being decided — and only at display sizes. Every functional or repeated string is Inter. Playfair in a UI label is a bug.", "section": "typography" },
-      { "name": "Headings are neutral ink", "body": "Teal is reserved for actions; a coloured heading is a bug in both themes.", "section": "typography" },
-      { "name": "Lift, don't warm", "body": "Light surfaces lift by a soft cool shadow + a hairline; dark surfaces by a hairline + a gentle glow. No warm tint, no hard black drop shadow.", "section": "elevation" }
+      {
+        "name": "Brand never speaks Danger",
+        "body": "Safety-coded hues (red, amber, yellow, green) are reserved for their conventional meanings (ANSI Z535 / learned UX). The expressive palette never poaches them, and they are never decorative. Red appears only on genuinely destructive, irreversible actions.",
+        "section": "colors"
+      },
+      {
+        "name": "One Spark",
+        "body": "Citron is the only bright accent and appears rarely; warmth otherwise comes from the soft mauve and gentle copy. Nothing else competes with it.",
+        "section": "colors"
+      },
+      {
+        "name": "Colour is never the sole signal",
+        "body": "Buckets and states pair hue with a label, icon, or position — never hue alone. The Love/Like/Maybe/Onward tier ramp reads as ordered even in greyscale.",
+        "section": "colors"
+      },
+      {
+        "name": "Display-for-soul, Sans-for-sense",
+        "body": "Playfair Display appears only where feeling belongs — names, headings, the item being decided — and only at display sizes. Every functional or repeated string is Inter. Playfair in a UI label is a bug.",
+        "section": "typography"
+      },
+      {
+        "name": "Headings are neutral ink",
+        "body": "Teal is reserved for actions; a coloured heading is a bug in both themes.",
+        "section": "typography"
+      },
+      {
+        "name": "Lift, don't warm",
+        "body": "Light surfaces lift by a soft cool shadow + a hairline; dark surfaces by a hairline + a gentle glow. No warm tint, no hard black drop shadow.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do frame the work as affirmation — 'which do you love more?' — not as culling. Letting go is honoured quietly, never the headline.",
