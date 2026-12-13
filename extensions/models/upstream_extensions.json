@@ -49,6 +49,7 @@
     "version": "2026.12.09.1",
     "pulledAt": "2026-12-10T08:04:32.172Z",
     "files": [
+      ".agents/skills/stagecraft",
       ".claude/skills/stagecraft",
       ".swamp/pulled-extensions/@swamp/stagecraft/apps/studio/app.yaml",
       ".swamp/pulled-extensions/@swamp/stagecraft/apps/studio/bun.lock",
