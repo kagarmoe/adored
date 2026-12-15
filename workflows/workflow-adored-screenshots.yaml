@@ -1,0 +1,37 @@
+id: 4c034cb9-56cc-4e07-844e-8b3abd5c0f00
+name: adored-screenshots
+description: >-
+  Capture light/dark tablet and phone screenshots for adorned UI changes into pr-screenshots/.
+tags:
+  purpose: screenshots
+inputs:
+  properties:
+    shots:
+      type: string
+      default: ""
+      description: >-
+        Optional comma-separated surface names to capture (passed as SHOTS).
+        Empty captures every configured surface.
+jobs:
+  - name: capture
+    steps:
+      - name: capture
+        task:
+          type: model_method
+          modelIdOrName: browser-screenshots
+          methodName: capture
+          inputs:
+            filter: ${{ inputs.shots }}
+      - name: captured
+        dependsOn:
+          - step: capture
+            condition:
+              type: succeeded
+        task:
+          type: assert
+          expr: >-
+            data.latest("browser-screenshots", "capture").attributes.ok == true
+            && size(data.latest("browser-screenshots", "capture").attributes.images) > 0
+          message: >-
+            screenshot capture failed or produced no images in ${{ data.latest("browser-screenshots", "capture").attributes.outputDir }}
+version: 1
