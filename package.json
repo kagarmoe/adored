@@ -35,7 +35,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.3.0",
     "@vercel/speed-insights": "^2.0.0",
-    "better-auth": "^1.6.23",
+    "better-auth": "^1.7.16",
     "class-variance-authority": "^0.7.0",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
