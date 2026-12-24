@@ -122,7 +122,7 @@ Route-level analytics capture has been removed from the API surface; this does n
 ### item photos
 | Method | Path | Access |
 |---|---|---|
-| POST | `/api/collections/[id]/items/[itemId]/photos` | curator (`photos:write`) |
+| POST | `/api/collections/[id]/items/[itemId]/photos` | curator (`photos:write`; JPEG/PNG/GIF/WebP, ≤ 4.5 MB) |
 | GET | `…/photos/[photoId]` | curator (`items:read`) |
 | DELETE | `…/photos/[photoId]` | curator (`photos:write`) |
 | PATCH | `…/photos/[photoId]` | curator (`photos:write`) |

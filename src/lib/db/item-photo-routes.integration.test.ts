@@ -185,6 +185,18 @@ describeDb("item-photo routes (route -> repo -> DB)", () => {
       expect(mockPut).not.toHaveBeenCalled();
     });
 
+    it("400s an SVG upload (image/svg+xml) — stored-XSS guard", async () => {
+      const { collectionId, itemAId } = await seedFullCollection(ownerId);
+      mockGetSession.mockResolvedValue({ user: { id: ownerId } });
+
+      const res = await uploadPhoto(
+        uploadReq(imageFile("xss.svg", "image/svg+xml")) as any,
+        itemCtx(collectionId, itemAId),
+      );
+      expect(res.status).toBe(400);
+      expect(mockPut).not.toHaveBeenCalled();
+    });
+
     it("201s for the owner: puts once and creates a real photo row", async () => {
       const { collectionId, itemAId } = await seedFullCollection(ownerId);
       mockGetSession.mockResolvedValue({ user: { id: ownerId } });

@@ -6,7 +6,7 @@ import { ItemController } from "@/server/api/items";
 import { requireApiCapability } from "@/server/dal/collection-access";
 import { generateId } from "@/lib/id";
 import { put } from "@vercel/blob";
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_ERROR } from "@/lib/uploads";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_ERROR, POOL_ALLOWED_CONTENT_TYPES } from "@/lib/uploads";
 import { errorResponse } from "@/server/api/http-errors";
 
 export const MAX_SERVER_UPLOAD_BYTES = MAX_UPLOAD_BYTES;
@@ -39,8 +39,8 @@ export async function POST(
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    if (!file.type.startsWith("image/")) {
-      return NextResponse.json({ error: "File must be an image" }, { status: 400 });
+    if (!(POOL_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+      return NextResponse.json({ error: "File must be a supported raster image (JPEG, PNG, GIF, or WebP)" }, { status: 400 });
     }
 
     if (file.size > MAX_SERVER_UPLOAD_BYTES) {
