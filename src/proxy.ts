@@ -17,6 +17,9 @@ export default function proxy(request: NextRequest) {
   if (isRequestAuthorized(request.nextUrl.pathname, hasCookie)) {
     return NextResponse.next();
   }
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const loginUrl = new URL("/login", request.url);
   loginUrl.searchParams.set("callbackUrl", request.nextUrl.pathname);
   return NextResponse.redirect(loginUrl);

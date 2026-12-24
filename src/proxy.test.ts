@@ -41,7 +41,8 @@ describe("optimistic auth middleware", () => {
   it("does NOT exempt a forged path that merely contains the upload segment", async () => {
     getSessionCookie.mockReturnValue(null);
     const res = await run("/api/collections/col_1/pool/upload/extra");
-    expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    expect(res.status).toBe(401);
+    expect(res.headers.get("location")).toBeNull();
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" });
   });
 });
