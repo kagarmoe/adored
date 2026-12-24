@@ -5,6 +5,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { PoolPhotoGrid } from "./PoolPhotoGrid";
 
+const mockRefresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+
 const PHOTOS = [
   { id: "p1", filename: "one.jpg" },
   { id: "p2", filename: "two.jpg" },
@@ -19,6 +24,7 @@ function tile(which: "one" | "two" | "three") {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
+  mockRefresh.mockReset();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -56,6 +62,27 @@ describe("PoolPhotoGrid selection + grouping", () => {
     await user.click(screen.getByRole("button", { name: /clear/i }));
     expect(screen.queryByRole("button", { name: /group into an item/i })).not.toBeInTheDocument();
     expect(tile("one")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("resynchronizes pool and drops stale selections when photos prop updates", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PoolPhotoGrid collectionId="c1" photos={PHOTOS} />);
+    await user.click(tile("one"));
+    await user.click(tile("two"));
+    expect(screen.getByText(/2 selected/i)).toBeInTheDocument();
+
+    rerender(
+      <PoolPhotoGrid
+        collectionId="c1"
+        photos={[
+          { id: "p2", filename: "two.jpg" },
+          { id: "p4", filename: "four.jpg" },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /one/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /four/i })).toBeInTheDocument();
+    expect(screen.getByText(/1 selected/i)).toBeInTheDocument();
   });
 
   it("on success: posts ordered ids, removes the tiles, clears, and confirms with a link to the item", async () => {

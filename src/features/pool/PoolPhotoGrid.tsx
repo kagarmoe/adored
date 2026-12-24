@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getPoolPhotoAssetUrl, PHOTO_WIDTH } from "@/lib/photos";
 import type { Photo } from "@/types";
 import { PoolActionBar, type MoveDestination, type MoveTarget } from "./PoolActionBar";
@@ -33,11 +34,20 @@ export function PoolPhotoGrid({
   photos: PoolPhoto[];
   targets?: MoveTarget[];
 }) {
+  const router = useRouter();
+  const [prevPhotos, setPrevPhotos] = useState<PoolPhoto[]>(photos);
   const [pool, setPool] = useState<PoolPhoto[]>(photos);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  if (prevPhotos !== photos) {
+    setPrevPhotos(photos);
+    setPool(photos);
+    const present = new Set(photos.map((p) => p.id));
+    setSelected((prev) => prev.filter((id) => present.has(id)));
+  }
 
   useEffect(() => {
     if (!notice || notice.href) return;
@@ -77,6 +87,7 @@ export function PoolPhotoGrid({
       const grouped = new Set(selected);
       setPool((prev) => prev.filter((p) => !grouped.has(p.id)));
       setSelected([]);
+      router.refresh();
       if (mode === "each") {
         const data = (await res.json()) as { count: number };
         setNotice({
@@ -123,6 +134,7 @@ export function PoolPhotoGrid({
       const moved = new Set(selected);
       setPool((prev) => prev.filter((p) => !moved.has(p.id)));
       setSelected([]);
+      router.refresh();
       const base = dest.type === "new" ? "Now their own item" : "Moved";
       const href = data.number != null ? `/collections/${collectionId}/items/${data.number}` : undefined;
       setNotice({ text: href ? `${base} — take a look.` : `${base}.`, href });
