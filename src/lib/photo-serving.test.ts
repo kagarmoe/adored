@@ -4,13 +4,19 @@ import path from "node:path";
 import sharp from "sharp";
 
 vi.mock("@vercel/blob", () => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => void task(),
+}));
 import { get, put } from "@vercel/blob";
 import {
   servePhotoFile,
+  prepareVariants,
   readStreamCapped,
   RESIZE_WIDTHS,
   RESIZE_MAX_SOURCE_BYTES,
 } from "./photo-serving";
+import { PHOTO_WIDTH } from "./photos";
 
 const mockGet = get as unknown as ReturnType<typeof vi.fn>;
 const mockPut = put as unknown as ReturnType<typeof vi.fn>;
@@ -310,7 +316,7 @@ describe("servePhotoFile — persisted variant cache", () => {
     expect(meta.width).toBeLessThanOrEqual(320);
     expect(mockPut).toHaveBeenCalledTimes(1);
     const [pathArg, , opts] = mockPut.mock.calls[0];
-    expect(pathArg).toBe(`variants/c1/p1/w320-v${baseArgs.updatedAt.getTime()}.webp`);
+    expect(pathArg).toBe("variants/c1/p1/w320-r0.webp");
     expect(opts).toMatchObject({ access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "image/webp" });
   });
 
@@ -351,11 +357,44 @@ describe("servePhotoFile — persisted variant cache", () => {
     expect(meta.format).toBe("webp");
   });
 
-  it("version busts the variant pathname (rotation/edit → new key)", async () => {
+  it("rotation makes a new variant; an edit that leaves the pixels alone reuses the stored one", async () => {
     mockBlob(cc0);
     await servePhotoFile(baseArgs, req("?w=320"));
     await servePhotoFile({ ...baseArgs, updatedAt: new Date(baseArgs.updatedAt.getTime() + 1000) }, req("?w=320"));
-    expect(mockPut.mock.calls[0][0]).not.toBe(mockPut.mock.calls[1][0]);
+    await servePhotoFile({ ...baseArgs, rotation: 90 }, req("?w=320"));
+    const [first, metadataEdit, rotated] = mockPut.mock.calls.map((c) => c[0]);
+    expect(metadataEdit).toBe(first);
+    expect(rotated).not.toBe(first);
+  });
+
+  it("answers without waiting for the variant write (regression: a retrying put hung the image)", async () => {
+    mockBlob(cc0);
+    mockPut.mockReturnValue(new Promise(() => {}));
+    const res = await servePhotoFile(baseArgs, req("?w=320"));
+    expect(res.status).toBe(200);
+  });
+
+  it("prepareVariants stores what servePhotoFile looks up, so a new photo's first view is a HIT", async () => {
+    mockBlob(cc0);
+    await prepareVariants({ id: "p1", collectionId: "c1", blobKey: baseArgs.blobKey, rotation: 0 });
+    const stored = new Map(mockPut.mock.calls.map((c) => [c[0] as string, c[1] as Buffer]));
+    mockPut.mockClear();
+    mockGet.mockImplementation(async (key: string) => {
+      const bytes = stored.get(key);
+      if (!bytes) throw new Error(`not prepared: ${key}`);
+      return { statusCode: 200, stream: new Response(new Uint8Array(bytes)).body, blob: { contentType: "image/webp", etag: "v", size: bytes.byteLength } };
+    });
+    for (const w of new Set(Object.values(PHOTO_WIDTH))) {
+      expect((await servePhotoFile(baseArgs, req(`?w=${w}`))).status).toBe(200);
+    }
+    expect(mockPut).not.toHaveBeenCalled();
+  });
+
+  it("prepareVariants never throws (an undecodable upload is still accepted)", async () => {
+    mockBlob(Buffer.from("not an image"));
+    await expect(
+      prepareVariants({ id: "p1", collectionId: "c1", blobKey: baseArgs.blobKey, rotation: 0 }),
+    ).resolves.toBeUndefined();
   });
 
   it("passthrough (no ?w=) never touches the variant store", async () => {

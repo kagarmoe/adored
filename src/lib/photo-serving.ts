@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { get, put } from "@vercel/blob";
 import sharp from "sharp";
-import { getBlobAccess } from "@/lib/photos";
+import { getBlobAccess, PHOTO_WIDTH } from "@/lib/photos";
 import { variantPath } from "@/lib/photo-variants";
+import type { Photo } from "@/types";
 
 /** Widths a card/grid/hero may request via `?w=`. One per surface; `unoptimized`
  *  precludes srcset, so we pick a single 2x-friendly width per surface. */
@@ -166,7 +167,7 @@ export async function servePhotoFile(
       return webpResponse(rotated, etag);
     }
 
-    const vPath = variantPath(collectionId, photoId, width, updatedAt.getTime());
+    const vPath = variantPath(collectionId, photoId, width, rotation);
     let variant: Awaited<ReturnType<typeof get>> = null;
     try {
       variant = await get(vPath, { access: "private" });
@@ -190,26 +191,56 @@ export async function servePhotoFile(
     if (!buf) {
       return NextResponse.json({ error: "Image too large to process" }, { status: 400 });
     }
-    const out = await sharp(buf, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
-      .rotate()
-      .rotate(rotation)
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer();
-    try {
-      await put(vPath, out, {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "image/webp",
-      });
-    } catch (error) {
-      console.error("variant persist failed (orphaned/none, will re-resize)", { vPath, error });
-    }
+    const out = await renderVariant(buf, rotation, width);
+    after(() => persistVariant(vPath, out));
     return webpResponse(out, etag);
   } catch (error) {
     console.error("servePhotoFile failed", { photoId, width, error });
     return NextResponse.json({ error: "Image processing failed" }, { status: 500 });
+  }
+}
+
+function renderVariant(original: Buffer, rotation: number, width: number): Promise<Buffer> {
+  return sharp(original, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
+    .rotate()
+    .rotate(rotation)
+    .resize({ width, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer();
+}
+
+/** Make every width the UI asks for while nobody is waiting, so a new photo's
+ *  first view is already a variant HIT. Run it in `after()` on upload. Best-effort:
+ *  whatever is missing is still resized on demand by servePhotoFile. */
+export async function prepareVariants(
+  photo: Pick<Photo, "id" | "collectionId" | "blobKey" | "rotation">,
+): Promise<void> {
+  try {
+    const result = await fetchOriginal(photo.blobKey);
+    if (!result || result.statusCode !== 200) return;
+    const original = await readStreamCapped(result.stream, RESIZE_MAX_SOURCE_BYTES);
+    if (!original) return;
+    for (const width of new Set(Object.values(PHOTO_WIDTH))) {
+      const bytes = await renderVariant(original, photo.rotation, width);
+      await persistVariant(variantPath(photo.collectionId, photo.id, width, photo.rotation), bytes);
+    }
+  } catch (error) {
+    console.error("variant preparation failed (will resize on demand)", { photoId: photo.id, error });
+  }
+}
+
+/** Best-effort, and always run after the response: `put` retries a failing store
+ *  with backoff for minutes, which must never hold up a viewer's image. */
+async function persistVariant(path: string, bytes: Buffer): Promise<void> {
+  try {
+    await put(path, bytes, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "image/webp",
+    });
+  } catch (error) {
+    console.error("variant persist failed (orphaned/none, will re-resize)", { path, error });
   }
 }
 

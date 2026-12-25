@@ -1,14 +1,16 @@
 import { list, del } from "@vercel/blob";
 
-/** Deterministic pathname for a persisted resized variant. `version` (a photo's
- *  updatedAt ms) busts the key when the photo changes (e.g. rotation). */
+/** Deterministic pathname for a persisted resized variant. Keyed on everything
+ *  that decides its pixels: a photo's original blob never changes, so that is
+ *  width + rotation. Not `updatedAt` — grouping a photo or changing the hero
+ *  bumps it, which would discard a variant that is still correct. */
 export function variantPath(
   collectionId: string,
   photoId: string,
   width: number,
-  version: number,
+  rotation: number,
 ): string {
-  return `variants/${collectionId}/${photoId}/w${width}-v${version}.webp`;
+  return `variants/${collectionId}/${photoId}/w${width}-r${rotation}.webp`;
 }
 
 /** Prefix covering all of a photo's variants (every width + version), or the
