@@ -13,7 +13,7 @@ Structured reference for an AI agent (or developer) calling the **Adored** HTTP 
   - `requireAuth()` (`src/lib/auth.ts`) — throws `"Unauthorized"`; the handler maps it to **`401`**.
   - `getSession()` + an inline `if (!session?.user) → 401` — same effect, used by the newer routes that then call a DAL guard.
 - **`src/lib/auth.ts` is a read façade over better-auth** — `getSession`/`requireAuth` return the byte-identical `{ user: { id, email, name } }` shape the ~249 call sites and the DAL chokepoint already depend on, so the migration left them untouched. Each call is a fresh per-request DB read (no session cookie-cache), so a display-name edit is reflected on the very next request.
-- **Sign-in:** go through the better-auth handler's Google social + callback flow. There is **no** standalone `/api/auth/signup` route and no supported email/password or magic-link login surface.
+- **Sign-in / Sign-out:** go through the better-auth handler's Google social + callback flow. There is **no** standalone `/api/auth/signup` route and no supported email/password or magic-link login surface. Successful `POST /api/auth/sign-out` responses set `Clear-Site-Data: "cache"` to clear private cached photos on the device.
 - **public** routes need no session: the better-auth handler, `GET /invitations/accept` (token preview), and `shared-results/[token]`. `GET /api/invitations/accept` and the `/invitations/[token]` accept page are also excluded from the `src/proxy.ts` matcher — same rationale as `shared-results`: the 256-bit invitation token is the read capability, so an invite link must render for a signed-out recipient. (**`POST /invitations/accept` now requires a session** — it binds the invite to the caller's account; see its detail.)
 
 ## Authorization model

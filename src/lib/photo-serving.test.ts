@@ -13,6 +13,8 @@ import {
   servePhotoFile,
   prepareVariants,
   readStreamCapped,
+  getPhotoCacheStats,
+  resetPhotoCacheStats,
   RESIZE_WIDTHS,
   RESIZE_MAX_SOURCE_BYTES,
 } from "./photo-serving";
@@ -57,6 +59,7 @@ describe("servePhotoFile", () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockPut.mockReset();
+    resetPhotoCacheStats();
   });
 
   it("serves the original verbatim (no resize) when no width is requested", async () => {
@@ -64,8 +67,7 @@ describe("servePhotoFile", () => {
     const res = await servePhotoFile(baseArgs, req());
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/jpeg");
-    expect(res.headers.get("Cache-Control")).toContain("max-age=300");
-    expect(res.headers.get("Cache-Control")).toContain("must-revalidate");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-cache");
     expect(res.headers.get("ETag")).toBeTruthy();
     const out = Buffer.from(await res.arrayBuffer());
     expect(out.byteLength).toBe(cc0.byteLength);
@@ -85,6 +87,7 @@ describe("servePhotoFile", () => {
     const res = await servePhotoFile(baseArgs, req(`?w=${w}`));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/webp");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
     const out = Buffer.from(await res.arrayBuffer());
     const meta = await sharp(out).metadata();
     expect(meta.format).toBe("webp");
@@ -126,8 +129,53 @@ describe("servePhotoFile", () => {
     mockGet.mockClear();
     const res = await servePhotoFile(baseArgs, req("?w=320", { "if-none-match": etag }));
     expect(res.status).toBe(304);
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
+    expect(res.headers.get("ETag")).toBe(etag);
     expect(await res.text()).toBe("");
     expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it("returns 304 for full-size photo without fetching the blob and sends private, no-cache", async () => {
+    mockBlob(cc0);
+    const first = await servePhotoFile(baseArgs, req());
+    const etag = first.headers.get("ETag")!;
+    mockGet.mockClear();
+    const res = await servePhotoFile(baseArgs, req("", { "if-none-match": etag }));
+    expect(res.status).toBe(304);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-cache");
+    expect(res.headers.get("ETag")).toBe(etag);
+    expect(await res.text()).toBe("");
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it("tracks and logs repeat-view 304 and variant hit rates", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      mockBlob(cc0);
+      const first = await servePhotoFile(baseArgs, req());
+      const etag = first.headers.get("ETag")!;
+      await servePhotoFile(baseArgs, req("", { "if-none-match": etag }));
+
+      const stats = getPhotoCacheStats();
+      expect(stats.total).toBe(2);
+      expect(stats.origServed).toBe(1);
+      expect(stats.notModified304).toBe(1);
+      expect(stats.repeatHitRate304).toBe(0.5);
+      expect(infoSpy).toHaveBeenLastCalledWith(
+        "photo-serve",
+        expect.objectContaining({
+          photoId: "p1",
+          kind: "full",
+          width: "orig",
+          outcome: "304",
+          total: 2,
+          notModified304: 1,
+          repeatHitRate304: 0.5,
+        }),
+      );
+    } finally {
+      infoSpy.mockRestore();
+    }
   });
 
   it("changes the ETag when updatedAt changes (cache-bust on mutation)", async () => {
