@@ -8,9 +8,9 @@ const mockList = list as unknown as ReturnType<typeof vi.fn>;
 const mockDel = del as unknown as ReturnType<typeof vi.fn>;
 
 describe("variant key helpers", () => {
-  it("builds a deterministic variant pathname (collection/photo/width-version.webp)", () => {
-    expect(variantPath("c1", "p1", 640, 1700000000000)).toBe(
-      "variants/c1/p1/w640-v1700000000000.webp",
+  it("builds a deterministic variant pathname (collection/photo/width-rotation.webp)", () => {
+    expect(variantPath("c1", "p1", 640, 90)).toBe(
+      "variants/c1/p1/w640-r90.webp",
     );
   });
 
