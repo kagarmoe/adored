@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 
-const { mockGetSession, mockGetDb, mockRequireApiCapability, mockHandleUpload, mockRecordPooled } =
+const { mockGetSession, mockGetDb, mockRequireApiCapability, mockHandleUpload, mockRecordPooled, mockPrepareVariants } =
   vi.hoisted(() => ({
     mockGetSession: vi.fn(),
     mockGetDb: vi.fn(),
     mockRequireApiCapability: vi.fn(),
     mockHandleUpload: vi.fn(),
     mockRecordPooled: vi.fn(),
+    mockPrepareVariants: vi.fn(),
   }));
 
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => void task(),
+}));
+vi.mock("@/lib/photo-serving", () => ({ prepareVariants: mockPrepareVariants }));
 vi.mock("@/lib/auth", () => ({ getSession: mockGetSession }));
 vi.mock("@/lib/db", () => ({ getDb: mockGetDb }));
 vi.mock("@/server/dal/collection-access", () => ({
@@ -92,7 +98,9 @@ describe("POST /api/collections/[id]/pool/upload", () => {
     expect(JSON.parse(body.token.tokenPayload)).toEqual({ collectionId: "c1", uploadedBy: "u1" });
   });
 
-  it("the Blob callback records the pooled row with the blob pathname as its filename", async () => {
+  it("the Blob callback records the pooled row with the blob pathname as its filename, then prepares its variants", async () => {
+    const photo = { id: "p1" };
+    mockRecordPooled.mockResolvedValue(photo);
     mockHandleUpload.mockImplementation(async (opts: any) => {
       await opts.onUploadCompleted({
         blob: { url: "https://blob/photos/x-abc.jpg", pathname: "photos/x-abc.jpg", contentType: "image/jpeg" },
@@ -105,5 +113,6 @@ describe("POST /api/collections/[id]/pool/upload", () => {
     expect(mockRecordPooled).toHaveBeenCalledWith(
       expect.objectContaining({ filename: "photos/x-abc.jpg", blobKey: "https://blob/photos/x-abc.jpg" }),
     );
+    expect(mockPrepareVariants).toHaveBeenCalledWith(photo);
   });
 });

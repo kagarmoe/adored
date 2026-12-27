@@ -134,7 +134,7 @@ A full-featured web application for managing collections and sorting items throu
 **Photos:**
 - Storage is Vercel Blob — set `BLOB_READ_WRITE_TOKEN` to enable uploads
 - With no Blob token in dev, a fallback serves committed seed/demo images from `public/onboarding/` (see `src/lib/photo-serving.ts`); real uploads require the token
-- Images are resized on demand and re-encoded to WebP via `sharp`
+- Images are resized after upload (on demand if a size is missing) and re-encoded to WebP via `sharp`
 
 **Invitations:**
 - Create collection → Members tab → Invite by email
@@ -268,7 +268,7 @@ The app is optimized for Vercel with native integrations:
 - **Validation:** Zod
 - **Testing:** Vitest (unit + DB integration) + Playwright (e2e, with axe-core a11y)
 - **Blob Storage:** Vercel Blob
-- **Image Processing:** sharp (on-demand resize → WebP)
+- **Image Processing:** sharp (resize after upload, on-demand fallback → WebP)
 - **Email:** Resend (transactional)
 - **Analytics & Observability:** Vercel Analytics + Speed Insights; structured server logs for DB errors/slow ops
 - **ID Generation:** ULID

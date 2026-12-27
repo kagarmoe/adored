@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { get, put } from "@vercel/blob";
 import sharp from "sharp";
-import { getBlobAccess } from "@/lib/photos";
+import { getBlobAccess, PHOTO_WIDTH } from "@/lib/photos";
 import { variantPath } from "@/lib/photo-variants";
+import type { Photo } from "@/types";
 
 /** Widths a card/grid/hero may request via `?w=`. One per surface; `unoptimized`
  *  precludes srcset, so we pick a single 2x-friendly width per surface. */
@@ -17,9 +18,76 @@ export const RESIZE_MAX_SOURCE_BYTES = 25_000_000;
  *  RESIZE_MAX_SOURCE_BYTES byte ceiling is the primary OOM guard; this is the
  *  secondary one. (Was 24 MP, which wrongly rejected real >24 MP phone photos.) */
 const LIMIT_INPUT_PIXELS = 100_000_000;
-/** Cache 5 min then revalidate — keeps the byte-savings while re-running authz
- *  every 5 min (not `immutable`: these are private images on shared tablets). */
-const CACHE_CONTROL = "private, max-age=300, must-revalidate";
+const FULL_SIZE_CACHE_CONTROL = "private, no-cache";
+const THUMBNAIL_CACHE_CONTROL = "private, max-age=604800";
+
+function cacheControlFor(width: number | null): string {
+  return width === null ? FULL_SIZE_CACHE_CONTROL : THUMBNAIL_CACHE_CONTROL;
+}
+
+type PhotoServeOutcome = "304" | "variant-hit" | "variant-miss" | "orig";
+
+interface PhotoCacheStats {
+  total: number;
+  notModified304: number;
+  variantHits: number;
+  variantMisses: number;
+  origServed: number;
+}
+
+const photoCacheStats: PhotoCacheStats = {
+  total: 0,
+  notModified304: 0,
+  variantHits: 0,
+  variantMisses: 0,
+  origServed: 0,
+};
+
+export function getPhotoCacheStats(): PhotoCacheStats & {
+  repeatHitRate304: number;
+  variantHitRate: number;
+} {
+  const variantTotal = photoCacheStats.variantHits + photoCacheStats.variantMisses;
+  return {
+    ...photoCacheStats,
+    repeatHitRate304: photoCacheStats.total > 0 ? photoCacheStats.notModified304 / photoCacheStats.total : 0,
+    variantHitRate: variantTotal > 0 ? photoCacheStats.variantHits / variantTotal : 0,
+  };
+}
+
+export function resetPhotoCacheStats(): void {
+  photoCacheStats.total = 0;
+  photoCacheStats.notModified304 = 0;
+  photoCacheStats.variantHits = 0;
+  photoCacheStats.variantMisses = 0;
+  photoCacheStats.origServed = 0;
+}
+
+function recordPhotoServe(
+  photoId: string,
+  width: number | null,
+  outcome: PhotoServeOutcome,
+  startedAtMs: number,
+): void {
+  photoCacheStats.total += 1;
+  if (outcome === "304") photoCacheStats.notModified304 += 1;
+  else if (outcome === "variant-hit") photoCacheStats.variantHits += 1;
+  else if (outcome === "variant-miss") photoCacheStats.variantMisses += 1;
+  else photoCacheStats.origServed += 1;
+
+  const snapshot = getPhotoCacheStats();
+  console.info("photo-serve", {
+    photoId,
+    kind: width === null ? "full" : "thumbnail",
+    width: width ?? "orig",
+    outcome,
+    durationMs: Math.round((performance.now() - startedAtMs) * 100) / 100,
+    total: snapshot.total,
+    notModified304: snapshot.notModified304,
+    repeatHitRate304: Number(snapshot.repeatHitRate304.toFixed(4)),
+    variantHitRate: Number(snapshot.variantHitRate.toFixed(4)),
+  });
+}
 
 interface ServeArgs {
   blobKey: string;
@@ -121,6 +189,7 @@ export async function servePhotoFile(
   { blobKey, mimeType, photoId, collectionId, updatedAt, rotation }: ServeArgs,
   request: Request,
 ): Promise<NextResponse> {
+  const startedAtMs = performance.now();
   const wParam = new URL(request.url).searchParams.get("w");
   let width: number | null = null;
   if (wParam !== null) {
@@ -131,11 +200,13 @@ export async function servePhotoFile(
     width = n;
   }
 
+  const cacheControl = cacheControlFor(width);
   const etag = variantEtag(photoId, width ?? "orig", updatedAt);
   if (request.headers.get("if-none-match") === etag) {
+    recordPhotoServe(photoId, width, "304", startedAtMs);
     return new NextResponse(null, {
       status: 304,
-      headers: { ETag: etag, "Cache-Control": CACHE_CONTROL },
+      headers: { ETag: etag, "Cache-Control": cacheControl },
     });
   }
 
@@ -146,10 +217,11 @@ export async function servePhotoFile(
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
       if (rotation === 0) {
+        recordPhotoServe(photoId, width, "orig", startedAtMs);
         return new NextResponse(result.stream, {
           headers: {
             "Content-Type": result.blob.contentType || mimeType,
-            "Cache-Control": CACHE_CONTROL,
+            "Cache-Control": cacheControl,
             ETag: etag,
           },
         });
@@ -163,10 +235,11 @@ export async function servePhotoFile(
         .rotate(rotation)
         .webp({ quality: 80 })
         .toBuffer();
-      return webpResponse(rotated, etag);
+      recordPhotoServe(photoId, width, "orig", startedAtMs);
+      return webpResponse(rotated, etag, cacheControl);
     }
 
-    const vPath = variantPath(collectionId, photoId, width, updatedAt.getTime());
+    const vPath = variantPath(collectionId, photoId, width, rotation);
     let variant: Awaited<ReturnType<typeof get>> = null;
     try {
       variant = await get(vPath, { access: "private" });
@@ -174,8 +247,9 @@ export async function servePhotoFile(
       variant = null;
     }
     if (variant && variant.statusCode === 200) {
+      recordPhotoServe(photoId, width, "variant-hit", startedAtMs);
       return new NextResponse(variant.stream, {
-        headers: { "Content-Type": "image/webp", "Cache-Control": CACHE_CONTROL, ETag: etag },
+        headers: { "Content-Type": "image/webp", "Cache-Control": cacheControl, ETag: etag },
       });
     }
 
@@ -190,31 +264,62 @@ export async function servePhotoFile(
     if (!buf) {
       return NextResponse.json({ error: "Image too large to process" }, { status: 400 });
     }
-    const out = await sharp(buf, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
-      .rotate()
-      .rotate(rotation)
-      .resize({ width, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer();
-    try {
-      await put(vPath, out, {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "image/webp",
-      });
-    } catch (error) {
-      console.error("variant persist failed (orphaned/none, will re-resize)", { vPath, error });
-    }
-    return webpResponse(out, etag);
+    const out = await renderVariant(buf, rotation, width);
+    after(() => persistVariant(vPath, out));
+    recordPhotoServe(photoId, width, "variant-miss", startedAtMs);
+    return webpResponse(out, etag, cacheControl);
   } catch (error) {
     console.error("servePhotoFile failed", { photoId, width, error });
     return NextResponse.json({ error: "Image processing failed" }, { status: 500 });
   }
 }
 
-function webpResponse(bytes: Buffer, etag: string): NextResponse {
+function renderVariant(original: Buffer, rotation: number, width: number): Promise<Buffer> {
+  return sharp(original, { limitInputPixels: LIMIT_INPUT_PIXELS, failOn: "truncated" })
+    .rotate()
+    .rotate(rotation)
+    .resize({ width, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer();
+}
+
+/** Make every width the UI asks for while nobody is waiting, so a new photo's
+ *  first view is already a variant HIT. Run it in `after()` on upload. Best-effort:
+ *  whatever is missing is still resized on demand by servePhotoFile. */
+export async function prepareVariants(
+  photo: Pick<Photo, "id" | "collectionId" | "blobKey" | "rotation">,
+): Promise<void> {
+  try {
+    const result = await fetchOriginal(photo.blobKey);
+    if (!result || result.statusCode !== 200) return;
+    const original = await readStreamCapped(result.stream, RESIZE_MAX_SOURCE_BYTES);
+    if (!original) return;
+    for (const width of new Set(Object.values(PHOTO_WIDTH))) {
+      const bytes = await renderVariant(original, photo.rotation, width);
+      await persistVariant(variantPath(photo.collectionId, photo.id, width, photo.rotation), bytes);
+    }
+  } catch (error) {
+    console.error("variant preparation failed (will resize on demand)", { photoId: photo.id, error });
+  }
+}
+
+/** Best-effort, and always run after the response: `put` retries a failing store
+ *  with backoff for minutes, which must never hold up a viewer's image. */
+async function persistVariant(path: string, bytes: Buffer): Promise<void> {
+  try {
+    await put(path, bytes, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "image/webp",
+    });
+  } catch (error) {
+    console.error("variant persist failed (orphaned/none, will re-resize)", { path, error });
+  }
+}
+
+function webpResponse(bytes: Buffer, etag: string, cacheControl: string): NextResponse {
   return new NextResponse(new Uint8Array(bytes), {
-    headers: { "Content-Type": "image/webp", "Cache-Control": CACHE_CONTROL, ETag: etag },
+    headers: { "Content-Type": "image/webp", "Cache-Control": cacheControl, ETag: etag },
   });
 }

@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PhotoController } from "@/server/api/photos";
+import { prepareVariants } from "@/lib/photo-serving";
 import { ItemController } from "@/server/api/items";
 import { requireApiCapability } from "@/server/dal/collection-access";
 import { generateId } from "@/lib/id";
@@ -68,6 +69,7 @@ export async function POST(
       uploadedBy: session.user.id,
       isHero: false,
     });
+    after(() => prepareVariants(photo));
 
     return NextResponse.json(photo, { status: 201 });
   } catch (error) {

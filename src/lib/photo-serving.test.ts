@@ -4,13 +4,21 @@ import path from "node:path";
 import sharp from "sharp";
 
 vi.mock("@vercel/blob", () => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => void task(),
+}));
 import { get, put } from "@vercel/blob";
 import {
   servePhotoFile,
+  prepareVariants,
   readStreamCapped,
+  getPhotoCacheStats,
+  resetPhotoCacheStats,
   RESIZE_WIDTHS,
   RESIZE_MAX_SOURCE_BYTES,
 } from "./photo-serving";
+import { PHOTO_WIDTH } from "./photos";
 
 const mockGet = get as unknown as ReturnType<typeof vi.fn>;
 const mockPut = put as unknown as ReturnType<typeof vi.fn>;
@@ -51,6 +59,7 @@ describe("servePhotoFile", () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockPut.mockReset();
+    resetPhotoCacheStats();
   });
 
   it("serves the original verbatim (no resize) when no width is requested", async () => {
@@ -58,8 +67,7 @@ describe("servePhotoFile", () => {
     const res = await servePhotoFile(baseArgs, req());
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/jpeg");
-    expect(res.headers.get("Cache-Control")).toContain("max-age=300");
-    expect(res.headers.get("Cache-Control")).toContain("must-revalidate");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-cache");
     expect(res.headers.get("ETag")).toBeTruthy();
     const out = Buffer.from(await res.arrayBuffer());
     expect(out.byteLength).toBe(cc0.byteLength);
@@ -79,6 +87,7 @@ describe("servePhotoFile", () => {
     const res = await servePhotoFile(baseArgs, req(`?w=${w}`));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/webp");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
     const out = Buffer.from(await res.arrayBuffer());
     const meta = await sharp(out).metadata();
     expect(meta.format).toBe("webp");
@@ -120,8 +129,53 @@ describe("servePhotoFile", () => {
     mockGet.mockClear();
     const res = await servePhotoFile(baseArgs, req("?w=320", { "if-none-match": etag }));
     expect(res.status).toBe(304);
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
+    expect(res.headers.get("ETag")).toBe(etag);
     expect(await res.text()).toBe("");
     expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it("returns 304 for full-size photo without fetching the blob and sends private, no-cache", async () => {
+    mockBlob(cc0);
+    const first = await servePhotoFile(baseArgs, req());
+    const etag = first.headers.get("ETag")!;
+    mockGet.mockClear();
+    const res = await servePhotoFile(baseArgs, req("", { "if-none-match": etag }));
+    expect(res.status).toBe(304);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-cache");
+    expect(res.headers.get("ETag")).toBe(etag);
+    expect(await res.text()).toBe("");
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it("tracks and logs repeat-view 304 and variant hit rates", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      mockBlob(cc0);
+      const first = await servePhotoFile(baseArgs, req());
+      const etag = first.headers.get("ETag")!;
+      await servePhotoFile(baseArgs, req("", { "if-none-match": etag }));
+
+      const stats = getPhotoCacheStats();
+      expect(stats.total).toBe(2);
+      expect(stats.origServed).toBe(1);
+      expect(stats.notModified304).toBe(1);
+      expect(stats.repeatHitRate304).toBe(0.5);
+      expect(infoSpy).toHaveBeenLastCalledWith(
+        "photo-serve",
+        expect.objectContaining({
+          photoId: "p1",
+          kind: "full",
+          width: "orig",
+          outcome: "304",
+          total: 2,
+          notModified304: 1,
+          repeatHitRate304: 0.5,
+        }),
+      );
+    } finally {
+      infoSpy.mockRestore();
+    }
   });
 
   it("changes the ETag when updatedAt changes (cache-bust on mutation)", async () => {
@@ -310,7 +364,7 @@ describe("servePhotoFile — persisted variant cache", () => {
     expect(meta.width).toBeLessThanOrEqual(320);
     expect(mockPut).toHaveBeenCalledTimes(1);
     const [pathArg, , opts] = mockPut.mock.calls[0];
-    expect(pathArg).toBe(`variants/c1/p1/w320-v${baseArgs.updatedAt.getTime()}.webp`);
+    expect(pathArg).toBe("variants/c1/p1/w320-r0.webp");
     expect(opts).toMatchObject({ access: "private", addRandomSuffix: false, allowOverwrite: true, contentType: "image/webp" });
   });
 
@@ -351,11 +405,44 @@ describe("servePhotoFile — persisted variant cache", () => {
     expect(meta.format).toBe("webp");
   });
 
-  it("version busts the variant pathname (rotation/edit → new key)", async () => {
+  it("rotation makes a new variant; an edit that leaves the pixels alone reuses the stored one", async () => {
     mockBlob(cc0);
     await servePhotoFile(baseArgs, req("?w=320"));
     await servePhotoFile({ ...baseArgs, updatedAt: new Date(baseArgs.updatedAt.getTime() + 1000) }, req("?w=320"));
-    expect(mockPut.mock.calls[0][0]).not.toBe(mockPut.mock.calls[1][0]);
+    await servePhotoFile({ ...baseArgs, rotation: 90 }, req("?w=320"));
+    const [first, metadataEdit, rotated] = mockPut.mock.calls.map((c) => c[0]);
+    expect(metadataEdit).toBe(first);
+    expect(rotated).not.toBe(first);
+  });
+
+  it("answers without waiting for the variant write (regression: a retrying put hung the image)", async () => {
+    mockBlob(cc0);
+    mockPut.mockReturnValue(new Promise(() => {}));
+    const res = await servePhotoFile(baseArgs, req("?w=320"));
+    expect(res.status).toBe(200);
+  });
+
+  it("prepareVariants stores what servePhotoFile looks up, so a new photo's first view is a HIT", async () => {
+    mockBlob(cc0);
+    await prepareVariants({ id: "p1", collectionId: "c1", blobKey: baseArgs.blobKey, rotation: 0 });
+    const stored = new Map(mockPut.mock.calls.map((c) => [c[0] as string, c[1] as Buffer]));
+    mockPut.mockClear();
+    mockGet.mockImplementation(async (key: string) => {
+      const bytes = stored.get(key);
+      if (!bytes) throw new Error(`not prepared: ${key}`);
+      return { statusCode: 200, stream: new Response(new Uint8Array(bytes)).body, blob: { contentType: "image/webp", etag: "v", size: bytes.byteLength } };
+    });
+    for (const w of new Set(Object.values(PHOTO_WIDTH))) {
+      expect((await servePhotoFile(baseArgs, req(`?w=${w}`))).status).toBe(200);
+    }
+    expect(mockPut).not.toHaveBeenCalled();
+  });
+
+  it("prepareVariants never throws (an undecodable upload is still accepted)", async () => {
+    mockBlob(Buffer.from("not an image"));
+    await expect(
+      prepareVariants({ id: "p1", collectionId: "c1", blobKey: baseArgs.blobKey, rotation: 0 }),
+    ).resolves.toBeUndefined();
   });
 
   it("passthrough (no ?w=) never touches the variant store", async () => {

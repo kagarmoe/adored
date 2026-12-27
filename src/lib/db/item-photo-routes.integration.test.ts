@@ -25,6 +25,10 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 vi.mock("@/lib/db", () => ({ getDb: () => getTestDb().db }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: vi.fn(),
+}));
 vi.mock("@vercel/blob", () => ({
   put: mockPut,
   del: mockDel,

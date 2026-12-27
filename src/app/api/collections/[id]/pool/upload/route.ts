@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PhotoController } from "@/server/api/photos";
+import { prepareVariants } from "@/lib/photo-serving";
 import { requireApiCapability } from "@/server/dal/collection-access";
 import { POOL_ALLOWED_CONTENT_TYPES, POOL_MAX_BYTES } from "@/lib/uploads";
 import { errorResponse, HttpError } from "@/server/api/http-errors";
@@ -47,7 +48,7 @@ export async function POST(
           collectionId: string;
           uploadedBy: string;
         };
-        await PhotoController.fromDb(getDb()).recordPooled({
+        const photo = await PhotoController.fromDb(getDb()).recordPooled({
           collectionId,
           uploadedBy,
           blobKey: blob.url,
@@ -55,6 +56,7 @@ export async function POST(
           mimeType: blob.contentType ?? "application/octet-stream",
           fileSize: null,
         });
+        after(() => prepareVariants(photo));
       },
     });
     return NextResponse.json(jsonResponse);
