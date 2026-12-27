@@ -19,9 +19,7 @@ export const RESIZE_MAX_SOURCE_BYTES = 25_000_000;
  *  secondary one. (Was 24 MP, which wrongly rejected real >24 MP phone photos.) */
 const LIMIT_INPUT_PIXELS = 100_000_000;
 const FULL_SIZE_CACHE_CONTROL = "private, no-cache";
-/** Cache 5 min then revalidate, so access is checked again: these are private
- *  images on shared tablets. */
-const THUMBNAIL_CACHE_CONTROL = "private, max-age=300, must-revalidate";
+const THUMBNAIL_CACHE_CONTROL = "private, max-age=604800";
 
 function cacheControlFor(width: number | null): string {
   return width === null ? FULL_SIZE_CACHE_CONTROL : THUMBNAIL_CACHE_CONTROL;
