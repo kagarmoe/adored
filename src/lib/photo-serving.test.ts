@@ -87,7 +87,7 @@ describe("servePhotoFile", () => {
     const res = await servePhotoFile(baseArgs, req(`?w=${w}`));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/webp");
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=300, must-revalidate");
     const out = Buffer.from(await res.arrayBuffer());
     const meta = await sharp(out).metadata();
     expect(meta.format).toBe("webp");
@@ -129,7 +129,7 @@ describe("servePhotoFile", () => {
     mockGet.mockClear();
     const res = await servePhotoFile(baseArgs, req("?w=320", { "if-none-match": etag }));
     expect(res.status).toBe(304);
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=604800");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=300, must-revalidate");
     expect(res.headers.get("ETag")).toBe(etag);
     expect(await res.text()).toBe("");
     expect(mockGet).not.toHaveBeenCalled();
