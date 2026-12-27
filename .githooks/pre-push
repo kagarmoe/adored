@@ -26,6 +26,13 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   if [ -n "$files" ] && printf '%s\n' "$files" | node scripts/hooks/code-changed.mjs; then docs_only=0; fi
 done
 
+# A checkout without dependencies (an automated upgrade's temporary worktree)
+# can't run the checks below. CI runs them all and is required to merge.
+if [ ! -d node_modules ]; then
+  echo "pre-push: dependencies not installed here — skipping lint/test/build, CI runs them (npm ci to run them locally)"
+  exit 0
+fi
+
 echo "pre-push: markdown lint…"
 npm run lint:md
 
