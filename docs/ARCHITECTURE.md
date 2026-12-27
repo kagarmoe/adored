@@ -38,11 +38,12 @@ src/app/**                 file-based pages + src/app/api/** route handlers (mut
       → src/server/repositories/* interface-typed repos; implementations/* do the Drizzle calls
         → Drizzle / Postgres (src/lib/db.ts, schema.ts)
 src/server/dal/*           authorization chokepoint-in-progress (collection-access.ts)
-src/proxy.ts               optimistic login-redirect (Next 16 proxy convention);
-                           `/tutorials/*` + `/onboarding/*` are public tutorial
-                           surfaces, while real app authz stays in DAL guards;
-                           `npm run dev` disables only this redirect layer via
-                           the local-only AUTH_BYPASS gate
+src/proxy.ts               optimistic auth boundary (Next 16 proxy convention):
+                           redirects unauthenticated document routes to `/login`
+                           and returns 401 JSON for `/api/*`; `/tutorials/*` +
+                           `/onboarding/*` are public tutorial surfaces, while
+                           real app authz stays in DAL guards; `npm run dev`
+                           disables only this layer via the local-only AUTH_BYPASS gate
 ```
 
 Key invariants:
