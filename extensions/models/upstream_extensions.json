@@ -67,6 +67,7 @@
       ".swamp/pulled-extensions/@swamp/stagecraft/apps/studio/dist/index.html",
       ".swamp/pulled-extensions/@swamp/stagecraft/apps/studio/dist/studio.css",
       ".swamp/pulled-extensions/@swamp/stagecraft/apps/studio/package.json",
+      ".swamp/pulled-extensions/@swamp/stagecraft/dependency-audit.json",
       ".swamp/pulled-extensions/@swamp/stagecraft/files/LICENSE.txt",
       ".swamp/pulled-extensions/@swamp/stagecraft/files/README.md",
       ".swamp/pulled-extensions/@swamp/stagecraft/files/REFERENCE.md",
@@ -174,7 +175,7 @@
       ".swamp/pulled-extensions/@swamp/stagecraft/workflows/start_from_ticket.yaml"
     ],
     "checksum": "4b21469ed25937222411d0ba49570ea3fa117ad55672436a9732a1b8d1e66d4d",
-    "filesChecksum": "8d710fb56f1c913aedda100ac010147e9f061f8bf02dc91ff4d2f3bcd0ba22cf",
+    "filesChecksum": "fdb1f132b68f614c39d023fe8d9cadfae341653a5b74a3a9b3b55a2511e31419",
     "serverUrl": "https://swamp-club.com",
     "publishedChannel": "stable"
   },
@@ -182,6 +183,7 @@
     "version": "2026.11.26.1",
     "pulledAt": "2026-12-10T08:05:24.674Z",
     "files": [
+      ".swamp/pulled-extensions/@swamp/1password/dependency-audit.json",
       ".swamp/pulled-extensions/@swamp/1password/files/LICENSE.txt",
       ".swamp/pulled-extensions/@swamp/1password/files/README.md",
       ".swamp/pulled-extensions/@swamp/1password/manifest.yaml",
@@ -189,7 +191,7 @@
       ".swamp/pulled-extensions/@swamp/1password/vaults/onepassword.ts"
     ],
     "checksum": "b48593879c48f9b0ccc58d0da9c090da674bb26b90139d40fc8f84e1e5558926",
-    "filesChecksum": "61c43318e8c88f0e592014b676eee7a54f77b897ea6f75e4f82172fbf56e8d33",
+    "filesChecksum": "13a823c2857f7920f9a5a91f8c5bc21c3ce7f489c8322442f6cdbdd62a1b4012",
     "serverUrl": "https://swamp-club.com",
     "publishedChannel": "stable"
   },
