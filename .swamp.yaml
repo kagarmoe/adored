@@ -1,4 +1,4 @@
-swampVersion: 20261228.034846.0
+swampVersion: 20261228.205233.0
 initializedAt: "2026-10-01T05:20:19.706Z"
 repoId: d4217a2c-4a78-4cf5-a0a4-f54623d6a51f
 tools:
@@ -7,7 +7,7 @@ tools:
   - antigravity
   - claude
 gitignoreManaged: true
-upgradedAt: "2026-12-28T11:12:05.681Z"
+upgradedAt: "2026-12-28T22:03:45.792Z"
 trustedCollectives:
   - swamp
   - svendowideit
