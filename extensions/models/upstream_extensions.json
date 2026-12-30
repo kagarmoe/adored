@@ -172,7 +172,8 @@
       ".swamp/pulled-extensions/@swamp/stagecraft/workflows/rebind.yaml",
       ".swamp/pulled-extensions/@swamp/stagecraft/workflows/run_on_enter.yaml",
       ".swamp/pulled-extensions/@swamp/stagecraft/workflows/snapshot.yaml",
-      ".swamp/pulled-extensions/@swamp/stagecraft/workflows/start_from_ticket.yaml"
+      ".swamp/pulled-extensions/@swamp/stagecraft/workflows/start_from_ticket.yaml",
+      ".swamp/pulled-extensions/skills/stagecraft"
     ],
     "checksum": "4b21469ed25937222411d0ba49570ea3fa117ad55672436a9732a1b8d1e66d4d",
     "filesChecksum": "fdb1f132b68f614c39d023fe8d9cadfae341653a5b74a3a9b3b55a2511e31419",
