@@ -8,6 +8,7 @@ tools:
   - claude
 gitignoreManaged: true
 upgradedAt: "2026-12-29T11:12:11.006Z"
+extensionInstallPolicy: trusted
 trustedCollectives:
   - swamp
   - svendowideit
