@@ -14,3 +14,7 @@ trustedCollectives:
   - svendowideit
   - keeb
   - twonines
+datastore:
+  type: filesystem
+  path: $HOME/swamp-data/adored
+  format: 3
