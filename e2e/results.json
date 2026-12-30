@@ -18,24 +18,24 @@
     "maxFailures": 0,
     "metadata": {
       "ci": {
-        "commitHref": "https://github.com/kagarmoe/adored/commit/755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-        "commitHash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-        "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52096351068"
+        "commitHref": "https://github.com/kagarmoe/adored/commit/0bd3151617519bec79d70f33ef203a167103f5ae",
+        "commitHash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+        "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52672965489"
       },
       "gitCommit": {
-        "shortHash": "755741a",
-        "hash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-        "subject": "perf(photos): prepare resized photos at upload (#449)",
-        "body": "perf(photos): prepare resized photos at upload (#449)\n\n* perf(photos): prepare resized photos at upload\n\nMake all resized variants after the upload response.\nSave a variant after the image response, not before it.\nA failed Blob write no longer blocks the image.\nKey variants on rotation, not updatedAt. Grouping a photo keeps its variants.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpCUuhpEBqGkAdsGBa3\n\n* perf(photos): split cache headers, log hit rates, clear cache on logout\n\n* fix(photos): recheck thumbnail access after 5 minutes, not 7 days\n\nThese are private photos on shared tablets, so a browser should not keep showing\none for a week after access is removed. Preparing the sizes at upload still\nmakes the first view fast.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n* Revert \"fix(photos): recheck thumbnail access after 5 minutes, not 7 days\"\n\nKimberly chose to keep the 7 day thumbnail cache.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+        "shortHash": "0bd3151",
+        "hash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+        "subject": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)",
+        "body": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)\n\nClaude-Session: https://claude.ai/code/session_01LYRfp92EG5F8FFq5SUoCnq\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
         "author": {
           "name": "Kimberly Garmoe",
           "email": "kagarmoe@gmail.com",
-          "time": 1798368039000
+          "time": 1798602077000
         },
         "committer": {
           "name": "GitHub",
           "email": "noreply@github.com",
-          "time": 1798368039000
+          "time": 1798602077000
         },
         "branch": "main"
       },
@@ -49,24 +49,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "commitHash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52096351068"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/0bd3151617519bec79d70f33ef203a167103f5ae",
+            "commitHash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52672965489"
           },
           "gitCommit": {
-            "shortHash": "755741a",
-            "hash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "subject": "perf(photos): prepare resized photos at upload (#449)",
-            "body": "perf(photos): prepare resized photos at upload (#449)\n\n* perf(photos): prepare resized photos at upload\n\nMake all resized variants after the upload response.\nSave a variant after the image response, not before it.\nA failed Blob write no longer blocks the image.\nKey variants on rotation, not updatedAt. Grouping a photo keeps its variants.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpCUuhpEBqGkAdsGBa3\n\n* perf(photos): split cache headers, log hit rates, clear cache on logout\n\n* fix(photos): recheck thumbnail access after 5 minutes, not 7 days\n\nThese are private photos on shared tablets, so a browser should not keep showing\none for a week after access is removed. Preparing the sizes at upload still\nmakes the first view fast.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n* Revert \"fix(photos): recheck thumbnail access after 5 minutes, not 7 days\"\n\nKimberly chose to keep the 7 day thumbnail cache.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+            "shortHash": "0bd3151",
+            "hash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "subject": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)",
+            "body": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)\n\nClaude-Session: https://claude.ai/code/session_01LYRfp92EG5F8FFq5SUoCnq\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "branch": "main"
           },
@@ -87,24 +87,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "commitHash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52096351068"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/0bd3151617519bec79d70f33ef203a167103f5ae",
+            "commitHash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52672965489"
           },
           "gitCommit": {
-            "shortHash": "755741a",
-            "hash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "subject": "perf(photos): prepare resized photos at upload (#449)",
-            "body": "perf(photos): prepare resized photos at upload (#449)\n\n* perf(photos): prepare resized photos at upload\n\nMake all resized variants after the upload response.\nSave a variant after the image response, not before it.\nA failed Blob write no longer blocks the image.\nKey variants on rotation, not updatedAt. Grouping a photo keeps its variants.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpCUuhpEBqGkAdsGBa3\n\n* perf(photos): split cache headers, log hit rates, clear cache on logout\n\n* fix(photos): recheck thumbnail access after 5 minutes, not 7 days\n\nThese are private photos on shared tablets, so a browser should not keep showing\none for a week after access is removed. Preparing the sizes at upload still\nmakes the first view fast.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n* Revert \"fix(photos): recheck thumbnail access after 5 minutes, not 7 days\"\n\nKimberly chose to keep the 7 day thumbnail cache.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+            "shortHash": "0bd3151",
+            "hash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "subject": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)",
+            "body": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)\n\nClaude-Session: https://claude.ai/code/session_01LYRfp92EG5F8FFq5SUoCnq\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "branch": "main"
           },
@@ -131,24 +131,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "commitHash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52096351068"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/0bd3151617519bec79d70f33ef203a167103f5ae",
+            "commitHash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52672965489"
           },
           "gitCommit": {
-            "shortHash": "755741a",
-            "hash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "subject": "perf(photos): prepare resized photos at upload (#449)",
-            "body": "perf(photos): prepare resized photos at upload (#449)\n\n* perf(photos): prepare resized photos at upload\n\nMake all resized variants after the upload response.\nSave a variant after the image response, not before it.\nA failed Blob write no longer blocks the image.\nKey variants on rotation, not updatedAt. Grouping a photo keeps its variants.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpCUuhpEBqGkAdsGBa3\n\n* perf(photos): split cache headers, log hit rates, clear cache on logout\n\n* fix(photos): recheck thumbnail access after 5 minutes, not 7 days\n\nThese are private photos on shared tablets, so a browser should not keep showing\none for a week after access is removed. Preparing the sizes at upload still\nmakes the first view fast.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n* Revert \"fix(photos): recheck thumbnail access after 5 minutes, not 7 days\"\n\nKimberly chose to keep the 7 day thumbnail cache.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+            "shortHash": "0bd3151",
+            "hash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "subject": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)",
+            "body": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)\n\nClaude-Session: https://claude.ai/code/session_01LYRfp92EG5F8FFq5SUoCnq\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "branch": "main"
           },
@@ -177,24 +177,24 @@
         "retries": 2,
         "metadata": {
           "ci": {
-            "commitHref": "https://github.com/kagarmoe/adored/commit/755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "commitHash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52096351068"
+            "commitHref": "https://github.com/kagarmoe/adored/commit/0bd3151617519bec79d70f33ef203a167103f5ae",
+            "commitHash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "buildHref": "https://github.com/kagarmoe/adored/actions/runs/52672965489"
           },
           "gitCommit": {
-            "shortHash": "755741a",
-            "hash": "755741aab6e739c28b71cdf7700c2c7b2eaeaf61",
-            "subject": "perf(photos): prepare resized photos at upload (#449)",
-            "body": "perf(photos): prepare resized photos at upload (#449)\n\n* perf(photos): prepare resized photos at upload\n\nMake all resized variants after the upload response.\nSave a variant after the image response, not before it.\nA failed Blob write no longer blocks the image.\nKey variants on rotation, not updatedAt. Grouping a photo keeps its variants.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpCUuhpEBqGkAdsGBa3\n\n* perf(photos): split cache headers, log hit rates, clear cache on logout\n\n* fix(photos): recheck thumbnail access after 5 minutes, not 7 days\n\nThese are private photos on shared tablets, so a browser should not keep showing\none for a week after access is removed. Preparing the sizes at upload still\nmakes the first view fast.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n* Revert \"fix(photos): recheck thumbnail access after 5 minutes, not 7 days\"\n\nKimberly chose to keep the 7 day thumbnail cache.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LYRfpD7XMiqgwCkMhRre7d\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+            "shortHash": "0bd3151",
+            "hash": "0bd3151617519bec79d70f33ef203a167103f5ae",
+            "subject": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)",
+            "body": "chore(deps): update minimatch to 11.0.25 (GHSA-p9q2-3w37-w9wr) (#459)\n\nClaude-Session: https://claude.ai/code/session_01LYRfp92EG5F8FFq5SUoCnq\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
             "author": {
               "name": "Kimberly Garmoe",
               "email": "kagarmoe@gmail.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "committer": {
               "name": "GitHub",
               "email": "noreply@github.com",
-              "time": 1798368039000
+              "time": 1798602077000
             },
             "branch": "main"
           },
@@ -293,12 +293,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 211,
+                  "duration": 178,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:10.345Z",
+                  "startTime": "2026-12-30T03:43:24.037Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -335,7 +335,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10838,
+                  "duration": 12424,
                   "errors": [],
                   "stdout": [
                     {
@@ -348,7 +348,7 @@
                       "text": "[a11y] home-archived/light: 21 checks passed, 0 violation(s)\n"
                     },
                     {
-                      "text": "[a11y] collections-archived/light: 21 checks passed, 0 violation(s)\n"
+                      "text": "[a11y] collections-archived/light: 25 checks passed, 0 violation(s)\n"
                     },
                     {
                       "text": "[a11y] item-detail/light: 27 checks passed, 0 violation(s)\n"
@@ -371,7 +371,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:11.013Z",
+                  "startTime": "2026-12-30T03:43:24.614Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -400,7 +400,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9383,
+                  "duration": 8946,
                   "errors": [],
                   "stdout": [
                     {
@@ -436,7 +436,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:22.430Z",
+                  "startTime": "2026-12-30T03:43:37.885Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -465,7 +465,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1306,
+                  "duration": 1240,
                   "errors": [],
                   "stdout": [
                     {
@@ -474,7 +474,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:31.824Z",
+                  "startTime": "2026-12-30T03:43:46.839Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -503,7 +503,7 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1109,
+                  "duration": 1043,
                   "errors": [],
                   "stdout": [
                     {
@@ -512,7 +512,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:33.137Z",
+                  "startTime": "2026-12-30T03:43:48.091Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -549,12 +549,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 748,
+                  "duration": 618,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:34.259Z",
+                  "startTime": "2026-12-30T03:43:49.147Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -583,12 +583,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 710,
+                  "duration": 650,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:35.016Z",
+                  "startTime": "2026-12-30T03:43:49.776Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -625,12 +625,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 749,
+                  "duration": 646,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:35.739Z",
+                  "startTime": "2026-12-30T03:43:50.437Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -659,12 +659,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 667,
+                  "duration": 582,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:36.498Z",
+                  "startTime": "2026-12-30T03:43:51.090Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -708,12 +708,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2289,
+                      "duration": 2138,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:37.177Z",
+                      "startTime": "2026-12-30T03:43:51.684Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -742,12 +742,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1279,
+                      "duration": 1204,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:39.474Z",
+                      "startTime": "2026-12-30T03:43:53.828Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -793,12 +793,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1766,
+                      "duration": 1523,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:40.769Z",
+                      "startTime": "2026-12-30T03:43:55.045Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -844,12 +844,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 687,
+                      "duration": 663,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:42.692Z",
+                      "startTime": "2026-12-30T03:43:56.602Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -878,12 +878,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 777,
+                      "duration": 681,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:43.407Z",
+                      "startTime": "2026-12-30T03:43:57.290Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -929,12 +929,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5902,
+                      "duration": 5089,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:44.198Z",
+                      "startTime": "2026-12-30T03:43:57.987Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -980,12 +980,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 84,
+                      "duration": 103,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:50.145Z",
+                      "startTime": "2026-12-30T03:44:03.107Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1014,12 +1014,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 46,
+                      "duration": 42,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:50.234Z",
+                      "startTime": "2026-12-30T03:44:03.215Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1048,12 +1048,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 37,
+                      "duration": 33,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:42:50.285Z",
+                      "startTime": "2026-12-30T03:44:03.261Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1092,12 +1092,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 676,
+                  "duration": 604,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:50.337Z",
+                  "startTime": "2026-12-30T03:44:03.306Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1126,12 +1126,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 742,
+                  "duration": 621,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:51.041Z",
+                  "startTime": "2026-12-30T03:44:03.933Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1168,12 +1168,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3115,
+                  "duration": 2548,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:51.811Z",
+                  "startTime": "2026-12-30T03:44:04.568Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1202,12 +1202,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1538,
+                  "duration": 1237,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:55.100Z",
+                  "startTime": "2026-12-30T03:44:07.243Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1236,12 +1236,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 929,
+                  "duration": 808,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:56.648Z",
+                  "startTime": "2026-12-30T03:44:08.488Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1270,12 +1270,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 857,
+                  "duration": 783,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:57.583Z",
+                  "startTime": "2026-12-30T03:44:09.304Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1304,12 +1304,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1146,
+                  "duration": 957,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:58.450Z",
+                  "startTime": "2026-12-30T03:44:10.112Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1338,12 +1338,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2239,
+                  "duration": 1774,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:42:59.607Z",
+                  "startTime": "2026-12-30T03:44:11.076Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1372,12 +1372,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 754,
+                  "duration": 637,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:01.854Z",
+                  "startTime": "2026-12-30T03:44:12.860Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1406,12 +1406,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 955,
+                  "duration": 899,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:02.619Z",
+                  "startTime": "2026-12-30T03:44:13.507Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1440,12 +1440,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 729,
+                  "duration": 632,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:03.585Z",
+                  "startTime": "2026-12-30T03:44:14.415Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1474,12 +1474,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 607,
+                  "duration": 534,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:04.323Z",
+                  "startTime": "2026-12-30T03:44:15.057Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1516,12 +1516,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 712,
+                  "duration": 616,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:04.954Z",
+                  "startTime": "2026-12-30T03:44:15.616Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1550,12 +1550,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 793,
+                  "duration": 675,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:05.838Z",
+                  "startTime": "2026-12-30T03:44:16.262Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1583,69 +1583,18 @@
                 {
                   "workerIndex": 1,
                   "parallelIndex": 0,
-                  "status": "timedOut",
-                  "duration": 30347,
-                  "error": {
-                    "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m",
-                    "stack": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
-                  },
-                  "errors": [
-                    {
-                      "message": "\u001b[31mTest timeout of 30000ms exceeded.\u001b[39m"
-                    },
-                    {
-                      "location": {
-                        "file": "/home/runner/work/adored/adored/e2e/members.spec.ts",
-                        "column": 10,
-                        "line": 54
-                      },
-                      "message": "Error: page.waitForResponse: Test timeout of 30000ms exceeded.\n\n  52 |   await page.getByLabel(\"Invite by email\").fill(email);\n  53 |   await Promise.all([\n> 54 |     page.waitForResponse(\n     |          ^\n  55 |       (r) =>\n  56 |         r.url().includes(`/api/collections/${collectionId}/invitations`) &&\n  57 |         r.request().method() === \"POST\",\n    at /home/runner/work/adored/adored/e2e/members.spec.ts:54:10"
-                    }
-                  ],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-27T10:43:06.641Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "screenshot",
-                      "contentType": "image/png",
-                      "path": "/home/runner/work/adored/adored/test-results/members-submitting-a-valid-email-shows-the-announced-success-tablet/test-failed-1.png"
-                    },
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/runner/work/adored/adored/test-results/members-submitting-a-valid-email-shows-the-announced-success-tablet/error-context.md"
-                    },
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/home/runner/work/adored/adored/test-results/members-submitting-a-valid-email-shows-the-announced-success-tablet/error-context.md"
-                    }
-                  ]
-                },
-                {
-                  "workerIndex": 2,
-                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1190,
+                  "duration": 935,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
-                  "retry": 1,
-                  "startTime": "2026-12-27T10:43:37.565Z",
+                  "retry": 0,
+                  "startTime": "2026-12-30T03:44:16.944Z",
                   "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "trace",
-                      "contentType": "application/zip",
-                      "path": "/home/runner/work/adored/adored/test-results/members-submitting-a-valid-email-shows-the-announced-success-tablet-retry1/trace.zip"
-                    }
-                  ]
+                  "attachments": []
                 }
               ],
-              "status": "flaky"
+              "status": "expected"
             }
           ],
           "id": "01480a904f937bb0a1f8-16a0057158965d3a7188",
@@ -1674,15 +1623,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1094,
+                  "duration": 910,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:39.029Z",
+                  "startTime": "2026-12-30T03:44:17.896Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1708,15 +1657,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 975,
+                  "duration": 780,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:40.133Z",
+                  "startTime": "2026-12-30T03:44:18.815Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1750,15 +1699,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 658,
+                  "duration": 545,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:41.160Z",
+                  "startTime": "2026-12-30T03:44:19.609Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1784,15 +1733,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 679,
+                  "duration": 573,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:41.827Z",
+                  "startTime": "2026-12-30T03:44:20.160Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1818,15 +1767,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 680,
+                  "duration": 631,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:42.522Z",
+                  "startTime": "2026-12-30T03:44:20.743Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1867,15 +1816,15 @@
                   "projectName": "tablet",
                   "results": [
                     {
-                      "workerIndex": 2,
+                      "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 740,
+                      "duration": 663,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:43:43.213Z",
+                      "startTime": "2026-12-30T03:44:21.382Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1918,15 +1867,15 @@
                   "projectName": "tablet",
                   "results": [
                     {
-                      "workerIndex": 2,
+                      "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5587,
+                      "duration": 4636,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:43:44.006Z",
+                      "startTime": "2026-12-30T03:44:22.080Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1960,15 +1909,15 @@
                   "projectName": "tablet",
                   "results": [
                     {
-                      "workerIndex": 2,
+                      "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1133,
+                      "duration": 950,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-27T10:43:49.660Z",
+                      "startTime": "2026-12-30T03:44:26.749Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -2004,15 +1953,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1235,
+                  "duration": 1185,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:50.882Z",
+                  "startTime": "2026-12-30T03:44:27.746Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2038,15 +1987,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1335,
+                  "duration": 1166,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:52.127Z",
+                  "startTime": "2026-12-30T03:44:28.938Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2072,15 +2021,15 @@
               "projectName": "tablet",
               "results": [
                 {
-                  "workerIndex": 2,
+                  "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1072,
+                  "duration": 942,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-27T10:43:53.470Z",
+                  "startTime": "2026-12-30T03:44:30.111Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -2098,11 +2047,11 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-27T10:41:46.249Z",
-    "duration": 128601.648,
-    "expected": 43,
+    "startTime": "2026-12-30T03:42:47.493Z",
+    "duration": 103873.84599999999,
+    "expected": 44,
     "skipped": 0,
     "unexpected": 0,
-    "flaky": 1
+    "flaky": 0
   }
 }
